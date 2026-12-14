@@ -47,6 +47,29 @@ $$
 
 Include any external-owner terms outside both baselines exactly once. With different aircraft reference areas, first convert each coefficient to drag area using its original area. Match the actual operating states before attributing differences to geometry.
 
+### Compare saved runs
+
+From the source checkout, run the [expanded inventory](ATR42_INVENTORY.md) and compare two saved bundles. The command takes the before folder first. A negative change means a reduction on the indicated scope.
+
+```sh
+python -m exdrag --compare results/atr42_inventory/atr42_inventory.cruise.nominal results/atr42_inventory/atr42_inventory.cruise.low -o results/cruise-review-01
+python -m exdrag --verify results/cruise-review-01
+```
+
+Omit `-o` for a console review. An export requires a fresh folder. Inspect `comparison.json` for the two input identities, expected lists, missing and unresolved items, baseline evidence, blockers and signed totals. The `effects.csv` table displays both owners, methods, quantities, evidence and individual deltas. Verification checks the export manifest. From Python, `verify_comparison(folder, runs=(before, after))` also repeats the comparison against the original bundles.
+
+The comparator verifies both input manifests and reads their saved ledger values. It requires study records, identical configuration and operating point descriptions, the same flow reference and resolved station inputs, positive freestream pressure, equal area and transition datum, and matching solver and catalog identities. Record symmetry explicitly in the configuration. Reviewers must establish that free-text metadata on older runs describes matched physical conditions. The comparison cannot infer omitted power or trim states.
+
+| Output | Interpretation |
+|---|---|
+| `matched_effect_delta` | Sum over comparable evaluated additions only. May be a subset even when the two subtotals are available. |
+| `fixed_scope_delta` | Change in evaluated additions at unchanged scope and baseline. Requires no blockers and no bridge. |
+| `reconstructed_delta` | Change in baseline plus evaluated additions using an explicit bridge. Excludes unresolved and separately owned terms. |
+
+Keys come from both expected lists and both primary ledgers. Comparison alternatives never supply coverage. A combined estimate carries its force only on the primary key. Added, removed, regrouped, newly resolved, newly unpriced and reclassified effects have blank individual differences. Those changes, missing keys, changed scope references and changed multiplicity block a fixed-scope total. An unchanged unresolved item remains blank and permits a partial comparison. Fig. 10 sketch changes retain the sheet-joint family and report both method IDs.
+
+Use `--strict` to return exit 2 after reporting an incomplete scope or blocked aggregate. Invalid or unmatched inputs stop before export. Repeating an export to an existing folder also returns 2.
+
 ### Example of a CFD ownership transfer
 
 Assume identical operating points, a common reference area and no other changes. All values are synthetic drag counts.
@@ -59,6 +82,19 @@ Assume identical operating points, a common reference area and no other changes.
 | Reconstructed drag | **254.5** | **254.5** |
 
 The ExDrag subtotal falls by 0.5 counts while aircraft drag stays constant. In B, preserve the mount key, list it in the baseline and use an included row with the mesh evidence. For a supplier assembly that covers a blade and a mount, obtain the blade-only increment or a matched installation delta before adding it to B.
+
+Use `--bridge baseline.yaml` with `--compare` when the baseline changes. Bind both input hashes from the respective saved reports in the same order. Supply baseline counts on the common aircraft reference area, excluding ExDrag additions. Replace the placeholders and synthetic values with reviewed evidence.
+
+```yaml
+version: "1"
+before_input_sha256: "<before input_sha256>"
+after_input_sha256: "<after input_sha256>"
+before_counts: 250.0
+after_counts: 250.5
+evidence: Synthetic matched mesh A and B example
+```
+
+An embedded key must have an explicit included row. A transfer to or from a priced addition remains individually blank. The reconstructed difference includes the signed baseline change exactly once. A bridge cannot resolve unrelated scope or eligibility changes. The [transfer test](../tests/test_comparison.py) exercises both the zero reconstructed change and rejection of reversed hashes.
 
 ### Example of a manufacturing trade
 

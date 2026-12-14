@@ -22,6 +22,8 @@ The [expanded study](ATR42_INVENTORY.md) uses the same physical methods. Its [te
 
 On Windows with Python 3.13.5, Pydantic 2.10.3 and PyYAML 6.0.2, the initial 57 tests and expanded 67 tests passed. The original nine-point matrix reproduced every archived CSV field including input hashes. All seven archived case reports replayed exactly. The v0.4.0 wheel also reproduced all nine expanded solver reports from their compiled snapshots. The expanded nominal cruise case returned strict exit 2 with 50 unpriced effects and no missing keys.
 
+The [saved comparison tests](../tests/test_comparison.py) bring the Windows suite to 76 passing tests. The sharp-to-rounded archived comparison reproduces −0.269614 counts on five evaluated effects. Nominal to low cruise on the expanded inventory gives −0.181755 counts across 11 changed rows, with 50 effects still unresolved. The synthetic 0.5-count transfer to CFD gives zero reconstructed change. This verifies bookkeeping only. Independent aerodynamic validation remains open.
+
 ## Version 0.4 checks
 
 The new [source tests](../tests/test_hoerner.py) cover pixel calibration, duplicate markers, pressure basis, fixed test ratios, geometric bounds, legacy behavior, CSV consistency and projection. [ATR tests](../tests/test_atr42.py) cover operating point, joint changes, missing effects and inconsistent revisions. See the [reading limitations](HOERNER.md) before applying the numbers.

@@ -65,6 +65,17 @@ The archive option requires a new path. Default runs reuse `results/<case id>` a
 
 **Coverage has a defined scope.** `unresolved` lists feature IDs that lack estimates. `missing_effects` lists expected keys absent from the inventory. `declared_scope_only` means the declared inventory passed those checks. The engineering review determines whether the scope covers the aircraft. Omitting the optional study record removes the independent list check.
 
+## Compare saved runs
+
+To review two saved runs from the source checkout, see [matched comparisons](docs/PROGRAM_WORKFLOW.md#compare-saved-runs). For example, use the archived joint treatments with a fresh destination.
+
+```sh
+python -m exdrag --compare sample_outputs/hoerner/atr42/sharp sample_outputs/hoerner/atr42/rounded -o results/joints-review-01
+python -m exdrag --verify results/joints-review-01
+```
+
+The three changed joint profiles give −0.26961 counts on the evaluated scope. Four effects remain open.
+
 ## Use from Python
 
 ```python

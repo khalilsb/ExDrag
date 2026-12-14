@@ -4,7 +4,8 @@ from .empirical import catalog
 from pathlib import Path
 import yaml
 from .accounting import evaluate
-from .io import load_case, write_results, verify_results
+from .io import load_case, load_data, write_results, verify_results
+from .comparison import compare_saved, verify_comparison, write_comparison
 from .version import __version__
 
 
@@ -18,15 +19,54 @@ def main(argv=None):
     parser.add_argument("-o", "--output", type=Path, help="Results folder (default results/<case id>)")
     parser.add_argument("--strict", action="store_true", help="Return code 2 on incomplete scope")
     parser.add_argument("--version", action="version", version=f"ExDrag {__version__}")
+    parser.add_argument("--bridge", type=Path, help="Baseline counts and evidence for --compare")
     modes = parser.add_mutually_exclusive_group()
-    modes.add_argument("--verify", type=Path, help="Check the saved files in a run folder")
+    modes.add_argument("--compare", type=Path, nargs=2, metavar=("BEFORE", "AFTER"),
+                       help="Compare two verified runs by physical effect")
+    modes.add_argument("--verify", type=Path, help="Check a saved run or comparison folder")
     modes.add_argument("--archive", action="store_true", help="Require a new output directory")
     modes.add_argument("--catalog", action="store_true", help="Print the source database")
     args = parser.parse_args(argv)
+    if args.bridge and not args.compare:
+        parser.error("--bridge requires --compare")
+    if args.compare:
+        if args.case:
+            parser.error("Supply two run directories after --compare and no case")
+        try:
+            bridge = load_data(args.bridge) if args.bridge else None
+            if args.bridge and bridge is None:
+                raise ValueError("Empty baseline bridge")
+            result = compare_saved(*args.compare, bridge=bridge)
+            if args.output:
+                write_comparison(result, args.output)
+        except (OSError, ValueError, KeyError, TypeError, ArithmeticError, yaml.YAMLError) as exc:
+            parser.error(str(exc))
+        for side in ("before", "after"):
+            run = result[side]
+            print(f"{side} {run['case']} / {run['coverage']} / "
+                  f"{len(run['unresolved'])} unresolved / {len(run['missing_effects'])} missing")
+        for row in result["rows"]:
+            if row["change"] not in ("unchanged", "unresolved", "included", "covered"):
+                print(f"{row['effect']:<32} {row['change']:<24} {display(row['delta_counts'])} counts")
+        for reason in result["blockers"]:
+            print(f"Aggregate withheld - {reason}")
+        for key, label in (("matched_effect_delta", "Matched additions"),
+                           ("fixed_scope_delta", "Fixed scope"),
+                           ("reconstructed_delta", "Baseline plus evaluated additions")):
+            delta = result[key]
+            if delta and (key != "matched_effect_delta" or result["blockers"] or bridge):
+                print(f"{label} (after - before)  {display(delta['force_N'])} N  "
+                      f"{display(delta['counts'])} counts")
+        incomplete = any(result[side]["coverage"] == "incomplete" for side in ("before", "after"))
+        return 2 if args.strict and (incomplete or result["blockers"]) else 0
     if (args.catalog or args.verify) and (args.case or args.output or args.strict):
         parser.error("Run --verify or --catalog by itself")
     if args.verify:
         try:
+            if (args.verify / "comparison.manifest.json").exists() and not (args.verify / "manifest.json").exists():
+                report = verify_comparison(args.verify)
+                print(f"Verified comparison files for {report['before']['case']} to {report['after']['case']}")
+                return 0
             report = verify_results(args.verify)
         except (OSError, ValueError, KeyError, TypeError) as exc:
             parser.error(str(exc))

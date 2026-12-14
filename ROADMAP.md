@@ -10,7 +10,7 @@ The [critical review](docs/VALIDATION.md) records the current limits. The tool r
 
 ## Next engineering releases
 
-The [v0.5 development inventory](docs/ATR42_INVENTORY.md) exercises fixed-scope comparisons, prescribed operating conditions and illustrative drawing limits. Cross-scope ownership transfers, measured surveys and powered flow validation remain open.
+The [v0.5 development inventory](docs/ATR42_INVENTORY.md) exercises prescribed operating conditions and illustrative drawing limits. [Saved-run comparisons](docs/PROGRAM_WORKFLOW.md#compare-saved-runs) flag coverage changes and reconcile a synthetic CFD transfer. Measured surveys, externally validated ownership transfers and powered flow validation remain open.
 
 | Priority | Proposed deliverable | Completion evidence |
 |---|---|---|

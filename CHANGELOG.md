@@ -2,6 +2,8 @@
 
 ## Unreleased · v0.5 development
 
+- Added [saved-run comparisons](docs/PROGRAM_WORKFLOW.md#compare-saved-runs), coverage classifications, explicit baseline reconciliation and verifiable CSV and JSON exports. Run this command from source. The archived wheel still supports its original CLI.
+
 - Added the [ATR-scale assembly study](docs/ATR42_INVENTORY.md) with versioned inventory and operating point inputs, deterministic manufacturing limits, matched effect deltas and batch replay. The study compiles to ordinary schema 0.1 cases.
 - Shared the first matrix's ISA calculation and isolated geometry copies for repeated components. Existing inputs and snapshots need no migration. No drag correlations, catalog entries, reference outputs or release binaries changed.
 
