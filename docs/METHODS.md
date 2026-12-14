@@ -33,6 +33,12 @@ For the regional case's unresolved recess, the width is 0.003 m and δ is 0.010 
 - S. F. Hoerner, [Fluid-Dynamic Drag](https://search.worldcat.org/oclc/518197), 1965, Chapter V, equations 9–10 and Figs. 10, 20–21. These historical limits are approximate. Verify the original charts for engineering release.
 - [Brelje et al., OpenConcept thermal management](https://openmdao.org/pubs/NATO_AVT-323-22_Brelje.pdf), §2.6, Eq. 22 with unity gross-force factor and prescribed losses reflected in the outlet state.
 
+### Background review
+
+A. D. Young and J. H. Paterson, [*Aircraft Excrescence Drag*](https://ntrl.ntis.gov/NTRL/dashboard/searchResults/titleDetail/ADA106030.xhtml), edited by J. Lloyd Jones, AGARDograph No. 264 (AGARD-AG-264), July 1981. [NASA entry N82-10020](https://ntrs.nasa.gov/api/citations/19820013264/downloads/19820013264.pdf#page=34) records the publication month and ISBN 92-835-1392-4.
+
+The review relates excrescence drag to boundary-layer characteristics. Only the bibliographic records and abstract have been checked for ExDrag. No solver coefficient or ATR geometry is attributed to this source.
+
 ## Roughness and transition
 
 For `rough_wall` geometry, enter measured `ks_m` or supply both RMS height and skewness. The estimate uses Flack–Schultz Eq. 27 for the fully rough equivalent height. Transitionally rough friction uses a Colebrook-type log shift calibrated to the sand-grain asymptote at fixed outer scale. The implicit solver updates friction velocity in ks+ and evaluates the difference from `baseline_ks_m`. This is an equilibrium patch screen for surfaces with ks/δ99 ≤ 0.02. Texture-specific transitional behavior, texture change along a streamline, and effects on laminar transition require separate evidence. [Flack and Schultz (2010), Eq. 27](https://usna.edu/NAOE/_files/documents/Faculty/schultz/Flack%2C%20Schultz%20-%20Hydraulic%20Roughness%20Scales%2C%202010.pdf) · [Chung et al. (2021), §2.2.2](https://usna.edu/NAOE/_files/documents/Faculty/schultz/papers_updated2025/Chung%2C_Hutchins%2C_Schultz___Flack_ARFM_2021.pdf).
