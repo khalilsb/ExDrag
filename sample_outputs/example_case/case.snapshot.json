@@ -1,0 +1,80 @@
+{
+  "baseline": {
+    "S_ref_m2": 60.0,
+    "embedded_effects": [],
+    "id": "synthetic_smooth",
+    "transition": "fully_turbulent"
+  },
+  "case": {
+    "V_inf_m_s": null,
+    "id": "example_01",
+    "local_flow": {
+      "station_01": {
+        "drag_projection": 1.0,
+        "flat_plate": null,
+        "q_edge_Pa": 6000.0,
+        "state": "attached_turbulent",
+        "thickness_definition": "historical_power_law_edge",
+        "thickness_m": 0.01,
+        "velocity_profile": "one_seventh_power"
+      }
+    },
+    "q_inf_Pa": 5000.0
+  },
+  "components": [],
+  "expected": {
+    "counts": 0.107426543,
+    "drag_area_m2": 0.000644559256,
+    "feature_id": "panel_01_aft",
+    "force_N": 3.22279628,
+    "frontal_area_m2": 0.006,
+    "q_top_Pa": 2685.6635667,
+    "use": "arithmetic_check_only"
+  },
+  "features": [
+    {
+      "action": "add",
+      "count": 1,
+      "covers": [],
+      "effect": "direct_lap",
+      "evidence": null,
+      "geometry": {
+        "edge_to_flow_deg": 90.0,
+        "length_m": 10.0,
+        "profile": "inside_intended_contour",
+        "signed_height_m": -0.0006,
+        "type": "plain_lap"
+      },
+      "id": "panel_01_aft",
+      "method": "tn695_plain_aft_lap_v1",
+      "owner": "exdrag",
+      "station": "station_01",
+      "zone": "unassigned"
+    }
+  ],
+  "method_cards": {
+    "tn695_plain_aft_lap_v1": {
+      "allow_extrapolation": false,
+      "coefficient": 0.2,
+      "excluded_effects": [
+        "transition",
+        "pressure_gradient_magnification"
+      ],
+      "native_area": "frontal_height_times_length",
+      "native_direction": "local_streamwise",
+      "pressure_basis": "at_top_of_lap",
+      "requires": [
+        "turbulent",
+        "transverse",
+        "plain_aft_lap",
+        "inside_intended_contour"
+      ],
+      "source": "NACA TN 695, pp. 15-16",
+      "source_range_review": "pending",
+      "source_url": "https://ntrs.nasa.gov/citations/19930081552",
+      "status": "historical_reference_only"
+    }
+  },
+  "schema_version": "0.1",
+  "study": null
+}

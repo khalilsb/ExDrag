@@ -1,0 +1,11 @@
+feature,dimension,value,status,feature_counts,feature_force_N,note
+panel_01_aft,signed_height_m,-0.0001,screening,0.010730783181118905,0.32192349543356713,Historical turbulent estimate. No transition or interaction.
+panel_01_aft,signed_height_m,-0.0002,screening,0.02616194243618336,0.7848582730855008,Historical turbulent estimate. No transition or interaction.
+panel_01_aft,signed_height_m,-0.0003,screening,0.04406289556233801,1.3218868668701402,Historical turbulent estimate. No transition or interaction.
+panel_01_aft,signed_height_m,-0.0004,screening,0.06378353010043802,1.913505903013141,Historical turbulent estimate. No transition or interaction.
+panel_01_aft,signed_height_m,-0.0005,screening,0.08497812409839366,2.5493437229518094,Historical turbulent estimate. No transition or interaction.
+panel_01_aft,signed_height_m,-0.0006,screening,0.10742654266855164,3.2227962800565493,Historical turbulent estimate. No transition or interaction.
+panel_01_aft,signed_height_m,-0.0007,screening,0.13097428696018018,3.929228608805405,Historical turbulent estimate. No transition or interaction.
+panel_01_aft,signed_height_m,-0.0008,screening,0.15550598821159226,4.6651796463477675,Historical turbulent estimate. No transition or interaction.
+panel_01_aft,signed_height_m,-0.0009,screening,0.1809316927355028,5.427950782065084,Historical turbulent estimate. No transition or interaction.
+panel_01_aft,signed_height_m,-0.001,screening,0.20717898716924849,6.215369615077455,Historical turbulent estimate. No transition or interaction.

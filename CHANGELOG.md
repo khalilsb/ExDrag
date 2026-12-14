@@ -1,0 +1,31 @@
+# Release history
+
+## 0.4.0 · Hoerner register and ATR 42-600
+
+- Added manual readings of 17 figures in chapter V, a CSV export, original numerical plots and two bounded reference lookups. The catalog revision is 2026.12.2.
+- Added `sheet_joint` with individually identified figures. Earlier cases keep their prior numerical path. The input schema stays at 0.1 with a new geometry discriminator. Older releases cannot load the new example. Reruns change package and catalog identities.
+- Added a public-datum ATR case with assumed details, fixed-flow comparisons and explicit missing effects. See [case notes](docs/ATR42.md).
+
+
+## 0.3.0 · Program traceability review
+
+- Added optional `study` context and expected effects. Missing expected keys appear in `missing_effects`, the CLI and HTML. The strict exit condition covers these gaps. Existing inputs may omit the record.
+- Added per-run software and catalog versions and deterministic checksums. The writer checks the result against the current input. The output includes a catalog snapshot and a manifest. Added `--archive`, `--verify` and `--version`.
+- Corrected the TN 695 interpretation of measured `delta99`. With the same height and thickness value, a case inside the domain now uses $0.99^2$ times the previous top pressure, a 1.99% reduction. At the immersion boundary, the conversion can also change eligibility. Other recognized full-edge inputs retain their interpretation.
+- Restricted thickness-dependent methods to `delta99`, `historical_power_law_edge` and `one_seventh_power_edge`. Check legacy free-text labels against the originating flow data. Unsupported labels remain visible as unresolved.
+- Reworked the README and added the program workflow, input and methods references, review template, validation status, contributor guidance, CLAUDE.md and roadmap. Added an expected inventory to the synthetic assembly example.
+
+### Migrating a previous run
+
+1. Preserve the old wheel, dependency versions and archived inputs. The package release is 0.3.0. The input still uses `schema_version: "0.1"`. The older reader may reject the new optional study block.
+2. Reproduce the prior result in its original environment. For pre-0.3 runs retain the original report and snapshot together. The new verification command expects a manifest.
+3. Review the units and thickness labels before rerunning. Assign an independent survey scope and record the applicable geometry, flow and configuration. Recompute any historical TN 695 result based on delta99 and inspect changes to unresolved rows.
+4. Write to a new output path. Compare signed effects, coverage and model-owner transfers. Update JSON consumers to tolerate additive fields and inspect `missing_effects` as well as `unresolved`. Keep the prior handoff available.
+
+## 0.2.0 · Inventory and local flow
+
+Added component records, analytic plate estimates, roughness screening, a circular cavity curve adapter and an empirical source catalog. The catalog distinguishes active historical coefficients and approximate comparison readings.
+
+## 0.1.0 · Initial calculation library
+
+Introduced typed cases, a force ledger, joint and groove screening, installed drag areas, transition strips, cooling streams, one-at-a-time sweeps and output reports.

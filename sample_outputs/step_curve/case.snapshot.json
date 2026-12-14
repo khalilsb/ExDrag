@@ -1,0 +1,62 @@
+{
+  "baseline": {
+    "S_ref_m2": 60.0,
+    "embedded_effects": [],
+    "id": "flat_plate",
+    "transition": "fully_turbulent"
+  },
+  "case": {
+    "V_inf_m_s": null,
+    "id": "step_interpolation",
+    "local_flow": {
+      "flat_plate": {
+        "drag_projection": 1.0,
+        "flat_plate": null,
+        "q_edge_Pa": 5000.0,
+        "state": "attached_turbulent",
+        "thickness_definition": "delta99",
+        "thickness_m": 0.01,
+        "velocity_profile": "unspecified"
+      }
+    },
+    "q_inf_Pa": 5000.0
+  },
+  "components": [],
+  "expected": {},
+  "features": [
+    {
+      "action": "add",
+      "count": 1,
+      "covers": [],
+      "effect": "forward_step",
+      "evidence": null,
+      "geometry": {
+        "cd_edge": [
+          0.08,
+          0.1,
+          0.14
+        ],
+        "edge_to_flow_deg": 90.0,
+        "facing": "forward",
+        "h_over_delta": [
+          0.02,
+          0.04,
+          0.08
+        ],
+        "length_m": 1.0,
+        "matched_conditions": true,
+        "signed_height_m": 0.0006,
+        "source": "Synthetic interpolation fixture only",
+        "type": "step_curve"
+      },
+      "id": "test_step",
+      "method": null,
+      "owner": "exdrag",
+      "station": "flat_plate",
+      "zone": "unassigned"
+    }
+  ],
+  "method_cards": {},
+  "schema_version": "0.1",
+  "study": null
+}

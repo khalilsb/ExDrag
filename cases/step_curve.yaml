@@ -1,0 +1,25 @@
+# Arithmetic fixture only. Curve values are invented to exercise interpolation.
+schema_version: "0.1"
+baseline: {id: flat_plate, S_ref_m2: 60.0, transition: fully_turbulent}
+case:
+  id: step_interpolation
+  q_inf_Pa: 5000.0
+  local_flow:
+    flat_plate: {state: attached_turbulent, q_edge_Pa: 5000.0, thickness_m: 0.010,
+                 thickness_definition: delta99}
+features:
+  - id: test_step
+    effect: forward_step
+    owner: exdrag
+    action: add
+    station: flat_plate
+    geometry:
+      type: step_curve
+      signed_height_m: 0.0006
+      length_m: 1.0
+      edge_to_flow_deg: 90.0
+      facing: forward
+      h_over_delta: [0.02, 0.04, 0.08]
+      cd_edge: [0.08, 0.10, 0.14]
+      matched_conditions: true
+      source: Synthetic interpolation fixture only

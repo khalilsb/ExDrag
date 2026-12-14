@@ -1,0 +1,53 @@
+# Illustrative data model for the first lap example in the plan.
+# No aircraft measurements or production release implied.
+schema_version: "0.1"
+baseline:
+  id: synthetic_smooth
+  S_ref_m2: 60.0
+  transition: fully_turbulent
+  embedded_effects: []
+case:
+  id: example_01
+  q_inf_Pa: 5000.0
+  local_flow:
+    station_01:
+      q_edge_Pa: 6000.0
+      thickness_m: 0.010
+      thickness_definition: historical_power_law_edge
+      velocity_profile: one_seventh_power
+      state: attached_turbulent
+features:
+  - id: panel_01_aft
+    count: 1
+    effect: direct_lap
+    owner: exdrag
+    action: add
+    station: station_01
+    geometry:
+      type: plain_lap
+      profile: inside_intended_contour
+      signed_height_m: -0.0006
+      length_m: 10.0
+      edge_to_flow_deg: 90.0
+    method: tn695_plain_aft_lap_v1
+method_cards:
+  tn695_plain_aft_lap_v1:
+    source: "NACA TN 695, pp. 15-16"
+    source_url: https://ntrs.nasa.gov/citations/19930081552
+    status: historical_reference_only
+    coefficient: 0.20
+    native_area: frontal_height_times_length
+    pressure_basis: at_top_of_lap
+    native_direction: local_streamwise
+    requires: [turbulent, transverse, plain_aft_lap, inside_intended_contour]
+    excluded_effects: [transition, pressure_gradient_magnification]
+    source_range_review: pending
+    allow_extrapolation: false
+expected:
+  feature_id: panel_01_aft
+  q_top_Pa: 2685.6635667
+  frontal_area_m2: 0.006
+  force_N: 3.22279628
+  drag_area_m2: 0.000644559256
+  counts: 0.107426543
+  use: arithmetic_check_only

@@ -1,0 +1,1270 @@
+{
+  "version": "2026.12.2",
+  "models": {
+    "tn695_aft_lap": {
+      "family": "step",
+      "source": "NACA TN 695, pp. 15\u201316",
+      "url": "https://ntrs.nasa.gov/citations/19930081552",
+      "cd": 0.2,
+      "basis": "q at feature top \u00d7 frontal area",
+      "geometry": "Plain transverse aft lap within intended contour"
+    },
+    "tn695_brazier": {
+      "family": "fastener",
+      "source": "NACA TN 695, pp. 15\u201316",
+      "url": "https://ntrs.nasa.gov/citations/19930081552",
+      "cd": 0.32,
+      "basis": "q at feature top \u00d7 frontal area",
+      "geometry": "Specific brazier head immersed in attached turbulent flow"
+    },
+    "hoerner_joint": {
+      "family": "step",
+      "source": "Hoerner Chapter V, Fig. 10 and discussion",
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=86",
+      "cd": 0.4,
+      "basis": "effective pressure \u00d7 frontal area",
+      "geometry": "Fig. 10 c/g sharp forward joint"
+    },
+    "hoerner_groove_20": {
+      "family": "gap",
+      "source": "Hoerner Chapter V, Fig. 20",
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=89",
+      "cd": 0.014,
+      "basis": "effective pressure at opening width \u00d7 opening area",
+      "geometry": "Deep flush transverse blind groove at e/delta \u2248 0.06, depth/width > 0.7"
+    },
+    "hoerner_groove_21": {
+      "family": "gap",
+      "source": "Hoerner Chapter V, Fig. 21",
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=89",
+      "cd": 0.29,
+      "basis": "effective pressure at cavity depth \u00d7 frontal area",
+      "geometry": "Shallow flush transverse blind groove at depth/delta \u2248 0.06, width/depth > 7"
+    },
+    "hoerner_10c": {
+      "family": "step",
+      "source": "Hoerner (1965), V, p. 5-7, Fig. 10c, Eqs. 9-10",
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=86",
+      "basis": "effective q \u00d7 sheet thickness \u00d7 span",
+      "geometry": "Fig. 10c",
+      "cd": 0.4
+    },
+    "hoerner_10d": {
+      "family": "step",
+      "source": "Hoerner (1965), V, p. 5-7, Fig. 10d, Eqs. 9-10",
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=86",
+      "basis": "effective q \u00d7 sheet thickness \u00d7 span",
+      "geometry": "Fig. 10d",
+      "cd": 0.11
+    },
+    "hoerner_10e": {
+      "family": "step",
+      "source": "Hoerner (1965), V, p. 5-7, Fig. 10e, Eqs. 9-10",
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=86",
+      "basis": "effective q \u00d7 sheet thickness \u00d7 span",
+      "geometry": "Fig. 10e",
+      "cd": 0.04
+    },
+    "hoerner_10g": {
+      "family": "step",
+      "source": "Hoerner (1965), V, p. 5-7, Fig. 10g, Eqs. 9-10",
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=86",
+      "basis": "effective q \u00d7 sheet thickness \u00d7 span",
+      "geometry": "Fig. 10g",
+      "cd": 0.41
+    }
+  },
+  "benchmarks": {
+    "tm1299_fig17_upper_trace": {
+      "family": "gap",
+      "source": "Tillmann NACA TM 1299, Fig. 17",
+      "url": "https://ntrs.nasa.gov/api/citations/19930093931/downloads/19930093931.pdf#page=27",
+      "basis": "outer dynamic pressure \u00d7 opening width \u00d7 length",
+      "axis": "positive depth/width",
+      "samples": [
+        [
+          0.2,
+          0.0155
+        ],
+        [
+          0.8,
+          0.0125
+        ],
+        [
+          1.5,
+          0.018
+        ]
+      ],
+      "quality": "Sparse approximate chart-description readings on the upper broad U-shaped trace. Legend match and near-zero peak require scan verification. Comparison only."
+    },
+    "tm1299_fig14_peak": {
+      "family": "cavity",
+      "source": "Tillmann NACA TM 1299, Fig. 14",
+      "url": "https://ntrs.nasa.gov/api/citations/19930093931/downloads/19930093931.pdf#page=25",
+      "basis": "outer dynamic pressure \u00d7 pi D^2/4",
+      "axis": "positive depth/diameter",
+      "samples": [
+        [
+          0.5,
+          0.066
+        ]
+      ],
+      "quality": "Approximate maximum of highest dashed trace. No curve fit or assigned D/delta until scan verification."
+    },
+    "tn695_fig12_brazier_cl03": {
+      "family": "fastener",
+      "source": "NACA TN 695, Fig. 12 upper group",
+      "url": "https://ntrs.nasa.gov/api/citations/19930081552/downloads/19930081552.pdf#page=27",
+      "basis": "section drag coefficient on chord",
+      "axis": "chord Reynolds number",
+      "samples": [
+        [
+          4000000,
+          0.003
+        ],
+        [
+          12000000,
+          0.0019
+        ]
+      ],
+      "quality": "Approximate chart-description readings for upper 3/32 in brazier trace at CL=0.30. 13 rows per side, 3/4 in pitch, first row at 4% chord. Includes possible transition effects."
+    },
+    "tn695_fig18_lap_trends": {
+      "family": "step",
+      "source": "NACA TN 695, Fig. 18 and p. 11",
+      "url": "https://ntrs.nasa.gov/api/citations/19930081552/downloads/19930081552.pdf#page=31",
+      "basis": "section drag coefficient on chord",
+      "axis": "joint geometry",
+      "samples": [],
+      "quality": "Six laps per surface, 5 ft airfoil, 0.018 in sheet, first lap at 8% chord. Jogged laps produce about half the drag of plain laps in this test. Individual ordinates require scan verification."
+    },
+    "hoerner_fig10_joint_treatments": {
+      "family": "step",
+      "source": "Hoerner Ch. V, Fig. 10 and discussion",
+      "url": "https://www.scribd.com/document/724570130/Fluid-dynamic-Drag-Hoerner-1965-Text",
+      "basis": "effective pressure \u00d7 frontal area",
+      "axis": "discrete joint sketch",
+      "samples": [
+        [
+          "sharp c/g",
+          0.4
+        ],
+        [
+          "60 deg bevel d",
+          0.1
+        ],
+        [
+          "rounded e",
+          0.04
+        ]
+      ],
+      "quality": "Retained text approximations from v0.3 for comparison only. Use hoerner.joints for actual printed values."
+    }
+  },
+  "hoerner": {
+    "spheres": {
+      "figure": 5,
+      "printed_page": "5-4",
+      "pdf_page": 83,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=83",
+      "title": "Spherical grains",
+      "x": "sum(d\u00b2)/Swet",
+      "y": "ks/d",
+      "basis": "equivalent sand grain diameter / grain diameter",
+      "conditions": "Full spheres h/d=1. Selected open markers. No conversion from Ra.",
+      "reading": "marker",
+      "usage": "reference_only",
+      "points": [
+        [
+          184,
+          494
+        ],
+        [
+          210,
+          419
+        ],
+        [
+          274,
+          395
+        ],
+        [
+          397,
+          503
+        ]
+      ],
+      "anchors": [
+        [
+          176,
+          0,
+          397,
+          1
+        ],
+        [
+          523,
+          0,
+          390,
+          4
+        ]
+      ],
+      "decimals": [
+        2,
+        1
+      ]
+    },
+    "strips": {
+      "figure": 9,
+      "printed_page": "5-7",
+      "pdf_page": 86,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=86",
+      "title": "Transverse strips",
+      "x": "sketch by row",
+      "y": "cD",
+      "basis": "effective q \u00d7 h \u00d7 span",
+      "conditions": "h/delta=0.075, Re_wh=10000. Semicircle value falls at higher Re.",
+      "reading": "label",
+      "usage": "reference_only",
+      "points": [
+        [
+          "left-upper",
+          1.03
+        ],
+        [
+          "left-middle",
+          1.0
+        ],
+        [
+          "left-lower",
+          1.28
+        ],
+        [
+          "right-semicircle",
+          0.8
+        ],
+        [
+          "right-square",
+          1.2
+        ],
+        [
+          "right-plate",
+          1.25
+        ]
+      ]
+    },
+    "joints": {
+      "figure": 10,
+      "printed_page": "5-7",
+      "pdf_page": 86,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=86",
+      "title": "Sheet-metal joints",
+      "x": "sketch",
+      "y": "cD",
+      "basis": "effective q \u00d7 sheet thickness \u00d7 span",
+      "conditions": "Use original profile and flow arrow. Letter j is absent. Only c, d, e and g have explicit screening inputs.",
+      "reading": "label",
+      "usage": "screening_by_sketch",
+      "points": [
+        [
+          "a",
+          0.7
+        ],
+        [
+          "b",
+          0.51
+        ],
+        [
+          "c",
+          0.4
+        ],
+        [
+          "d",
+          0.11
+        ],
+        [
+          "e",
+          0.04
+        ],
+        [
+          "f",
+          0.13
+        ],
+        [
+          "g",
+          0.41
+        ],
+        [
+          "h",
+          0.22
+        ],
+        [
+          "i",
+          0.24
+        ],
+        [
+          "k",
+          0.16
+        ],
+        [
+          "l",
+          0.07
+        ],
+        [
+          "m",
+          0.22
+        ],
+        [
+          "n",
+          0.24
+        ],
+        [
+          "o",
+          0.01
+        ]
+      ]
+    },
+    "open_joint": {
+      "figure": 11,
+      "printed_page": "5-7",
+      "pdf_page": 86,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=86",
+      "title": "Joint opening",
+      "x": "condition and exposure",
+      "y": "cD",
+      "basis": "effective q \u00d7 h \u00d7 span",
+      "conditions": "V=18 and 25 m/s, x=4.3 m. Read by direction on the sketch.",
+      "reading": "label",
+      "usage": "reference_only",
+      "points": [
+        [
+          "solid-facing",
+          0.4
+        ],
+        [
+          "solid-trailing",
+          0.2
+        ],
+        [
+          "open-facing",
+          0.6
+        ],
+        [
+          "open-trailing",
+          0.2
+        ]
+      ]
+    },
+    "heads": {
+      "figure": 14,
+      "printed_page": "5-8",
+      "pdf_page": 87,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=87",
+      "title": "Bolt and rivet heads",
+      "x": "sketch",
+      "y": "cD",
+      "basis": "effective q \u00d7 pi d\u00b2/4",
+      "conditions": "Matched d/delta. For d-f Hoerner retains the reference effective pressure from the projecting heads.",
+      "reading": "label",
+      "usage": "reference_only",
+      "points": [
+        [
+          "a-hex",
+          0.8
+        ],
+        [
+          "b-cylinder",
+          0.42
+        ],
+        [
+          "c-round",
+          0.32
+        ],
+        [
+          "d-screw",
+          0.02
+        ],
+        [
+          "e-flat",
+          0.04
+        ],
+        [
+          "f-flush",
+          0.002
+        ]
+      ]
+    },
+    "heads_high_re": {
+      "figure": 14,
+      "printed_page": "5-8",
+      "pdf_page": 87,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=87",
+      "title": "Heads at supercritical Reynolds number",
+      "x": "sketch",
+      "y": "cD",
+      "basis": "effective q \u00d7 pi d\u00b2/4",
+      "conditions": "Bracketed values only. Same pressure convention as Fig. 14 main series.",
+      "reading": "label",
+      "usage": "reference_only",
+      "points": [
+        [
+          "b-cylinder",
+          0.13
+        ],
+        [
+          "c-round",
+          0.13
+        ],
+        [
+          "d-screw",
+          0.01
+        ],
+        [
+          "e-flat",
+          0.01
+        ]
+      ]
+    },
+    "flat_rivet": {
+      "figure": 15,
+      "printed_page": "5-8",
+      "pdf_page": 87,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=87",
+      "title": "Flat rivet offset",
+      "x": "signed h/d",
+      "y": "CD",
+      "basis": "outer q \u00d7 pi d\u00b2/4",
+      "conditions": "d/delta=3. Negative means recessed. Do not apply another effective pressure correction.",
+      "reading": "marker",
+      "usage": "reference_only",
+      "points": [
+        [
+          608,
+          655
+        ],
+        [
+          638,
+          704
+        ],
+        [
+          671,
+          708
+        ],
+        [
+          690,
+          699
+        ],
+        [
+          726,
+          606
+        ],
+        [
+          740,
+          565
+        ]
+      ],
+      "anchors": [
+        [
+          605,
+          -0.04,
+          738,
+          0.04
+        ],
+        [
+          727,
+          0,
+          559,
+          0.01
+        ]
+      ],
+      "decimals": [
+        3,
+        4
+      ]
+    },
+    "round_low": {
+      "figure": 17,
+      "printed_page": "5-9",
+      "pdf_page": 88,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=88",
+      "title": "Round heads, Re_w < 10000",
+      "x": "h/d",
+      "y": "CD",
+      "basis": "outer q \u00d7 pi d\u00b2/4",
+      "conditions": "Reduced to d/x=0.005. Re_w uses effective speed w. No cross-regime interpolation.",
+      "reading": "marker",
+      "usage": "reference_only",
+      "points": [
+        [
+          455,
+          172
+        ],
+        [
+          479,
+          152
+        ],
+        [
+          523,
+          69
+        ],
+        [
+          524,
+          45
+        ]
+      ],
+      "anchors": [
+        [
+          411,
+          0,
+          546,
+          0.6
+        ],
+        [
+          188,
+          0,
+          23,
+          0.15
+        ]
+      ],
+      "decimals": [
+        2,
+        3
+      ]
+    },
+    "round_high": {
+      "figure": 17,
+      "printed_page": "5-9",
+      "pdf_page": 88,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=88",
+      "title": "Round heads, Re_w > 100000",
+      "x": "h/d",
+      "y": "CD",
+      "basis": "outer q \u00d7 pi d\u00b2/4",
+      "conditions": "Reduced to d/x=0.005. Re_w uses effective speed w. No cross-regime interpolation.",
+      "reading": "marker",
+      "usage": "reference_only",
+      "points": [
+        [
+          455,
+          185
+        ],
+        [
+          479,
+          176
+        ],
+        [
+          523,
+          145
+        ]
+      ],
+      "anchors": [
+        [
+          411,
+          0,
+          546,
+          0.6
+        ],
+        [
+          188,
+          0,
+          23,
+          0.15
+        ]
+      ],
+      "decimals": [
+        2,
+        3
+      ]
+    },
+    "holes": {
+      "figure": 19,
+      "printed_page": "5-10",
+      "pdf_page": 89,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=89",
+      "title": "Recessed holes",
+      "x": "sketch from top",
+      "y": "CD",
+      "basis": "outer q \u00d7 opening area",
+      "conditions": "Use matching depth, width and lip profile. No through-flow. Last sketch has two flow directions.",
+      "reading": "label",
+      "usage": "reference_only",
+      "points": [
+        [
+          "1",
+          0.017
+        ],
+        [
+          "2",
+          0.008
+        ],
+        [
+          "3",
+          0.008
+        ],
+        [
+          "4-rounded-entry",
+          0.04
+        ],
+        [
+          "4-rounded-recovery",
+          0.01
+        ]
+      ]
+    },
+    "groove_width_marker": {
+      "figure": 20,
+      "printed_page": "5-10",
+      "pdf_page": 89,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=89",
+      "title": "Transverse groove, fixed width",
+      "x": "h/e",
+      "y": "CD",
+      "basis": "outer q \u00d7 e \u00d7 b",
+      "conditions": "e/delta\u22480.06, e/x=0.001. Sharp flush lips. b is span, e is streamwise width, h is depth. Selected portion only.",
+      "reading": "marker",
+      "usage": "reference_only",
+      "points": [
+        [
+          291,
+          200
+        ],
+        [
+          296,
+          181
+        ],
+        [
+          297,
+          172
+        ],
+        [
+          309,
+          150
+        ],
+        [
+          310,
+          161
+        ],
+        [
+          335,
+          177
+        ],
+        [
+          335,
+          181
+        ],
+        [
+          335,
+          190
+        ],
+        [
+          389,
+          194
+        ],
+        [
+          389,
+          204
+        ],
+        [
+          389,
+          210
+        ],
+        [
+          495,
+          193
+        ],
+        [
+          495,
+          209
+        ],
+        [
+          600,
+          186
+        ],
+        [
+          600,
+          201
+        ]
+      ],
+      "anchors": [
+        [
+          283,
+          0,
+          600,
+          3
+        ],
+        [
+          289,
+          0,
+          120,
+          0.008
+        ]
+      ],
+      "decimals": [
+        2,
+        4
+      ]
+    },
+    "groove_width_trace": {
+      "figure": 20,
+      "printed_page": "5-10",
+      "pdf_page": 89,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=89",
+      "title": "Transverse groove, fixed width",
+      "x": "h/e",
+      "y": "CD",
+      "basis": "outer q \u00d7 e \u00d7 b",
+      "conditions": "e/delta\u22480.06, e/x=0.001. Sharp flush lips. b is span, e is streamwise width, h is depth. Selected portion only.",
+      "reading": "trace",
+      "usage": "reference_only",
+      "points": [
+        [
+          291,
+          200
+        ],
+        [
+          295,
+          176
+        ],
+        [
+          303,
+          157
+        ],
+        [
+          309,
+          155
+        ],
+        [
+          320,
+          160
+        ],
+        [
+          335,
+          185
+        ],
+        [
+          346,
+          195
+        ],
+        [
+          357,
+          200
+        ],
+        [
+          389,
+          201
+        ],
+        [
+          495,
+          200
+        ],
+        [
+          600,
+          199
+        ]
+      ],
+      "anchors": [
+        [
+          283,
+          0,
+          600,
+          3
+        ],
+        [
+          289,
+          0,
+          120,
+          0.008
+        ]
+      ],
+      "decimals": [
+        2,
+        4
+      ]
+    },
+    "groove_depth_marker": {
+      "figure": 21,
+      "printed_page": "5-10",
+      "pdf_page": 89,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=89",
+      "title": "Transverse groove, fixed depth",
+      "x": "e/h",
+      "y": "CD",
+      "basis": "outer q \u00d7 h \u00d7 b",
+      "conditions": "h/delta\u22480.06, h/x=0.001. Sharp flush lips. b is span, e is streamwise width, h is depth. Selected portion only.",
+      "reading": "marker",
+      "usage": "reference_only",
+      "points": [
+        [
+          808,
+          282
+        ],
+        [
+          819,
+          280
+        ],
+        [
+          819,
+          275
+        ],
+        [
+          840,
+          264
+        ],
+        [
+          840,
+          252
+        ],
+        [
+          861,
+          243
+        ],
+        [
+          883,
+          212
+        ],
+        [
+          883,
+          202
+        ],
+        [
+          967,
+          104
+        ],
+        [
+          967,
+          114
+        ]
+      ],
+      "anchors": [
+        [
+          797,
+          0,
+          967,
+          8
+        ],
+        [
+          286,
+          0,
+          76,
+          0.1
+        ]
+      ],
+      "decimals": [
+        2,
+        3
+      ]
+    },
+    "groove_depth_trace": {
+      "figure": 21,
+      "printed_page": "5-10",
+      "pdf_page": 89,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=89",
+      "title": "Transverse groove, fixed depth",
+      "x": "e/h",
+      "y": "CD",
+      "basis": "outer q \u00d7 h \u00d7 b",
+      "conditions": "h/delta\u22480.06, h/x=0.001. Sharp flush lips. b is span, e is streamwise width, h is depth. Selected portion only.",
+      "reading": "trace",
+      "usage": "reference_only",
+      "points": [
+        [
+          808,
+          282
+        ],
+        [
+          819,
+          278
+        ],
+        [
+          840,
+          264
+        ],
+        [
+          861,
+          243
+        ],
+        [
+          883,
+          207
+        ],
+        [
+          893,
+          187
+        ],
+        [
+          904,
+          165
+        ],
+        [
+          914,
+          140
+        ],
+        [
+          925,
+          122
+        ],
+        [
+          935,
+          114
+        ],
+        [
+          944,
+          110
+        ],
+        [
+          967,
+          110
+        ]
+      ],
+      "anchors": [
+        [
+          797,
+          0,
+          967,
+          8
+        ],
+        [
+          286,
+          0,
+          76,
+          0.1
+        ]
+      ],
+      "decimals": [
+        2,
+        3
+      ]
+    },
+    "lips": {
+      "figure": 22,
+      "printed_page": "5-11",
+      "pdf_page": 90,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=90",
+      "title": "Transverse groove lips",
+      "x": "sketch from top",
+      "y": "CD",
+      "basis": "outer q \u00d7 e \u00d7 b",
+      "conditions": "Two-dimensional profiles. Compare only the actual illustrated edge shapes.",
+      "reading": "label",
+      "usage": "reference_only",
+      "points": [
+        [
+          "1",
+          0.0083
+        ],
+        [
+          "2",
+          0.0072
+        ],
+        [
+          "3",
+          0.006
+        ],
+        [
+          "4",
+          0.0098
+        ],
+        [
+          "5",
+          0.007
+        ],
+        [
+          "6",
+          0.0077
+        ],
+        [
+          "7",
+          0.04
+        ]
+      ]
+    },
+    "corrugation": {
+      "figure": 23,
+      "printed_page": "5-11",
+      "pdf_page": 90,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=90",
+      "title": "Corrugated wing",
+      "x": "section",
+      "y": "CDs",
+      "basis": "freestream q \u00d7 section reference area",
+      "conditions": "Clark Y, Re=2e6. Absolute profile drag.",
+      "reading": "label",
+      "usage": "reference_only",
+      "points": [
+        [
+          "smooth",
+          0.0086
+        ],
+        [
+          "A",
+          0.0118
+        ],
+        [
+          "B",
+          0.0104
+        ]
+      ]
+    },
+    "chord_gaps": {
+      "figure": 26,
+      "printed_page": "5-13",
+      "pdf_page": 92,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=92",
+      "title": "Chordwise gaps",
+      "x": "sketch from top",
+      "y": "CD",
+      "basis": "freestream q \u00d7 e \u00d7 t",
+      "conditions": "NACA 2412, CL=0.1, Re=2e6. Width times local section thickness.",
+      "reading": "label",
+      "usage": "reference_only",
+      "points": [
+        [
+          "1",
+          0.85
+        ],
+        [
+          "2",
+          0.5
+        ],
+        [
+          "3",
+          1.5
+        ],
+        [
+          "4",
+          1.25
+        ]
+      ]
+    },
+    "control": {
+      "figure": 27,
+      "printed_page": "5-13",
+      "pdf_page": 92,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=92",
+      "title": "Spanwise control gaps",
+      "x": "guidance",
+      "y": "CD",
+      "basis": "freestream q \u00d7 e \u00d7 b",
+      "conditions": "Equation 15 guidance. Sum exposed widths if both sides are open. Through-flow at lift is an additional issue.",
+      "reading": "equation_bound",
+      "usage": "reference_only",
+      "points": [
+        [
+          "pressure/thin",
+          0.02
+        ],
+        [
+          "suction/thick",
+          0.03
+        ]
+      ]
+    },
+    "control_points": {
+      "figure": 27,
+      "printed_page": "5-13",
+      "pdf_page": 92,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=92",
+      "title": "Control gaps, selected square symbols",
+      "x": "e/c",
+      "y": "delta CDs",
+      "basis": "freestream q \u00d7 section area",
+      "conditions": "Open squares only. Legend identifies pressure-side NACA data. No fitted lift correction.",
+      "reading": "marker",
+      "usage": "reference_only",
+      "points": [
+        [
+          82,
+          747
+        ],
+        [
+          105,
+          733
+        ],
+        [
+          116,
+          710
+        ],
+        [
+          125,
+          681
+        ],
+        [
+          132,
+          698
+        ],
+        [
+          149,
+          682
+        ],
+        [
+          149,
+          670
+        ],
+        [
+          149,
+          665
+        ]
+      ],
+      "anchors": [
+        [
+          72,
+          0,
+          203,
+          0.1
+        ],
+        [
+          763,
+          0,
+          630,
+          0.002
+        ]
+      ],
+      "decimals": [
+        3,
+        5
+      ]
+    },
+    "tail": {
+      "figure": 28,
+      "printed_page": "5-13",
+      "pdf_page": 92,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=92",
+      "title": "Stabilizer thickness at hinge",
+      "x": "delta h/t",
+      "y": "CDs",
+      "basis": "freestream q \u00d7 section area",
+      "conditions": "0012 tail, alpha=0, Re=1.4e6. Absolute profile drag. Datum includes a control gap.",
+      "reading": "marker",
+      "usage": "reference_only",
+      "points": [
+        [
+          408,
+          421
+        ],
+        [
+          463,
+          421
+        ],
+        [
+          500,
+          415
+        ],
+        [
+          537,
+          401
+        ],
+        [
+          565,
+          387
+        ],
+        [
+          573,
+          380
+        ],
+        [
+          611,
+          341
+        ]
+      ],
+      "anchors": [
+        [
+          398,
+          -0.2,
+          565,
+          0
+        ],
+        [
+          448,
+          0.008,
+          345,
+          0.014
+        ]
+      ],
+      "decimals": [
+        3,
+        4
+      ]
+    },
+    "tail_lift": {
+      "figure": 29,
+      "printed_page": "5-14",
+      "pdf_page": 93,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=93",
+      "title": "Tail at lift",
+      "x": "sketch",
+      "y": "CDs",
+      "basis": "freestream q \u00d7 section area",
+      "conditions": "Fig. 28 tail at CL=0.4 and Re=1.4e6. Absolute profile drag.",
+      "reading": "label",
+      "usage": "reference_only",
+      "points": [
+        [
+          "a",
+          0.017
+        ],
+        [
+          "b",
+          0.014
+        ],
+        [
+          "c",
+          0.024
+        ]
+      ]
+    },
+    "bolt_pair": {
+      "figure": 30,
+      "printed_page": "5-14",
+      "pdf_page": 93,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=93",
+      "title": "Tandem hexagonal heads",
+      "x": "x/d",
+      "y": "CD/CDinf",
+      "basis": "drag ratio relative to isolated head",
+      "conditions": "h/delta=0.25. Use plotted center spacing. No row or array extrapolation.",
+      "reading": "marker",
+      "usage": "reference_only",
+      "points": [
+        [
+          323,
+          640
+        ],
+        [
+          342,
+          600
+        ],
+        [
+          360,
+          607
+        ],
+        [
+          393,
+          604
+        ],
+        [
+          395,
+          598
+        ],
+        [
+          499,
+          578
+        ]
+      ],
+      "anchors": [
+        [
+          323,
+          1,
+          520,
+          7
+        ],
+        [
+          660,
+          0,
+          578,
+          1
+        ]
+      ],
+      "decimals": [
+        1,
+        2
+      ]
+    }
+  }
+}

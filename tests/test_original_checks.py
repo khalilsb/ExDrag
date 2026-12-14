@@ -1,0 +1,86 @@
+"""Run with python reference_checks.py. Illustrative SI checks, no aircraft data."""
+from math import isclose
+import unittest
+
+
+def counts(force_N, q_inf_Pa, S_ref_m2):
+    if S_ref_m2 <= 0 or q_inf_Pa < 0:
+        raise ValueError("Invalid reference area or pressure")
+    return 1e4 * force_N / (q_inf_Pa * S_ref_m2) if q_inf_Pa else None
+
+
+def pressure_ratios(h_m, delta_m):
+    """Three distinct historical conventions. See plan section 3."""
+    if not 0 < h_m < delta_m:
+        raise ValueError("Check dimensions and immersion")
+    r = h_m / delta_m
+    return {"hoerner_eff": 0.75 * r**(1/3),
+            "mean_seventh": (7/9) * r**(2/7),
+            "top_seventh": r**(2/7)}
+
+
+def plain_aft_lap_N(h_m, length_m, delta_m, q_edge_Pa):
+    """TN 695 plain lap inside the target profile, transverse, turbulent."""
+    if length_m <= 0 or q_edge_Pa <= 0:
+        raise ValueError("Positive length and edge pressure required")
+    return 0.20 * q_edge_Pa * pressure_ratios(h_m, delta_m)["top_seventh"] * h_m * length_m
+
+
+def cooling_N(mdot_kg_s, V_inf, V_out_x, delta_p_Pa, exit_area_m2, normal_x=1.0):
+    """Uniform ambient capture to one exit. All velocities in m/s, positive aft."""
+    if mdot_kg_s < 0 or exit_area_m2 <= 0 or abs(normal_x) > 1:
+        raise ValueError("Invalid flow or geometry")
+    return mdot_kg_s * (V_inf - V_out_x) - delta_p_Pa * exit_area_m2 * normal_x
+
+
+def strip_loss_N(q_edge_Pa, delta_cf, strip_area_m2, clean_xc, trips_xc):
+    """One uniform rectangular strip. A fully turbulent datum has clean_xc=0."""
+    fronts = [clean_xc, *trips_xc]
+    if not all(0 <= x <= 1 for x in fronts):
+        raise ValueError("Transition locations must be chord fractions")
+    return q_edge_Pa * delta_cf * strip_area_m2 * (clean_xc - min(fronts))
+
+
+class ReferenceChecks(unittest.TestCase):
+    def test_count_definition(self):
+        self.assertEqual(counts(30, 5000, 60), 1)
+        self.assertEqual(counts(30, 5000, 120), 0.5)
+
+    def test_static(self):
+        self.assertIsNone(counts(20, 0, 60))
+
+    def test_pressure_bases(self):
+        ratios = pressure_ratios(.0006, .010)
+        self.assertAlmostEqual(ratios["hoerner_eff"], .2936150731)
+        self.assertAlmostEqual(ratios["mean_seventh"], .3481415735)
+        self.assertAlmostEqual(ratios["top_seventh"], .4476105945)
+
+    def test_immersed_only(self):
+        with self.assertRaises(ValueError):
+            pressure_ratios(.012, .010)
+
+    def test_lap(self):
+        for h, expected in [(.0006, .107426543), (.0003, .044062896)]:
+            self.assertAlmostEqual(counts(plain_aft_lap_N(h, 10, .01, 6000),
+                                          5000, 60), expected)
+
+    def test_strip_overlap(self):
+        self.assertAlmostEqual(strip_loss_N(6000, .002, 10, .6, [.2, .35]), 48)
+        self.assertEqual(strip_loss_N(6000, .002, 10, 0, [.2]), 0)
+
+    def test_ideal_duct(self):
+        self.assertEqual(cooling_N(2, 100, 100, 0, .025), 0)
+
+    def test_exit_pressure_and_sign(self):
+        self.assertEqual(cooling_N(2, 100, 80, 0, .025), 40)
+        self.assertEqual(cooling_N(2, 100, 80, 500, .025), 27.5)
+        self.assertEqual(cooling_N(2, 100, 110, 0, .025), -20)
+
+    def test_tillmann_worked_arithmetic(self):
+        # TM 1299 p. 9, historical force per length (kgf/m), rounded in report.
+        # Reproduces arithmetic only. The report uses extrapolated coefficients.
+        self.assertTrue(isclose(.17 * 880 * .0015, .22, abs_tol=.005))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

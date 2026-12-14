@@ -1,0 +1,252 @@
+{
+  "baseline": {
+    "S_ref_m2": 60.0,
+    "embedded_effects": [
+      "nacelle_01.inlet_lip"
+    ],
+    "id": "demonstrator",
+    "transition": "fully_turbulent"
+  },
+  "case": {
+    "V_inf_m_s": 90.0,
+    "id": "aircraft_inventory_demo",
+    "local_flow": {
+      "fuselage": {
+        "drag_projection": 1.0,
+        "flat_plate": {
+          "Ue_m_s": 90.0,
+          "mu_Pa_s": 1.8e-05,
+          "rho_kg_m3": 1.0,
+          "x_m": 1.5
+        },
+        "q_edge_Pa": 4050.0,
+        "state": "attached_turbulent",
+        "thickness_definition": null,
+        "thickness_m": null,
+        "velocity_profile": "unspecified"
+      },
+      "wing": {
+        "drag_projection": 1.0,
+        "flat_plate": {
+          "Ue_m_s": 100.0,
+          "mu_Pa_s": 1.8e-05,
+          "rho_kg_m3": 1.0,
+          "x_m": 1.1
+        },
+        "q_edge_Pa": 5000.0,
+        "state": "attached_turbulent",
+        "thickness_definition": null,
+        "thickness_m": null,
+        "velocity_profile": "unspecified"
+      }
+    },
+    "q_inf_Pa": 4050.0
+  },
+  "components": [
+    {
+      "features": [
+        {
+          "action": "add",
+          "count": 1,
+          "covers": [],
+          "effect": "aft_edge_drag",
+          "evidence": null,
+          "geometry": {
+            "edge_to_flow_deg": 90.0,
+            "length_m": 1.2,
+            "profile": "inside_intended_contour",
+            "signed_height_m": -0.00045,
+            "type": "plain_lap"
+          },
+          "id": "aft_edge",
+          "method": null,
+          "owner": "exdrag",
+          "station": "fuselage",
+          "zone": "unassigned"
+        },
+        {
+          "action": "unresolved",
+          "count": 1,
+          "covers": [],
+          "effect": "seal_drag",
+          "evidence": null,
+          "geometry": {
+            "reason": "Need gap geometry and pressure difference",
+            "type": "unmodeled"
+          },
+          "id": "seal",
+          "method": null,
+          "owner": "survey",
+          "station": null,
+          "zone": "unassigned"
+        }
+      ],
+      "id": "door_L",
+      "kind": "door",
+      "zone": "fuselage"
+    },
+    {
+      "features": [
+        {
+          "action": "add",
+          "count": 10,
+          "covers": [],
+          "effect": "bezel_drag",
+          "evidence": null,
+          "geometry": {
+            "delta_drag_area_m2": 4e-05,
+            "source": "Illustrative per-window drag area",
+            "type": "installed_area"
+          },
+          "id": "bezel",
+          "method": null,
+          "owner": "exdrag",
+          "station": null,
+          "zone": "unassigned"
+        }
+      ],
+      "id": "window_group",
+      "kind": "window",
+      "zone": "fuselage"
+    },
+    {
+      "features": [
+        {
+          "action": "add",
+          "count": 1,
+          "covers": [],
+          "effect": "aft_edge_drag",
+          "evidence": null,
+          "geometry": {
+            "edge_to_flow_deg": 90.0,
+            "length_m": 0.45,
+            "profile": "inside_intended_contour",
+            "signed_height_m": -0.0003,
+            "type": "plain_lap"
+          },
+          "id": "aft_edge",
+          "method": null,
+          "owner": "exdrag",
+          "station": "wing",
+          "zone": "unassigned"
+        }
+      ],
+      "id": "access_01",
+      "kind": "access_panel",
+      "zone": "wing"
+    },
+    {
+      "features": [
+        {
+          "action": "unresolved",
+          "count": 1,
+          "covers": [],
+          "effect": "hinge_drag",
+          "evidence": null,
+          "geometry": {
+            "reason": "Need matched lift seal and hinge-gap data",
+            "type": "unmodeled"
+          },
+          "id": "hinge",
+          "method": null,
+          "owner": "survey",
+          "station": null,
+          "zone": "unassigned"
+        }
+      ],
+      "id": "elevator_L",
+      "kind": "control_surface",
+      "zone": "tail"
+    },
+    {
+      "features": [
+        {
+          "action": "included",
+          "count": 1,
+          "covers": [],
+          "effect": "inlet_lip",
+          "evidence": "Assumed resolved by the example baseline",
+          "geometry": {
+            "reason": "Baseline-owned external lip",
+            "type": "unmodeled"
+          },
+          "id": "lip",
+          "method": null,
+          "owner": "fun3d",
+          "station": null,
+          "zone": "unassigned"
+        },
+        {
+          "action": "add",
+          "count": 1,
+          "covers": [],
+          "effect": "roughness",
+          "evidence": null,
+          "geometry": {
+            "area_m2": 4.0,
+            "baseline_ks_m": 0.0,
+            "ks_m": null,
+            "rms_m": 4e-06,
+            "skewness": 0.2,
+            "source": "Synthetic texture and smooth baseline",
+            "type": "rough_wall"
+          },
+          "id": "finish",
+          "method": null,
+          "owner": "exdrag",
+          "station": "fuselage",
+          "zone": "unassigned"
+        },
+        {
+          "action": "add",
+          "count": 1,
+          "covers": [],
+          "effect": "heat_exchanger_stream",
+          "evidence": null,
+          "geometry": {
+            "V_exit_x_m_s": 72.0,
+            "circuit_id": "rad_01",
+            "exit_area_m2": 0.014,
+            "exit_normal_x": 1.0,
+            "mdot_kg_s": 1.0,
+            "p_exit_minus_ambient_Pa": 0.0,
+            "source": "Illustrative exit state",
+            "type": "cooling_stream",
+            "uniform_capture": true
+          },
+          "id": "stream",
+          "method": null,
+          "owner": "exdrag",
+          "station": null,
+          "zone": "unassigned"
+        }
+      ],
+      "id": "nacelle_01",
+      "kind": "nacelle",
+      "zone": "propulsion"
+    }
+  ],
+  "expected": {},
+  "features": [],
+  "method_cards": {},
+  "schema_version": "0.1",
+  "study": {
+    "applicability": "Example configuration only",
+    "configuration": "Demo twin turboprop, clean cruise",
+    "expected_effects": [
+      "door_L.aft_edge_drag",
+      "door_L.seal_drag",
+      "window_group.bezel_drag",
+      "access_01.aft_edge_drag",
+      "elevator_L.hinge_drag",
+      "nacelle_01.inlet_lip",
+      "nacelle_01.roughness",
+      "nacelle_01.heat_exchanger_stream"
+    ],
+    "flow_reference": "Analytic stations PLATE-DEMO-01",
+    "geometry_revision": "DEMO-OML-01",
+    "operating_point": "Synthetic cruise at 90 m/s, prescribed cooling flow",
+    "purpose": "Demonstrate partial coverage and baseline ownership",
+    "scope_reference": "DEMO-SURVEY-01"
+  }
+}

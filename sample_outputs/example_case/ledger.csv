@@ -1,0 +1,2 @@
+﻿id,zone,effect,owner,count,station,geometry,action,covers,evidence,status,method,source,force_N,note,basis,q_basis_Pa,area_basis_m2,coefficient,projection,size_over_delta,kind,drag_area_m2,delta_cd,counts
+panel_01_aft,unassigned,direct_lap,exdrag,1,station_01,plain_lap,add,,,screening,tn695_plain_aft_lap_v1,"NACA TN 695, pp. 15–16",3.2227962800565493,Historical turbulent estimate. No transition or interaction.,height_top/frontal,2685.663566713791,0.005999999999999999,0.2,1.0,0.05999999999999999,screening,0.0006445592560113099,1.0742654266855164e-05,0.10742654266855164

@@ -1,0 +1,295 @@
+{
+  "baseline": {
+    "S_ref_m2": 54.5,
+    "embedded_effects": [
+      "cowls.outer_shape"
+    ],
+    "id": "smooth_clean_proxy",
+    "transition": "fully_turbulent"
+  },
+  "case": {
+    "V_inf_m_s": 148.6744444444,
+    "id": "atr42_600_e",
+    "local_flow": {
+      "barrel": {
+        "drag_projection": 1.0,
+        "flat_plate": null,
+        "q_edge_Pa": 6284.26786062,
+        "state": "attached_turbulent",
+        "thickness_definition": "historical_power_law_edge",
+        "thickness_m": 0.045,
+        "velocity_profile": "unspecified"
+      },
+      "cowl": {
+        "drag_projection": 1.0,
+        "flat_plate": {
+          "Ue_m_s": 148.6744444444,
+          "mu_Pa_s": 1.550228105e-05,
+          "rho_kg_m3": 0.56860678165,
+          "x_m": 0.85
+        },
+        "q_edge_Pa": 6284.26786062,
+        "state": "attached_turbulent",
+        "thickness_definition": null,
+        "thickness_m": null,
+        "velocity_profile": "unspecified"
+      },
+      "wing": {
+        "drag_projection": 1.0,
+        "flat_plate": {
+          "Ue_m_s": 148.6744444444,
+          "mu_Pa_s": 1.550228105e-05,
+          "rho_kg_m3": 0.56860678165,
+          "x_m": 1.2
+        },
+        "q_edge_Pa": 6284.26786062,
+        "state": "attached_turbulent",
+        "thickness_definition": null,
+        "thickness_m": null,
+        "velocity_profile": "unspecified"
+      }
+    },
+    "q_inf_Pa": 6284.26786062
+  },
+  "components": [
+    {
+      "features": [
+        {
+          "action": "add",
+          "count": 2,
+          "covers": [],
+          "effect": "leading_edge",
+          "evidence": "Illustrative Fig. 10e at unchanged thickness and span",
+          "geometry": {
+            "edge_to_flow_deg": 90.0,
+            "length_m": 1.6,
+            "matched_profile": true,
+            "signed_height_m": 0.0006,
+            "sketch": "e",
+            "type": "sheet_joint"
+          },
+          "id": "edge",
+          "method": null,
+          "owner": "exdrag",
+          "station": "barrel",
+          "zone": "unassigned"
+        },
+        {
+          "action": "unresolved",
+          "count": 1,
+          "covers": [],
+          "effect": "seal_leakage",
+          "evidence": null,
+          "geometry": {
+            "reason": "Need seal path and measured differential pressure",
+            "type": "unmodeled"
+          },
+          "id": "seal",
+          "method": null,
+          "owner": "systems",
+          "station": null,
+          "zone": "unassigned"
+        }
+      ],
+      "id": "door_group",
+      "kind": "door",
+      "zone": "fuselage"
+    },
+    {
+      "features": [
+        {
+          "action": "unresolved",
+          "count": 1,
+          "covers": [],
+          "effect": "recess",
+          "evidence": null,
+          "geometry": {
+            "reason": "Need perimeter profiles and local flow orientation",
+            "type": "unmodeled"
+          },
+          "id": "recess",
+          "method": null,
+          "owner": "survey",
+          "station": null,
+          "zone": "unassigned"
+        }
+      ],
+      "id": "windows",
+      "kind": "window",
+      "zone": "fuselage"
+    },
+    {
+      "features": [
+        {
+          "action": "add",
+          "count": 12,
+          "covers": [],
+          "effect": "laps",
+          "evidence": "Illustrative Fig. 10e at unchanged thickness and span",
+          "geometry": {
+            "edge_to_flow_deg": 90.0,
+            "length_m": 0.45,
+            "matched_profile": true,
+            "signed_height_m": 0.0005,
+            "sketch": "e",
+            "type": "sheet_joint"
+          },
+          "id": "seams",
+          "method": null,
+          "owner": "exdrag",
+          "station": "wing",
+          "zone": "unassigned"
+        }
+      ],
+      "id": "access_panels",
+      "kind": "access_panel",
+      "zone": "wing"
+    },
+    {
+      "features": [
+        {
+          "action": "unresolved",
+          "count": 1,
+          "covers": [],
+          "effect": "hinge",
+          "evidence": null,
+          "geometry": {
+            "reason": "Need seal geometry and tail loading to assess through-flow",
+            "type": "unmodeled"
+          },
+          "id": "gap",
+          "method": null,
+          "owner": "aero",
+          "station": null,
+          "zone": "unassigned"
+        }
+      ],
+      "id": "controls",
+      "kind": "control_surface",
+      "zone": "tail"
+    },
+    {
+      "features": [
+        {
+          "action": "add",
+          "count": 2,
+          "covers": [],
+          "effect": "finish",
+          "evidence": null,
+          "geometry": {
+            "area_m2": 2.0,
+            "baseline_ks_m": 0.0,
+            "ks_m": 1e-05,
+            "rms_m": null,
+            "skewness": null,
+            "source": "Assumed equivalent sand-grain texture per cowl",
+            "type": "rough_wall"
+          },
+          "id": "finish",
+          "method": null,
+          "owner": "exdrag",
+          "station": "cowl",
+          "zone": "unassigned"
+        },
+        {
+          "action": "unresolved",
+          "count": 1,
+          "covers": [],
+          "effect": "cooling",
+          "evidence": null,
+          "geometry": {
+            "reason": "Need separate flow and exit states for both installations",
+            "type": "unmodeled"
+          },
+          "id": "ducts",
+          "method": null,
+          "owner": "thermal",
+          "station": null,
+          "zone": "unassigned"
+        },
+        {
+          "action": "included",
+          "count": 1,
+          "covers": [],
+          "effect": "outer_shape",
+          "evidence": "Proxy baseline contains both smooth cowl shapes",
+          "geometry": {
+            "reason": "Smooth external nacelle surfaces",
+            "type": "unmodeled"
+          },
+          "id": "shell",
+          "method": null,
+          "owner": "baseline",
+          "station": null,
+          "zone": "unassigned"
+        }
+      ],
+      "id": "cowls",
+      "kind": "nacelle",
+      "zone": "propulsion"
+    }
+  ],
+  "expected": {},
+  "features": [
+    {
+      "action": "add",
+      "count": 4,
+      "covers": [],
+      "effect": "fuselage_seams",
+      "evidence": "Illustrative Fig. 10e at unchanged thickness and span",
+      "geometry": {
+        "edge_to_flow_deg": 90.0,
+        "length_m": 5.0,
+        "matched_profile": true,
+        "signed_height_m": 0.0008,
+        "sketch": "e",
+        "type": "sheet_joint"
+      },
+      "id": "rings",
+      "method": null,
+      "owner": "exdrag",
+      "station": "barrel",
+      "zone": "fuselage"
+    },
+    {
+      "action": "add",
+      "count": 400,
+      "covers": [],
+      "effect": "wing_fasteners",
+      "evidence": "Assumed isolated exposed brazier heads across both wings",
+      "geometry": {
+        "frontal_area_m2": 4e-06,
+        "height_m": 0.001,
+        "type": "brazier_head"
+      },
+      "id": "heads",
+      "method": null,
+      "owner": "exdrag",
+      "station": "wing",
+      "zone": "wing"
+    }
+  ],
+  "method_cards": {},
+  "schema_version": "0.1",
+  "study": {
+    "applicability": "Partial illustrative inventory only. No surveyed ATR detail or measured drag.",
+    "configuration": "ATR 42-600 scale example, clean configuration",
+    "expected_effects": [
+      "fuselage_seams",
+      "wing_fasteners",
+      "door_group.leading_edge",
+      "door_group.seal_leakage",
+      "windows.recess",
+      "access_panels.laps",
+      "controls.hinge",
+      "cowls.finish",
+      "cowls.cooling",
+      "cowls.outer_shape"
+    ],
+    "flow_reference": "FREESTREAM-PROXY-01",
+    "geometry_revision": "Fig10e",
+    "operating_point": "ISA FL240, 289 KTAS, 95 percent of 18600 kg",
+    "purpose": "Compare transverse lap treatments at fixed geometry and local flow",
+    "scope_reference": "ATR42-TEACHING-SUBSET-01"
+  }
+}

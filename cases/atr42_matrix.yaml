@@ -1,0 +1,12 @@
+# Demonstration only. See docs/ATR42.md for the published cruise datum.
+version: "1"
+points:
+  climb:   {altitude_ft: 10000, ktas: 200, source: Illustrative climb}
+  cruise:  {altitude_ft: 24000, ktas: 289, source: ATR 2022 maximum cruise datum}
+  descent: {altitude_ft: 15000, ktas: 230, source: Illustrative descent}
+# Absolute values in mm and micrometres for the rings and the two nacelle patches.
+# These are paired input changes, not tolerances, probabilities or inspection data.
+scenarios:
+  low:     {ring_mm: 0.6, cowl_ks_um: 5}
+  nominal: {ring_mm: 0.8, cowl_ks_um: 10}
+  high:    {ring_mm: 1.0, cowl_ks_um: 20}

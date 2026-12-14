@@ -1,0 +1,31 @@
+variant,effect,status,before_counts,after_counts,delta_counts,delta_N,before_method,after_method,reason
+sharp,fuselage_seams,screening,0.22986378810532782,0.22986378810532782,0.0,0.0,hoerner_fig10_c_v1,hoerner_fig10_c_v1,
+sharp,wing_fasteners,screening,0.04003676638501736,0.04003676638501736,0.0,0.0,tn695_brazier_v1,tn695_brazier_v1,
+sharp,door_group.leading_edge,screening,0.025061413374755676,0.025061413374755676,0.0,0.0,hoerner_fig10_c_v1,hoerner_fig10_c_v1,
+sharp,door_group.seal_leakage,unresolved,,,,,,,Need seal path and measured differential pressure
+sharp,windows.recess,unresolved,,,,,,,Need perimeter profiles and local flow orientation
+sharp,access_panels.laps,screening,0.04464568818868798,0.04464568818868798,0.0,0.0,hoerner_fig10_c_v1,hoerner_fig10_c_v1,
+sharp,controls.hinge,unresolved,,,,,,,Need seal geometry and tail loading to assess through-flow
+sharp,cowls.finish,screening,0.1657842614649098,0.1657842614649098,0.0,0.0,rough_wall_v1,rough_wall_v1,
+sharp,cowls.cooling,unresolved,,,,,,,Need separate flow and exit states for both installations
+sharp,cowls.outer_shape,included,,,,,,,Proxy baseline contains both smooth cowl shapes
+bevel,fuselage_seams,screening,0.22986378810532782,0.06321254172896514,-0.1666512463763627,-5.707681839867064,hoerner_fig10_c_v1,hoerner_fig10_d_v1,
+bevel,wing_fasteners,screening,0.04003676638501736,0.04003676638501736,0.0,0.0,tn695_brazier_v1,tn695_brazier_v1,
+bevel,door_group.leading_edge,screening,0.025061413374755676,0.006891888678057809,-0.018169524696697865,-0.6222927725133885,hoerner_fig10_c_v1,hoerner_fig10_d_v1,
+bevel,door_group.seal_leakage,unresolved,,,,,,,Need seal path and measured differential pressure
+bevel,windows.recess,unresolved,,,,,,,Need perimeter profiles and local flow orientation
+bevel,access_panels.laps,screening,0.04464568818868798,0.012277564251889198,-0.032368123936798776,-1.1085842872570129,hoerner_fig10_c_v1,hoerner_fig10_d_v1,
+bevel,controls.hinge,unresolved,,,,,,,Need seal geometry and tail loading to assess through-flow
+bevel,cowls.finish,screening,0.1657842614649098,0.1657842614649098,0.0,0.0,rough_wall_v1,rough_wall_v1,
+bevel,cowls.cooling,unresolved,,,,,,,Need separate flow and exit states for both installations
+bevel,cowls.outer_shape,included,,,,,,,Proxy baseline contains both smooth cowl shapes
+rounded,fuselage_seams,screening,0.22986378810532782,0.022986378810532778,-0.20687740929479503,-7.085398146041872,hoerner_fig10_c_v1,hoerner_fig10_e_v1,
+rounded,wing_fasteners,screening,0.04003676638501736,0.04003676638501736,0.0,0.0,tn695_brazier_v1,tn695_brazier_v1,
+rounded,door_group.leading_edge,screening,0.025061413374755676,0.002506141337475567,-0.022555272037280107,-0.7725013727752409,hoerner_fig10_c_v1,hoerner_fig10_e_v1,
+rounded,door_group.seal_leakage,unresolved,,,,,,,Need seal path and measured differential pressure
+rounded,windows.recess,unresolved,,,,,,,Need perimeter profiles and local flow orientation
+rounded,access_panels.laps,screening,0.04464568818868798,0.004464568818868799,-0.04018111936981918,-1.376173597974223,hoerner_fig10_c_v1,hoerner_fig10_e_v1,
+rounded,controls.hinge,unresolved,,,,,,,Need seal geometry and tail loading to assess through-flow
+rounded,cowls.finish,screening,0.1657842614649098,0.1657842614649098,0.0,0.0,rough_wall_v1,rough_wall_v1,
+rounded,cowls.cooling,unresolved,,,,,,,Need separate flow and exit states for both installations
+rounded,cowls.outer_shape,included,,,,,,,Proxy baseline contains both smooth cowl shapes

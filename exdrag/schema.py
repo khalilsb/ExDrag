@@ -1,0 +1,331 @@
+"""Case definition. Reject extra keys, implicit unit conversions and duplicate effects."""
+from math import isclose
+from typing import Annotated, Literal, Union
+from .boundary_layer import flat_plate
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+Positive = Annotated[float, Field(gt=0)]
+Nonnegative = Annotated[float, Field(ge=0)]
+Fraction = Annotated[float, Field(ge=0, le=1)]
+Direction = Annotated[float, Field(ge=-1, le=1)]
+Key = Annotated[str, Field(pattern=r'^[a-zA-Z0-9][a-zA-Z0-9_.-]*$')]
+
+
+class Record(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False, strict=True,
+                              str_strip_whitespace=True, str_min_length=1)
+
+
+class Baseline(Record):
+    id: Key
+    S_ref_m2: Positive
+    transition: Literal["fully_turbulent", "specified", "unknown"]
+    embedded_effects: list[Key] = Field(default_factory=list)
+
+
+class PlateInput(Record):
+    x_m: Positive
+    Ue_m_s: Positive
+    rho_kg_m3: Positive
+    mu_Pa_s: Positive
+
+
+class Station(Record):
+    q_edge_Pa: Positive
+    state: Literal["attached_turbulent", "laminar", "separated", "unknown"]
+    thickness_m: Positive | None = None
+    thickness_definition: str | None = None
+    velocity_profile: Literal["one_seventh_power", "unspecified"] = "unspecified"
+    drag_projection: Fraction = 1.0
+    flat_plate: PlateInput | None = None
+
+    def plate_result(self):
+        if self.flat_plate is None:
+            return None
+        if self.state not in ("attached_turbulent", "laminar"):
+            raise ValueError("Flat plate requires attached turbulent or laminar state")
+        regime = "laminar" if self.state == "laminar" else "turbulent"
+        return flat_plate(**self.flat_plate.model_dump(), regime=regime)
+
+    @model_validator(mode="after")
+    def validate_plate(self):
+        if self.flat_plate is not None:
+            self.plate_result()
+            p = self.flat_plate
+            if not isclose(self.q_edge_Pa, 0.5*p.rho_kg_m3*p.Ue_m_s**2, rel_tol=1e-3):
+                raise ValueError("Station dynamic pressure disagrees with flat plate inputs")
+            if self.thickness_m is not None or self.thickness_definition is not None:
+                raise ValueError("Provide either a measured thickness or flat plate inputs")
+        return self
+
+    def resolved(self, power_law=False):
+        result = self.plate_result()
+        if result is None:
+            if power_law and self.thickness_m and self.thickness_definition == "delta99":
+                # Under a one-seventh-power profile, delta99 = 0.99^7 times the edge.
+                return self.model_copy(update={"thickness_m": self.thickness_m / 0.99**7,
+                                               "thickness_definition": "one_seventh_power_edge"})
+            return self
+        if result.power_law_edge_m is None or not power_law:
+            return self.model_copy(update={"thickness_m": result.delta99_m,
+                                           "thickness_definition": "delta99"})
+        return self.model_copy(update={"thickness_m": result.power_law_edge_m,
+                                       "thickness_definition": "one_seventh_power_edge",
+                                       "velocity_profile": "one_seventh_power"})
+
+
+class Condition(Record):
+    id: Key
+    q_inf_Pa: Nonnegative
+    V_inf_m_s: Nonnegative | None = None
+    local_flow: dict[Key, Station] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def consistent_speed(self):
+        if self.V_inf_m_s is not None and (self.q_inf_Pa == 0) != (self.V_inf_m_s == 0):
+            raise ValueError("Freestream speed and pressure must be zero together")
+        return self
+
+
+class Edge(Record):
+    signed_height_m: float
+    length_m: Positive
+    edge_to_flow_deg: Annotated[float, Field(ge=0, le=180)]
+
+
+class Lap(Edge):
+    type: Literal["plain_lap"]
+    profile: Literal["inside_intended_contour", "outside", "unknown"]
+
+
+class Joint(Edge):
+    type: Literal["forward_joint"]
+    shape: Literal["fig10c", "fig10g", "other"]
+
+
+class SheetJoint(Edge):
+    """Opt-in printed coefficients. Legacy forward_joint retains the rounded text value."""
+    type: Literal["sheet_joint"]
+    sketch: Literal["c", "d", "e", "g"]
+    matched_profile: bool
+
+
+class Groove(Record):
+    type: Literal["groove"]
+    width_m: Positive
+    depth_m: Positive
+    length_m: Positive
+    edge_to_flow_deg: Annotated[float, Field(ge=0, le=180)]
+    blind: bool
+    flush: bool
+    section: Literal["rectangular", "other"]
+
+
+class GrooveCurve(Groove):
+    """A transverse groove at fixed e/delta, tabulated on opening area and edge q."""
+    type: Literal["groove_curve"]
+    width_over_delta: Positive
+    depth_over_width: list[Positive] = Field(min_length=2)
+    cd_edge: list[Nonnegative] = Field(min_length=2)
+    matched_conditions: bool
+    source: str
+
+    @model_validator(mode="after")
+    def valid_curve(self):
+        xs = self.depth_over_width
+        if len(xs) != len(self.cd_edge) or any(a >= b for a, b in zip(xs, xs[1:])):
+            raise ValueError("Provide matching arrays with strictly increasing depth/width")
+        return self
+
+
+class CircularCavity(Record):
+    type: Literal["cavity_curve"]
+    depth_m: Positive
+    diameter_m: Positive
+    diameter_over_delta: Positive
+    depth_over_diameter: list[Positive] = Field(min_length=2)
+    cd_edge: list[Nonnegative] = Field(min_length=2)
+    matched_conditions: bool
+    source: str
+
+    @model_validator(mode="after")
+    def valid_curve(self):
+        xs = self.depth_over_diameter
+        if len(xs) != len(self.cd_edge) or any(a >= b for a, b in zip(xs, xs[1:])):
+            raise ValueError("Provide matching arrays with strictly increasing depth/diameter")
+        return self
+
+
+class Rivet(Record):
+    type: Literal["brazier_head"]
+    height_m: Positive
+    frontal_area_m2: Positive
+
+
+class TabulatedStep(Edge):
+    """One-dimensional local curve at fixed shape, Mach, orientation and Reynolds regime."""
+    type: Literal["step_curve"]
+    facing: Literal["forward", "backward"]
+    h_over_delta: list[Positive] = Field(min_length=2)
+    cd_edge: list[Nonnegative] = Field(min_length=2)
+    source: str
+    matched_conditions: bool
+
+    @model_validator(mode="after")
+    def valid_curve(self):
+        xs = self.h_over_delta
+        if len(xs) != len(self.cd_edge) or any(a >= b for a, b in zip(xs, xs[1:])):
+            raise ValueError("Curve needs equally sized arrays with strictly increasing h/delta")
+        return self
+
+
+class Finish(Record):
+    type: Literal["finish_patch"]
+    area_m2: Positive
+    cf_baseline: Nonnegative
+    cf_actual: Nonnegative
+    source: str
+
+
+class RoughFinish(Record):
+    type: Literal["rough_wall"]
+    area_m2: Positive
+    ks_m: Nonnegative | None = None
+    rms_m: Positive | None = None
+    skewness: float | None = None
+    baseline_ks_m: Nonnegative = 0.0
+    source: str
+
+
+class Strip(Record):
+    type: Literal["transition_strip"]
+    area_m2: Positive
+    clean_xc: Fraction
+    trips_xc: list[Fraction]
+    delta_cf: Nonnegative
+    source: str
+
+
+class Cooling(Record):
+    type: Literal["cooling_stream"]
+    circuit_id: Key
+    mdot_kg_s: Nonnegative
+    V_exit_x_m_s: float
+    exit_area_m2: Positive
+    exit_normal_x: Direction
+    p_exit_minus_ambient_Pa: float
+    uniform_capture: bool
+    source: str
+
+
+class Installed(Record):
+    type: Literal["installed_area"]
+    delta_drag_area_m2: float
+    source: str
+
+
+class Unmodeled(Record):
+    type: Literal["unmodeled"]
+    reason: str
+
+
+Geometry = Annotated[Union[Lap, Joint, SheetJoint, Groove, GrooveCurve, CircularCavity, Rivet, TabulatedStep, Finish, RoughFinish, Strip,
+                           Cooling, Installed, Unmodeled], Field(discriminator="type")]
+
+
+class Feature(Record):
+    id: Key
+    zone: Key = "unassigned"
+    count: Annotated[int, Field(ge=1)] = 1
+    effect: Key
+    owner: Key
+    action: Literal["add", "included", "comparison", "unresolved"]
+    station: Key | None = None
+    geometry: Geometry
+    method: Key | None = None
+    covers: list[Key] = Field(default_factory=list)
+    evidence: str | None = None
+
+
+class Component(Record):
+    id: Key
+    kind: Literal["door", "window", "access_panel", "control_surface", "nacelle"]
+    zone: Key
+    features: list[Feature] = Field(min_length=1)
+
+    def expanded(self):
+        return [f.model_copy(update={
+            "id": f"{self.id}.{f.id}", "effect": f"{self.id}.{f.effect}",
+            "covers": [f"{self.id}.{key}" for key in f.covers], "zone": self.zone,
+        }) for f in self.features]
+
+
+class Study(Record):
+    """Optional configuration and evidence references for a controlled comparison."""
+    configuration: str
+    geometry_revision: str
+    operating_point: str
+    flow_reference: str
+    scope_reference: str
+    expected_effects: list[Key] = Field(min_length=1)
+    applicability: str | None = None
+    purpose: str | None = None
+
+    @model_validator(mode="after")
+    def verify_scope(self):
+        if len(set(self.expected_effects)) != len(self.expected_effects):
+            raise ValueError("Expected effect names must be unique")
+        return self
+
+
+class Case(Record):
+    schema_version: Literal["0.1"]
+    study: Study | None = None
+    baseline: Baseline
+    case: Condition
+    features: list[Feature] = Field(default_factory=list)
+    components: list[Component] = Field(default_factory=list)
+    # Read-only metadata retained for the planning kit fixture. No model overrides.
+    method_cards: dict = Field(default_factory=dict)
+    expected: dict = Field(default_factory=dict)
+
+    def inventory(self):
+        return [*self.features, *(f for component in self.components for f in component.expanded())]
+
+    @model_validator(mode="after")
+    def verify_ownership(self):
+        ids, effects, circuits = set(), set(), set()
+        embedded = set(self.baseline.embedded_effects)
+        if len(embedded) != len(self.baseline.embedded_effects):
+            raise ValueError("Duplicate effect in baseline.embedded_effects")
+        inventory = self.inventory()
+        if not inventory:
+            raise ValueError("Supply at least one feature or component")
+        if len({c.id for c in self.components}) != len(self.components):
+            raise ValueError("Duplicate component ID")
+        for f in inventory:
+            if f.id in ids:
+                raise ValueError(f"Duplicate feature ID {f.id}")
+            ids.add(f.id)
+            if f.station and f.station not in self.case.local_flow:
+                raise ValueError(f"{f.id} references unknown station {f.station}")
+            if f.action == "comparison":
+                continue
+            if f.action == "add" and f.owner != "exdrag":
+                raise ValueError(f"{f.id} must be owned by exdrag to add")
+            if f.action == "included" and (f.owner == "exdrag" or not f.evidence):
+                raise ValueError(f"{f.id} needs external owner and evidence")
+            keys = {f.effect, *f.covers}
+            if len(keys) != 1 + len(f.covers) or keys & effects:
+                raise ValueError(f"{f.id} duplicates an effect or coverage key")
+            if f.action == "add" and keys & embedded:
+                raise ValueError(f"{f.id} would duplicate a baseline effect")
+            effects.update(keys)
+            if isinstance(f.geometry, Cooling):
+                cid = f.geometry.circuit_id
+                if cid in circuits or f.count != 1:
+                    raise ValueError(f"Use exactly one row per cooling circuit ({cid})")
+                circuits.add(cid)
+            if isinstance(f.geometry, Strip) and f.count != 1:
+                raise ValueError("Use one transition row per physical strip")
+        return self

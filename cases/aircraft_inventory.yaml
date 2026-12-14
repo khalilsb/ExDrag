@@ -1,0 +1,108 @@
+# Illustrative dimensions. Use component-local effect IDs.
+schema_version: "0.1"
+study:
+  configuration: Demo twin turboprop, clean cruise
+  geometry_revision: DEMO-OML-01
+  operating_point: Synthetic cruise at 90 m/s, prescribed cooling flow
+  flow_reference: Analytic stations PLATE-DEMO-01
+  scope_reference: DEMO-SURVEY-01
+  applicability: Example configuration only
+  purpose: Demonstrate partial coverage and baseline ownership
+  expected_effects:
+    - door_L.aft_edge_drag
+    - door_L.seal_drag
+    - window_group.bezel_drag
+    - access_01.aft_edge_drag
+    - elevator_L.hinge_drag
+    - nacelle_01.inlet_lip
+    - nacelle_01.roughness
+    - nacelle_01.heat_exchanger_stream
+baseline:
+  id: demonstrator
+  S_ref_m2: 60.0
+  transition: fully_turbulent
+  embedded_effects: [nacelle_01.inlet_lip]
+case:
+  id: aircraft_inventory_demo
+  q_inf_Pa: 4050.0
+  V_inf_m_s: 90.0
+  local_flow:
+    fuselage:
+      q_edge_Pa: 4050.0
+      state: attached_turbulent
+      flat_plate: {x_m: 1.5, Ue_m_s: 90, rho_kg_m3: 1.0, mu_Pa_s: 0.000018}
+    wing:
+      q_edge_Pa: 5000.0
+      state: attached_turbulent
+      flat_plate: {x_m: 1.1, Ue_m_s: 100, rho_kg_m3: 1.0, mu_Pa_s: 0.000018}
+components:
+  - id: door_L
+    kind: door
+    zone: fuselage
+    features:
+      - id: aft_edge
+        effect: aft_edge_drag
+        station: fuselage
+        owner: exdrag
+        action: add
+        geometry: {type: plain_lap, profile: inside_intended_contour, signed_height_m: -0.00045,
+                   length_m: 1.2, edge_to_flow_deg: 90}
+      - id: seal
+        effect: seal_drag
+        owner: survey
+        action: unresolved
+        geometry: {type: unmodeled, reason: Need gap geometry and pressure difference}
+  - id: window_group
+    kind: window
+    zone: fuselage
+    features:
+      - id: bezel
+        effect: bezel_drag
+        count: 10
+        owner: exdrag
+        action: add
+        geometry: {type: installed_area, delta_drag_area_m2: 0.00004, source: Illustrative per-window drag area}
+  - id: access_01
+    kind: access_panel
+    zone: wing
+    features:
+      - id: aft_edge
+        effect: aft_edge_drag
+        station: wing
+        action: add
+        owner: exdrag
+        geometry: {type: plain_lap, profile: inside_intended_contour, signed_height_m: -0.0003,
+                   length_m: 0.45, edge_to_flow_deg: 90}
+  - id: elevator_L
+    kind: control_surface
+    zone: tail
+    features:
+      - id: hinge
+        effect: hinge_drag
+        owner: survey
+        action: unresolved
+        geometry: {type: unmodeled, reason: Need matched lift seal and hinge-gap data}
+  - id: nacelle_01
+    kind: nacelle
+    zone: propulsion
+    features:
+      - id: lip
+        effect: inlet_lip
+        owner: fun3d
+        action: included
+        evidence: Assumed resolved by the example baseline
+        geometry: {type: unmodeled, reason: Baseline-owned external lip}
+      - id: finish
+        effect: roughness
+        station: fuselage
+        owner: exdrag
+        action: add
+        geometry: {type: rough_wall, area_m2: 4.0, rms_m: 0.000004, skewness: 0.2,
+                   baseline_ks_m: 0.0, source: Synthetic texture and smooth baseline}
+      - id: stream
+        effect: heat_exchanger_stream
+        owner: exdrag
+        action: add
+        geometry: {type: cooling_stream, circuit_id: rad_01, mdot_kg_s: 1.0,
+                   V_exit_x_m_s: 72, exit_normal_x: 1, exit_area_m2: 0.014,
+                   p_exit_minus_ambient_Pa: 0, uniform_capture: true, source: Illustrative exit state}

@@ -1,0 +1,134 @@
+# Public size and cruise datum only. All local geometry, station data and counts are illustrative.
+# See docs/ATR42.md. Each row describes one item. The ledger applies count once.
+schema_version: "0.1"
+study:
+  configuration: ATR 42-600 scale example, clean configuration
+  geometry_revision: A
+  operating_point: ISA FL240, 289 KTAS, 95 percent of 18600 kg
+  flow_reference: FREESTREAM-PROXY-01
+  scope_reference: ATR42-TEACHING-SUBSET-01
+  applicability: Partial illustrative inventory only. No surveyed ATR detail or measured drag.
+  purpose: Compare transverse lap treatments at fixed geometry and local flow
+  expected_effects:
+    - fuselage_seams
+    - wing_fasteners
+    - door_group.leading_edge
+    - door_group.seal_leakage
+    - windows.recess
+    - access_panels.laps
+    - controls.hinge
+    - cowls.finish
+    - cowls.cooling
+    - cowls.outer_shape
+baseline:
+  id: smooth_clean_proxy
+  S_ref_m2: 54.5
+  transition: fully_turbulent
+  embedded_effects: [cowls.outer_shape]
+case:
+  id: atr42_600_A
+  V_inf_m_s: 148.6744444444
+  q_inf_Pa: 6284.26786062
+  local_flow:
+    barrel:
+      q_edge_Pa: 6284.26786062
+      state: attached_turbulent
+      thickness_m: 0.045
+      thickness_definition: historical_power_law_edge
+    wing:
+      q_edge_Pa: 6284.26786062
+      state: attached_turbulent
+      flat_plate: {x_m: 1.20, Ue_m_s: 148.6744444444, rho_kg_m3: 0.56860678165, mu_Pa_s: 0.00001550228105}
+    cowl:
+      q_edge_Pa: 6284.26786062
+      state: attached_turbulent
+      flat_plate: {x_m: 0.85, Ue_m_s: 148.6744444444, rho_kg_m3: 0.56860678165, mu_Pa_s: 0.00001550228105}
+features:
+  - id: rings
+    effect: fuselage_seams
+    zone: fuselage
+    station: barrel
+    action: add
+    owner: exdrag
+    count: 4
+    evidence: Four assumed partial ring seams per aircraft. Runs exclude doors and windows.
+    geometry: {type: sheet_joint, sketch: c, matched_profile: true, signed_height_m: 0.0008, length_m: 5.0, edge_to_flow_deg: 90}
+  - id: heads
+    effect: wing_fasteners
+    zone: wing
+    station: wing
+    action: add
+    owner: exdrag
+    count: 400
+    evidence: Assumed isolated exposed brazier heads across both wings
+    geometry: {type: brazier_head, height_m: 0.001, frontal_area_m2: 0.000004}
+components:
+  - id: door_group
+    kind: door
+    zone: fuselage
+    features:
+      - id: edge
+        effect: leading_edge
+        count: 2
+        owner: exdrag
+        action: add
+        station: barrel
+        evidence: Two assumed transverse lap segments with Fig. 10c profile
+        geometry: {type: sheet_joint, sketch: c, matched_profile: true, signed_height_m: 0.0006, length_m: 1.6, edge_to_flow_deg: 90}
+      - id: seal
+        effect: seal_leakage
+        owner: systems
+        action: unresolved
+        geometry: {type: unmodeled, reason: Need seal path and measured differential pressure}
+  - id: windows
+    kind: window
+    zone: fuselage
+    features:
+      - id: recess
+        effect: recess
+        owner: survey
+        action: unresolved
+        geometry: {type: unmodeled, reason: Need perimeter profiles and local flow orientation}
+  - id: access_panels
+    kind: access_panel
+    zone: wing
+    features:
+      - id: seams
+        effect: laps
+        station: wing
+        owner: exdrag
+        action: add
+        count: 12
+        evidence: Assumed forward-facing transverse sheet joints across both wings
+        geometry: {type: sheet_joint, sketch: c, matched_profile: true, signed_height_m: 0.0005, length_m: 0.45, edge_to_flow_deg: 90}
+  - id: controls
+    kind: control_surface
+    zone: tail
+    features:
+      - id: gap
+        effect: hinge
+        owner: aero
+        action: unresolved
+        geometry: {type: unmodeled, reason: Need seal geometry and tail loading to assess through-flow}
+  - id: cowls
+    kind: nacelle
+    zone: propulsion
+    features:
+      - id: finish
+        effect: finish
+        station: cowl
+        owner: exdrag
+        action: add
+        count: 2
+        geometry: {type: rough_wall, area_m2: 2.0, ks_m: 0.000010, baseline_ks_m: 0.0, source: Assumed equivalent sand-grain texture per cowl}
+      - id: ducts
+        effect: cooling
+        owner: thermal
+        action: unresolved
+        geometry: {type: unmodeled, reason: Need separate flow and exit states for both installations}
+      - id: shell
+        effect: outer_shape
+        owner: baseline
+        action: included
+        evidence: Proxy baseline contains both smooth cowl shapes
+        geometry: {type: unmodeled, reason: Smooth external nacelle surfaces}
