@@ -4,6 +4,15 @@
 
 **Aircraft excrescence drag buildup · v0.4.0 · Python 3.10+**
 
+The [v0.5 development study](docs/ATR42_INVENTORY.md) expands the ATR-scale example to 70 physical keys with reusable assemblies, six groups of manufacturing limits and three matched ISA conditions. Run it from the source checkout.
+
+```sh
+python -m examples.atr42_inventory
+python -m examples.atr42_inventory --verify results/atr42_inventory
+```
+
+Open `results/atr42_inventory/index.html` for the nine scenarios and per-effect comparisons. Nominal cruise evaluates 0.756008 counts with 50 open effects. This synthetic inventory is separate from the original 0.505392-count study. The solver methods and released wheel remain at v0.4.0.
+
 ExDrag estimates incremental streamwise force, drag area, aircraft $\Delta C_D$ and drag counts against a named baseline. Use it to rank manufacturing changes, check the effect of lost laminar flow and reconcile installation penalties with CFD, test data and the performance model. Each contribution carries its method, pressure and area convention, owner and disposition.
 
 The current methods support screening and sensitivity analysis. The ATR 42-600 example combines a published reference area and cruise point with illustrative installation details. The other examples use synthetic inputs. Independent aircraft validation and the remaining chart extraction are open tasks in the [roadmap](ROADMAP.md).

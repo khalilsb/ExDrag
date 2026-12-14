@@ -1,0 +1,466 @@
+# Synthetic teaching inventory. No ATR production geometry, settings or limits.
+# Survey references S001-S039 refer to Feature_Survey.csv. See docs/ATR42_INVENTORY.md.
+version: "1"
+id: atr42_inventory
+configuration: ATR 42-600 scale demonstrator, clean, gear retracted, full aircraft
+applicability: Illustrative assumptions only. No measured installations or performance validation.
+geometry_revision: DEMO-A
+scope_reference: SURVEY-39-A
+flow_reference: ISA-FREESTREAM-PLATE-A
+baseline:
+  id: smooth_clean_proxy
+  S_ref_m2: 54.5
+  transition: fully_turbulent
+  embedded_effects: [cowl_L.outer_shape, cowl_R.outer_shape]
+
+# Frozen separately from the templates. Update explicitly when reviewing a scope change.
+expected_effects:
+  - body.rings
+  - body.finish
+  - body.gutter
+  - body.windows
+  - body.service_lap
+  - door_L.leading_edge
+  - door_L.seal_leakage
+  - door_R.leading_edge
+  - door_R.seal_leakage
+  - access_L.laps
+  - access_R.laps
+  - wing_L.fasteners
+  - wing_L.skin_joint
+  - wing_L.boot_edge
+  - wing_L.finish
+  - wing_L.waviness
+  - wing_L.tip_light
+  - wing_L.wicks
+  - wing_R.fasteners
+  - wing_R.skin_joint
+  - wing_R.boot_edge
+  - wing_R.finish
+  - wing_R.waviness
+  - wing_R.tip_light
+  - wing_R.wicks
+  - controls_L.flap_hinge
+  - controls_L.flap_side
+  - controls_L.aileron
+  - controls_L.spoiler
+  - controls_L.track
+  - controls_R.flap_hinge
+  - controls_R.flap_side
+  - controls_R.aileron
+  - controls_R.spoiler
+  - controls_R.track
+  - tail_L.elevator
+  - tail_L.inspection_lap
+  - tail_L.finish
+  - tail_R.elevator
+  - tail_R.inspection_lap
+  - tail_R.finish
+  - fin.rudder
+  - cowl_L.outer_shape
+  - cowl_L.finish
+  - cowl_L.joint
+  - cowl_L.latches
+  - cowl_L.spinner
+  - cowl_L.engine_path
+  - cowl_R.outer_shape
+  - cowl_R.finish
+  - cowl_R.joint
+  - cowl_R.latches
+  - cowl_R.spinner
+  - cowl_R.engine_path
+  - cooler_L.lip
+  - cooler_L.exit
+  - cooler_L.stream
+  - cooler_R.lip
+  - cooler_R.exit
+  - cooler_R.stream
+  - nose.closed_gap
+  - main_L.closed_gap
+  - main_R.closed_gap
+  - equipment.wipers
+  - equipment.antennas
+  - equipment.probes
+  - equipment.drains
+  - equipment.recesses
+  - systems.cabin
+  - systems.avionics
+
+stations:
+  barrel: {historical_edge_m: 0.045}
+  wing: {plate_x_m: 1.2}
+  cowl: {plate_x_m: 0.85}
+  tail: {plate_x_m: 0.75}
+
+# Symmetric power in W per propeller. Placeholder states are matching constraints only.
+points:
+  climb:
+    version: "1"
+    altitude_ft: 10000
+    ktas: 200
+    mass_kg: 17670
+    lift_over_weight: 1
+    reference_length_m: 1.2
+    elevator_deg: -2
+    trim_reference: Assumed climb setting
+    power_per_prop_W: 1500000
+    prop_rpm: 1100
+    cooling_schedule: assumed_high
+    source: Illustrative climb
+  cruise:
+    version: "1"
+    altitude_ft: 24000
+    ktas: 289
+    mass_kg: 17670
+    lift_over_weight: 1
+    reference_length_m: 1.2
+    elevator_deg: 0
+    trim_reference: Assumed neutral
+    power_per_prop_W: 1100000
+    prop_rpm: 950
+    cooling_schedule: assumed_normal
+    source: ATR 2022 maximum cruise altitude, speed and mass only. Other settings assumed.
+  descent:
+    version: "1"
+    altitude_ft: 15000
+    ktas: 230
+    mass_kg: 17670
+    lift_over_weight: 1
+    reference_length_m: 1.2
+    elevator_deg: 1
+    trim_reference: Assumed descent setting
+    power_per_prop_W: 300000
+    prop_rpm: 900
+    cooling_schedule: assumed_low
+    source: Illustrative descent
+
+# Absolute, deterministic limits. Unlisted groups remain at nominal.
+scenarios:
+  low: {rings: low, doors: low, covers: low, tail_panels: low, cowl_joints: low, cowl_finish: low}
+  nominal: {}
+  high: {rings: high, doors: high, covers: high, tail_panels: high, cowl_joints: high, cowl_finish: high}
+tolerances:
+  rings:
+    effects: [body.rings]
+    dimension: signed_height_mm
+    low: 0.6
+    nominal: 0.8
+    high: 1.0
+    drawing_revision: DEMO-BARREL-A
+    inspection_station: Partial ring transverse sections
+  doors:
+    effects: [door_L.leading_edge, door_R.leading_edge]
+    dimension: signed_height_mm
+    low: 0.4
+    nominal: 0.6
+    high: 0.8
+    drawing_revision: DEMO-DOOR-A
+    inspection_station: Forward jambs
+  covers:
+    effects: [access_L.laps, access_R.laps]
+    dimension: signed_height_mm
+    low: 0.4
+    nominal: 0.5
+    high: 0.6
+    drawing_revision: DEMO-COVER-A
+    inspection_station: Six cover leading edges per wing
+  tail_panels:
+    effects: [tail_L.inspection_lap, tail_R.inspection_lap]
+    dimension: signed_height_mm
+    low: 0.2
+    nominal: 0.3
+    high: 0.4
+    drawing_revision: DEMO-TAIL-A
+    inspection_station: Horizontal tail inspection edges
+  cowl_joints:
+    effects: [cowl_L.joint, cowl_R.joint]
+    dimension: signed_height_mm
+    low: 0.3
+    nominal: 0.5
+    high: 0.7
+    drawing_revision: DEMO-COWL-A
+    inspection_station: Transverse panel joint
+  cowl_finish:
+    effects: [cowl_L.finish, cowl_R.finish]
+    dimension: ks_um
+    low: 5
+    nominal: 10
+    high: 20
+    drawing_revision: DEMO-COATING-A
+    inspection_station: Equivalent sand-grain input for smooth-shell patch
+
+assemblies:
+  door:  # S014, S026
+    zone: fuselage
+    instances: [door_L, door_R]
+    features:
+      - id: edge
+        effect: leading_edge
+        station: barrel
+        action: add
+        owner: exdrag
+        evidence: Assumed transverse portion only, excluding leakage
+        geometry: {type: sheet_joint, sketch: c, matched_profile: true, signed_height_m: 0.0006, length_m: 1.6, edge_to_flow_deg: 90}
+      - id: seal
+        effect: seal_leakage
+        action: unresolved
+        owner: systems
+        geometry: {type: unmodeled, reason: Need seal path and pressure differential per door}
+  access_panel:  # S005
+    zone: wing
+    instances: [access_L, access_R]
+    features:
+      - id: edge
+        effect: laps
+        count: 6
+        station: wing
+        action: add
+        owner: exdrag
+        evidence: One assumed transverse sheet edge per cover, fasteners separate
+        geometry: {type: sheet_joint, sketch: c, matched_profile: true, signed_height_m: 0.0005, length_m: 0.45, edge_to_flow_deg: 90}
+  fuselage:  # S015, S017-S020
+    zone: fuselage
+    instances: [body]
+    features:
+      - id: rings
+        effect: rings
+        count: 4
+        station: barrel
+        action: add
+        owner: exdrag
+        evidence: Four assumed partial runs excluding all openings
+        geometry: {type: sheet_joint, sketch: c, matched_profile: true, signed_height_m: 0.0008, length_m: 5, edge_to_flow_deg: 90}
+      - id: service
+        effect: service_lap
+        station: barrel
+        action: add
+        owner: exdrag
+        evidence: One separate assumed transverse service hatch edge
+        geometry: {type: sheet_joint, sketch: c, matched_profile: true, signed_height_m: 0.0004, length_m: 0.35, edge_to_flow_deg: 90}
+      - id: glazing
+        effect: windows
+        action: unresolved
+        owner: survey
+        geometry: {type: unmodeled, reason: Need cabin and cockpit glazing recess profiles and orientation}
+      - id: gutter
+        effect: gutter
+        action: unresolved
+        owner: survey
+        geometry: {type: unmodeled, reason: Verify gutter extent and alignment above openings}
+      - id: paint
+        effect: finish
+        action: unresolved
+        owner: manufacturing
+        geometry: {type: unmodeled, reason: Need barrel paint survey and local friction datum}
+  wing:  # S001-S004, S006, S012, S013
+    zone: wing
+    instances: [wing_L, wing_R]
+    features:
+      - id: heads
+        effect: fasteners
+        count: 200
+        station: wing
+        action: add
+        owner: exdrag
+        evidence: Assumed independent exposed brazier heads per wing including cover heads
+        geometry: {type: brazier_head, height_m: 0.001, frontal_area_m2: 0.000004}
+      - id: paint
+        effect: finish
+        station: wing
+        action: add
+        owner: exdrag
+        geometry: {type: rough_wall, area_m2: 3, ks_m: 0.000008, source: Assumed turbulent outer wing patch excluding panels and protection}
+      - id: nose
+        effect: skin_joint
+        action: unresolved
+        owner: survey
+        geometry: {type: unmodeled, reason: Need upper and lower leading edge sections and sweep}
+      - id: protection
+        effect: boot_edge
+        action: unresolved
+        owner: survey
+        geometry: {type: unmodeled, reason: Confirm protection extent and exposed edge shape}
+      - id: waves
+        effect: waviness
+        action: unresolved
+        owner: manufacturing
+        geometry: {type: unmodeled, reason: Need skin contour wavelengths separate from texture}
+      - id: light
+        effect: tip_light
+        action: unresolved
+        owner: equipment
+        geometry: {type: unmodeled, reason: Need wingtip light bezel fit and local flow}
+      - id: wicks
+        effect: wicks
+        action: unresolved
+        owner: equipment
+        geometry: {type: unmodeled, reason: Verify discharge wick population and mounts}
+  wing_controls:  # S007-S011
+    zone: wing
+    instances: [controls_L, controls_R]
+    features:
+      - id: hinge
+        effect: flap_hinge
+        action: unresolved
+        owner: aero
+        geometry: {type: unmodeled, reason: Need stowed flap gap and pressure loading}
+      - id: side
+        effect: flap_side
+        action: unresolved
+        owner: aero
+        geometry: {type: unmodeled, reason: Need end seal leakage separate from hinge}
+      - id: roll
+        effect: aileron
+        action: unresolved
+        owner: aero
+        geometry: {type: unmodeled, reason: Need aileron balance and loaded seal state}
+      - id: spoiler
+        effect: spoiler
+        action: unresolved
+        owner: survey
+        geometry: {type: unmodeled, reason: Verify applicability and stowed fit}
+      - id: track
+        effect: track
+        action: unresolved
+        owner: aero
+        geometry: {type: unmodeled, reason: Resolve flap track fairing exposure against smooth datum}
+  tailplane:  # S029, S031, S032
+    zone: tail
+    instances: [tail_L, tail_R]
+    features:
+      - id: gap
+        effect: elevator
+        action: unresolved
+        owner: aero
+        geometry: {type: unmodeled, reason: Need elevator hinge and end gap data at matched trim}
+      - id: panel
+        effect: inspection_lap
+        action: add
+        owner: exdrag
+        station: tail
+        evidence: One assumed transverse inspection edge per horizontal surface
+        geometry: {type: sheet_joint, sketch: c, matched_profile: true, signed_height_m: 0.0003, length_m: 0.3, edge_to_flow_deg: 90}
+      - id: paint
+        effect: finish
+        station: tail
+        action: add
+        owner: exdrag
+        geometry: {type: rough_wall, area_m2: 1, ks_m: 0.000006, source: Assumed fixed tail patch clear of panel and controls}
+  vertical_tail:  # S030
+    zone: tail
+    instances: [fin]
+    features:
+      - id: gap
+        effect: rudder
+        action: unresolved
+        owner: aero
+        geometry: {type: unmodeled, reason: Need rudder hinge and end gap loading at known sideslip}
+  cowling:  # S033-S035 plus original shell and finish
+    zone: propulsion
+    instances: [cowl_L, cowl_R]
+    features:
+      - id: shell
+        effect: outer_shape
+        action: included
+        owner: baseline
+        evidence: Smooth proxy includes this nacelle exterior
+        geometry: {type: unmodeled, reason: Smooth shell only}
+      - id: paint
+        effect: finish
+        station: cowl
+        action: add
+        owner: exdrag
+        geometry: {type: rough_wall, area_m2: 2, ks_m: 0.000010, source: Assumed cowl patch clear of joint and openings}
+      - id: seam
+        effect: joint
+        action: add
+        owner: exdrag
+        station: cowl
+        evidence: One assumed transverse cowling lap separate from spinner and latches
+        geometry: {type: sheet_joint, sketch: c, matched_profile: true, signed_height_m: 0.0005, length_m: 0.8, edge_to_flow_deg: 90}
+      - id: latches
+        effect: latches
+        action: unresolved
+        owner: survey
+        geometry: {type: unmodeled, reason: Need exposed latch profiles and installed quantities}
+      - id: spinner
+        effect: spinner
+        action: unresolved
+        owner: propulsion
+        geometry: {type: unmodeled, reason: Need rotating clearance and leakage evidence}
+      - id: engine
+        effect: engine_path
+        action: unresolved
+        owner: propulsion
+        geometry: {type: unmodeled, reason: Reconcile intake and exhaust with deck boundary excluding separate cooler}
+  cooling:  # S036-S038
+    zone: thermal
+    instances: [cooler_L, cooler_R]
+    features:
+      - id: inlet
+        effect: lip
+        action: unresolved
+        owner: aero
+        geometry: {type: unmodeled, reason: Need external lip and spillage increment}
+      - id: outlet
+        effect: exit
+        action: unresolved
+        owner: aero
+        geometry: {type: unmodeled, reason: Need external exit door and blowing interaction}
+      - id: duct
+        effect: stream
+        action: unresolved
+        owner: thermal
+        geometry: {type: unmodeled, reason: Need independent circuit flow and exit state at scheduled demand}
+  gear_doors:  # S027, S028
+    zone: gear
+    instances: [nose, main_L, main_R]
+    features:
+      - id: aperture
+        effect: closed_gap
+        action: unresolved
+        owner: aero
+        geometry: {type: unmodeled, reason: Need loaded door offsets and bay pressure with gear retracted}
+  equipment:  # S016, S021-S024
+    zone: fuselage
+    instances: [equipment]
+    features:
+      - id: wipers
+        effect: wipers
+        action: unresolved
+        owner: equipment
+        geometry: {type: unmodeled, reason: Need parked wiper geometry including mounts}
+      - id: antennas
+        effect: antennas
+        action: unresolved
+        owner: equipment
+        geometry: {type: unmodeled, reason: Need applicable antenna and beacon fit with installed drag areas}
+      - id: probes
+        effect: probes
+        action: unresolved
+        owner: equipment
+        geometry: {type: unmodeled, reason: Need probe and vane installation drag including struts}
+      - id: drains
+        effect: drains
+        action: unresolved
+        owner: systems
+        geometry: {type: unmodeled, reason: Need vent mast and drain geometry with flow states}
+      - id: lights
+        effect: recesses
+        action: unresolved
+        owner: survey
+        geometry: {type: unmodeled, reason: Need fuselage light recess survey and blind cavity confirmation}
+  air_paths:  # S025, S039
+    zone: systems
+    instances: [systems]
+    features:
+      - id: cabin
+        effect: cabin
+        action: unresolved
+        owner: systems
+        geometry: {type: unmodeled, reason: Need cabin supply and discharge balance excluding door leakage}
+      - id: avionics
+        effect: avionics
+        action: unresolved
+        owner: thermal
+        geometry: {type: unmodeled, reason: Confirm independent avionics ventilation or shared circuit coverage}

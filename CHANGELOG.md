@@ -1,5 +1,10 @@
 # Release history
 
+## Unreleased · v0.5 development
+
+- Added the [ATR-scale assembly study](docs/ATR42_INVENTORY.md) with versioned inventory and operating point inputs, deterministic manufacturing limits, matched effect deltas and batch replay. The study compiles to ordinary schema 0.1 cases.
+- Shared the first matrix's ISA calculation and isolated geometry copies for repeated components. Existing inputs and snapshots need no migration. No drag correlations, catalog entries, reference outputs or release binaries changed.
+
 ## 0.4.0 · Hoerner register and ATR 42-600
 
 - Added manual readings of 17 figures in chapter V, a CSV export, original numerical plots and two bounded reference lookups. The catalog revision is 2026.12.2.

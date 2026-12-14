@@ -246,6 +246,13 @@ class Feature(Record):
     covers: list[Key] = Field(default_factory=list)
     evidence: str | None = None
 
+    def qualified(self, component: str, zone: str):
+        """Give each installation independent geometry and local physical keys."""
+        return self.model_copy(deep=True, update={
+            "id": f"{component}.{self.id}", "effect": f"{component}.{self.effect}",
+            "covers": [f"{component}.{key}" for key in self.covers], "zone": zone,
+        })
+
 
 class Component(Record):
     id: Key
@@ -254,10 +261,7 @@ class Component(Record):
     features: list[Feature] = Field(min_length=1)
 
     def expanded(self):
-        return [f.model_copy(update={
-            "id": f"{self.id}.{f.id}", "effect": f"{self.id}.{f.effect}",
-            "covers": [f"{self.id}.{key}" for key in f.covers], "zone": self.zone,
-        }) for f in self.features]
+        return [f.qualified(self.id, self.zone) for f in self.features]
 
 
 class Study(Record):

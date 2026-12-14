@@ -16,6 +16,12 @@
 | The analytical flow model and pressure projection cannot resolve propeller wakes, pressure-gradient magnification, separation or detailed installation interactions. | Use matched local profiles or an installed measured increment where appropriate. Validate a future importer on known and ambiguous profiles. |
 | The example inventory assigns a fuselage station to the illustrative nacelle finish. | This is a synthetic surrogate. Real studies need a nacelle-specific flow reference, power setting and finish survey. |
 
+## v0.5 development checks
+
+The [expanded study](ATR42_INVENTORY.md) uses the same physical methods. Its [tests](../tests/test_inventory.py) reconcile the original five priced effects after expansion, compare manual door and panel rows, check local pressure and count, reject mismatched operating conditions and exercise batch replay. New geometry and limit values are synthetic. None of the added coverage establishes an aircraft-level error bound.
+
+On Windows with Python 3.13.5, Pydantic 2.10.3 and PyYAML 6.0.2, the initial 57 tests and expanded 67 tests passed. The original nine-point matrix reproduced every archived CSV field including input hashes. All seven archived case reports replayed exactly. The v0.4.0 wheel also reproduced all nine expanded solver reports from their compiled snapshots. The expanded nominal cruise case returned strict exit 2 with 50 unpriced effects and no missing keys.
+
 ## Version 0.4 checks
 
 The new [source tests](../tests/test_hoerner.py) cover pixel calibration, duplicate markers, pressure basis, fixed test ratios, geometric bounds, legacy behavior, CSV consistency and projection. [ATR tests](../tests/test_atr42.py) cover operating point, joint changes, missing effects and inconsistent revisions. See the [reading limitations](HOERNER.md) before applying the numbers.

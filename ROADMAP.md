@@ -10,6 +10,8 @@ The [critical review](docs/VALIDATION.md) records the current limits. The tool r
 
 ## Next engineering releases
 
+The [v0.5 development inventory](docs/ATR42_INVENTORY.md) exercises fixed-scope comparisons, prescribed operating conditions and illustrative drawing limits. Cross-scope ownership transfers, measured surveys and powered flow validation remain open.
+
 | Priority | Proposed deliverable | Completion evidence |
 |---|---|---|
 | P0 · Source quality | Independently repeat the [Hoerner readings](docs/HOERNER.md) and reconcile them with NACA TM 1299. Seek a separate matched test for the cruise groove at e/δ = 0.30. Record axis transforms, pressure basis, test geometry and reading precision. | Two independent readings or source tables agree within a documented reading tolerance. Hold back a series or condition. Report force and count errors and rejected cases. |

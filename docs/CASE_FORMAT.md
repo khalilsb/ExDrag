@@ -4,6 +4,8 @@
 
 ## Inputs
 
+The source-only [v0.5 inventory format](ATR42_INVENTORY.md) is a study plan. Use `python -m examples.atr42_inventory` to compile it. The resulting snapshots work with the standard case CLI.
+
 The reader accepts UTF-8 YAML and JSON. Use quoted `schema_version: "0.1"` for this release. The case format and package version have separate identities. Use SI units and angles in degrees. Duplicate mapping keys and unexpected fields cause validation errors. Quote text that YAML might interpret as a date, number or boolean.
 
 | Field | Meaning |

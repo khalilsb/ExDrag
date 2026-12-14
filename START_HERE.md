@@ -1,6 +1,6 @@
 # ExDrag on Windows
 
-Extract the archive to your Desktop. Open the resulting ExDrag folder containing pyproject.toml in a local Codex session. All files are local to the project. The v0.4.0 solver is unchanged. The v0.5 work is a source-only example, input file and tests.
+Open the ExDrag folder containing pyproject.toml. The v0.5 studies run from source and retain the v0.4.0 drag methods.
 
 ## Preview or run
 
@@ -22,6 +22,14 @@ Edit [atr42_matrix.yaml](cases/atr42_matrix.yaml) for altitude in feet, true air
 
 These are illustrative screening results. Only the published cruise reference and aircraft size come from ATR. The [reference notes](docs/ATR42.md) explain the four missing effects and limitations. The study does not model power, trim, lift changes or propeller wash. All nine points are partial inventories. The three scenarios are deterministic and have no probability interpretation.
 
-## First local Codex task
+## Expanded v0.5 inventory
 
-> Review AGENTS.md and run the baseline tests. Initialize Git locally if needed and preserve a baseline before editing. Start the v0.5 inventory expansion with reusable door and access-panel templates, stable per-side effect IDs, explicit ownership and tests against manually expanded cases. Keep the original ATR case reproducible. Run the nine-case matrix and explain changes in coverage and drag by effect. Keep everything local.
+Use the same environment for the [expanded inventory](docs/ATR42_INVENTORY.md). If the Windows Python launcher is unavailable, use `python -m venv .venv` for setup.
+
+```powershell
+.\.venv\Scripts\python.exe -m examples.atr42_inventory
+.\.venv\Scripts\python.exe -m examples.atr42_inventory --verify results/atr42_inventory
+Start-Process .\results\atr42_inventory\index.html
+```
+
+The [separate study file](cases/atr42_inventory.yaml) defines illustrative assemblies, manufacturing limits and operating conditions. The original matrix and Windows launcher retain their prior scope.

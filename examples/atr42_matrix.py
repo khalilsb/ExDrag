@@ -9,25 +9,11 @@ from pydantic import Field
 from exdrag import Case, evaluate, load_case, write_results
 from exdrag.io import UniqueLoader
 from exdrag.schema import Positive, Record
+from exdrag.conditions import Point
 from examples.atr42 import compare
 
 CASES = Path(__file__).resolve().parents[1] / "cases"
 Name = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,30}$")]
-
-
-class Point(Record):
-    altitude_ft: Annotated[float, Field(ge=0, le=11000/0.3048)]
-    ktas: Positive
-    source: str
-
-    def flow(self):
-        """ISA troposphere and Sutherland viscosity."""
-        speed = self.ktas*1852/3600
-        t = 288.15 - 0.0065*self.altitude_ft*0.3048
-        p = 101325*(t/288.15)**(9.80665/(0.0065*287.05287))
-        rho = p/(287.05287*t)
-        return dict(speed=speed, rho=rho, mu=1.458e-6*t**1.5/(t+110.4),
-                    mach=speed/(1.4*287.05287*t)**0.5, q=0.5*rho*speed**2)
 
 
 class Scenario(Record):

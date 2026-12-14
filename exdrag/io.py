@@ -33,14 +33,17 @@ def _unique(pairs):
     return dict(pairs)
 
 
-def load_case(path):
+def load_data(path):
+    """Read a case or study with the same duplicate-key checks."""
     path = Path(path)
     raw = path.read_text(encoding="utf-8-sig")
     if path.suffix.lower() == ".json":
-        data = json.loads(raw, object_pairs_hook=_unique)
-    else:
-        data = yaml.load(raw, Loader=UniqueLoader)
-    return Case.model_validate(data)
+        return json.loads(raw, object_pairs_hook=_unique)
+    return yaml.load(raw, Loader=UniqueLoader)
+
+
+def load_case(path):
+    return Case.model_validate(load_data(path))
 
 
 def _write_bundle(model, result, folder):
