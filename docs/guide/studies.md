@@ -21,7 +21,7 @@ flowchart LR
 |---|---|---|
 | Inventory | `exdrag-study inventory plan.yaml -o out` | phases × scenarios |
 | Sensitivity | `exdrag-study sensitivity plan.yaml -o out` | phases × (scenarios + 2 per tolerance group) |
-| Local flow | `exdrag-study flow plan.yaml flow.yaml -o out` | 3 flow variants × the sensitivity cases |
+| Local flow | `exdrag-study flow plan.yaml flow.yaml -o out` | 3 flow variants × the sensitivity cases, or 4 when an extracted line has a coarse mesh |
 
 `exdrag-study <study> --verify out`, with no plan or `-o`, checks every hash, recompiles the saved plan, replays each case and reproduces the tables. `python -m exdrag.studies` is the same command. The `examples.atr42_*` runners call these with the ATR-scale inputs.
 
@@ -74,6 +74,7 @@ A flow study replaces station proxies by phase and repeats the sensitivity ranki
 | `reference` | The plan's own proxies |
 | `surface` | `surface` entries: prescribed surface speeds or supplied profiles |
 | `powered` | `surface` entries with `powered` slipstream entries replacing named stations |
+| `coarse` | `surface` entries, with each extracted line that has a `coarse` mesh priced from that line. Present only then. |
 
 Each entry is `kind: prescribed`, a proxy with `surface`, `region` and `source`; `kind: profile`, a clean SI velocity profile; or `kind: extracted`, a raw CFD line that ExDrag reduces and checks. `assignments` moves effect keys onto flow-study stations. Geometry, baseline, scope and operating point must not change across variants. The local flow alone differs.
 
@@ -128,12 +129,14 @@ tail:
 
 Give `p` whenever you have it. Without it only the outer-velocity edge is possible, the station reports `edge_method: outer_only`, and the agreement check is skipped. A rejected line without a fallback makes every effect on the station unresolved, with the reason in its ledger note. If a tolerance group acts on one of those effects, the whole sensitivity or flow study stops with that reason, because the group cannot be ranked. Add a `fallback` or remove the group to run it. `stations.csv` lists the edge method, edge disagreement, interpolation error, mesh ID, mesh difference and any rejection for every station.
 
+**Mesh dependence in drag.** When a line has a `coarse` mesh, the `coarse` variant prices that station from the coarse line and leaves every other station as it is. Both variants apply every check to both lines. A line that fails on either mesh, or whose thicknesses or $C_f$ differ by more than `max_mesh_difference`, is rejected on both, so the drag change reflects accepted lines only. The study reports it in `meshes.csv`, one row per effect on those stations, and `mesh_totals.csv`, the change in each phase's nominal counts. Set the top-level `max_mesh_force_change_counts` in the flow study to stop publication when any phase changes by more than that many counts. The limit applies to the net change of the phase, so opposite changes on two stations can cancel. Check `meshes.csv` for the parts. If a method accepts one mesh and refuses the other, the study stops and names the effects, with or without a limit. The tolerance rankings are also repeated on the coarse mesh, so a ranking that depends on the mesh shows up in `rankings.csv`.
+
 ## Outputs
 
 | Study | Files |
 |---|---|
 | Inventory | `index.html`, `matrix.csv` (conditions, subtotals, coverage), `effects.csv` (matched differences by key), `inventory.snapshot.json`, one case folder per case, `study.manifest.json` |
 | Sensitivity | `index.html`, `rankings.csv`, `reconciliation.csv`, `sensitivity.json`, `plan.snapshot.json`, a nested inventory batch in `runs/`, `sensitivity.manifest.json` |
-| Local flow | `index.html`, `rankings.csv`, `nominal.csv`, `effects.csv`, `stations.csv`, `comparison.json`, both snapshots, one inventory batch per variant, `flow.manifest.json` |
+| Local flow | `index.html`, `rankings.csv`, `nominal.csv`, `effects.csv`, `stations.csv`, `comparison.json`, both snapshots, one inventory batch per variant, `flow.manifest.json`. With a coarse mesh also `meshes.csv` and `mesh_totals.csv`. |
 
 A study refuses to publish if any comparison has missing scope, undeclared keys, inconsistent baseline ownership, changed eligibility, an unpriced tolerance target, or an unmatched condition. Repair the plan before rerunning. Use a fresh destination for each controlled review.
