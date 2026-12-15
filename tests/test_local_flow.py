@@ -9,7 +9,7 @@ from exdrag.studies.plan import load_inventory
 from exdrag.studies.local_flow import ExtractedStation, FlowStudy, ProfileStation, load_flow_study, operating_point_digest
 from exdrag.roughness import rough_wall
 from exdrag.schema import Station
-from exdrag.studies.flow import _results, run, verify
+from exdrag.studies.flow import _onset_cell, _onset_note, _results, run, verify
 from exdrag.studies.inventory import summarize
 
 INPUT = Path(__file__).resolve().parents[1] / "cases" / "atr42_inventory.yaml"
@@ -110,6 +110,9 @@ class LocalFlowTests(unittest.TestCase):
             self.assertFalse((out/"meshes.csv").exists())
             self.assertEqual(json.loads((out/"comparison.json").read_bytes()), result)
             self.assertEqual(len(result["effects"]), 210)
+            page = (out/"index.html").read_text(encoding="utf-8")
+            self.assertIn("Ranges under critical onset", page)
+            self.assertIn("Regime-dependent: none.", page)
             self.assertTrue(all(r["same_coverage"] for r in result["nominal"]))
             self.assertAlmostEqual(result["nominal"][-1]["counts"], .9421831905084058)
             before, after = [out/r["variant"]/r["case_id"] for r in result["nominal"][::2]]
@@ -120,6 +123,25 @@ class LocalFlowTests(unittest.TestCase):
             stale.write_text("changed", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "stations.csv"):
                 verify(out)
+
+
+class OnsetComparison(unittest.TestCase):
+    def test_cells_and_note_name_dependent_and_unavailable_groups(self):
+        def row(variant, phase, group, value, rank, dependent):
+            return dict(variant=variant, phase=phase, group=group, critical_onset_range_counts=value,
+                        critical_onset_rank=rank, regime_dependent=dependent)
+        rows = [row("reference", "climb", "cowl_finish", 0.0, 2, True),
+                row("reference", "climb", "rings", .15, 1, False),
+                row("powered", "climb", "cowl_finish", None, None, None),
+                row("powered", "climb", "rings", .165, None, False)]
+        self.assertEqual([_onset_cell(r) for r in rows],
+                         ["0.000000 (2)", "0.150000 (1)", "not available", "0.165000"])
+        note = _onset_note(rows)
+        self.assertIn("below ks+ 5.", note)
+        self.assertIn("Regime-dependent: cowl finish.", note)
+        self.assertIn("no onset rank: climb, with slipstream (cowl finish).", note)
+        self.assertNotIn("Above onset", _onset_note(rows[:2]))
+        self.assertIn("Regime-dependent: none.", _onset_note(rows[1:2]))
 
 
 class ExtractedLine(unittest.TestCase):
