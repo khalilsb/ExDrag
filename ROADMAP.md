@@ -12,6 +12,8 @@ The [critical review](docs/VALIDATION.md) records the current limits. The tool r
 
 The [v0.5 development inventory](docs/ATR42_INVENTORY.md) exercises prescribed operating conditions and illustrative drawing limits. [Saved-run comparisons](docs/PROGRAM_WORKFLOW.md#compare-saved-runs) flag coverage changes and reconcile a synthetic CFD transfer. Measured surveys, externally validated ownership transfers and powered flow validation remain open.
 
+The [manufacturing sensitivity study](docs/ATR42_INVENTORY.md#rank-manufacturing-tolerances) ranks isolated changes within each phase. The leading assumptions for measurement review are equivalent sand-grain height on the cowls and partial ring seam thickness on the barrel. Survey import, calibrated texture response and production distributions remain open.
+
 | Priority | Proposed deliverable | Completion evidence |
 |---|---|---|
 | P0 · Source quality | Independently repeat the [Hoerner readings](docs/HOERNER.md) and reconcile them with NACA TM 1299. Seek a separate matched test for the cruise groove at e/δ = 0.30. Record axis transforms, pressure basis, test geometry and reading precision. | Two independent readings or source tables agree within a documented reading tolerance. Hold back a series or condition. Report force and count errors and rejected cases. |

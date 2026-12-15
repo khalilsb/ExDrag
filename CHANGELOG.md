@@ -2,6 +2,8 @@
 
 ## Unreleased · v0.5 development
 
+- Added [manufacturing sensitivity rankings](docs/ATR42_INVENTORY.md#rank-manufacturing-tolerances) for isolated tolerance groups, including signed slopes, combined-scenario checks, linked case reports and replay. The existing inventory and solver inputs remain unchanged.
+
 - Added [saved-run comparisons](docs/PROGRAM_WORKFLOW.md#compare-saved-runs), coverage classifications, explicit baseline reconciliation and verifiable CSV and JSON exports. Run this command from source. The archived wheel still supports its original CLI.
 
 - Added the [ATR-scale assembly study](docs/ATR42_INVENTORY.md) with versioned inventory and operating point inputs, deterministic manufacturing limits, matched effect deltas and batch replay. The study compiles to ordinary schema 0.1 cases.

@@ -24,6 +24,8 @@ On Windows with Python 3.13.5, Pydantic 2.10.3 and PyYAML 6.0.2, the initial 57 
 
 The [saved comparison tests](../tests/test_comparison.py) bring the Windows suite to 76 passing tests. The sharp-to-rounded archived comparison reproduces −0.269614 counts on five evaluated effects. Nominal to low cruise on the expanded inventory gives −0.181755 counts across 11 changed rows, with 50 effects still unresolved. The synthetic 0.5-count transfer to CFD gives zero reconstructed change. This verifies bookkeeping only. Independent aerodynamic validation remains open.
 
+The [manufacturing sensitivity tests](../tests/test_sensitivity.py) bring the Windows suite to 84 passing tests. They check the ring response against independent Fig. 10c arithmetic, unequal steps, a zero step, tied ranks, input isolation, a prescribed length–height interaction, rejected batches and saved output integrity. The original nine inventory rows match the corresponding rows in the 45-case study. All 45 compiled cases replayed with the archived v0.4.0 wheel, retaining 50 open effects and zero missing keys each. The six supplied combined scenarios reproduced the sums of their isolated changes in counts and N. These checks establish reproducibility within the model. The actual aircraft response remains unvalidated.
+
 ## Version 0.4 checks
 
 The new [source tests](../tests/test_hoerner.py) cover pixel calibration, duplicate markers, pressure basis, fixed test ratios, geometric bounds, legacy behavior, CSV consistency and projection. [ATR tests](../tests/test_atr42.py) cover operating point, joint changes, missing effects and inconsistent revisions. See the [reading limitations](HOERNER.md) before applying the numbers.

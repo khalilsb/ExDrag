@@ -47,6 +47,36 @@ The three phases reuse the first matrix's ISA troposphere and Sutherland viscosi
 
 Local pressure uses the squared station speed ratio. The supplied ratios and drag projections are unity. The historical barrel edge remains 45 mm. Wing, cowl and tail use turbulent plate distances of 1.2, 0.85 and 0.75 m. See [method domains](METHODS.md). The batch matches phase, lift, trim reference, elevator angle, symmetric power per propeller, rpm and cooling schedule together with the station states. It does not solve trim, propwash, compressibility, loading, leakage or cooling. Power and control inputs alone cannot justify a drag increment.
 
+## Rank manufacturing tolerances
+
+Run the [sensitivity example](../examples/atr42_sensitivity.py) from the source checkout. It reads the same [inventory](../cases/atr42_inventory.yaml) and writes a separate study. No previous run is needed.
+
+```sh
+python -m examples.atr42_sensitivity
+python -m examples.atr42_sensitivity --verify results/atr42_sensitivity
+```
+
+Open `results/atr42_sensitivity/index.html`. Select a phase, expand a group to see its physical keys and inspection station, or follow a signed change to the case report. A custom plan can be supplied with `python -m examples.atr42_sensitivity path/to/plan.yaml -o results/review-b`. Use a fresh destination for a controlled review.
+
+The runner keeps the three original scenarios and adds low and high cases for each of six groups. This gives 15 cases per phase, 45 in all. Each isolated case moves every installation named by one tolerance, including both sides when specified. All other dimensions remain nominal. The existing matched-condition and scope checks apply before publication.
+
+The [ranking calculation](../exdrag/sensitivity.py) uses the largest minus smallest of the three sampled drag counts, including nominal. Each phase is ranked separately. Equal ranges share a rank. Input low and high specify dimension limits regardless of the sign of their drag response. Values between the samples can have other extrema.
+
+| Cruise rank | Assumed group | Low / nominal / high | Sampled range in counts |
+|---:|---|---|---:|
+| 1 | Cowl equivalent sand-grain height | 5 / 10 / 20 µm | 0.214489 |
+| 2 | Fuselage ring thickness | 0.6 / 0.8 / 1.0 mm | 0.152883 |
+| 3 | Wing access edges | 0.4 / 0.5 / 0.6 mm | 0.023775 |
+| 4 | Door leading edges | 0.4 / 0.6 / 0.8 mm | 0.022183 |
+| 5 | Cowling joints | 0.3 / 0.5 / 0.7 mm | 0.015374 |
+| 6 | Tail inspection edges | 0.2 / 0.3 / 0.4 mm | 0.002519 |
+
+For these inputs all six responses increase across the samples and the groups act on disjoint effects. Cowl finish and rings account for 0.367372 of the 0.431223-count combined cruise spread (85.2%). This ranking depends on the assumed limits and model applicability. Use it to prioritize measurements. Production decisions also require calibrated texture response, loaded geometry, local flow, process capability and cost.
+
+- `rankings.csv` records deltas in counts and N, case IDs, input hashes, physical keys, drawing revision, inspection station and separate slopes for each side of nominal. Each slope divides the signed count change by the signed dimension change in the listed unit. A zero step has a blank slope. Compare numerical slopes only on compatible units and geometry.
+- `reconciliation.csv` compares each non-nominal input scenario with the sum of its corresponding isolated moves. The residual is combined minus summed. For disjoint keys, discrepancies outside relative tolerance 1e-10 or absolute tolerance 1e-12 in either counts or N stop publication. When two dimensions affect the same key, a nonzero residual outside tolerance is flagged as an interaction and retained separately. The combined solver result governs.
+- `sensitivity.json` contains both tables. `plan.snapshot.json` preserves the validated source plan. The nested `runs/` directory contains the expanded inventory, condition matrix, effect differences, and ordinary solver bundles. Verification checks the top-level and nested manifests, replays the cases and reproduces the numerical tables.
+
 ## Numerical reconciliation
 
 The archived matrix retains five evaluated rows, one baseline row and four unresolved rows. The expanded study has 18 evaluated, two included, 50 unresolved and zero absent keys at all nine points. Splitting a pending item can increase the open count with no change in drag. The original door leakage, glazing, control gaps and cooling questions remain open.

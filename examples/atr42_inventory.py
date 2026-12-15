@@ -105,6 +105,11 @@ def run(out=Path("results/atr42_inventory"), path=INPUT):
     plan = load_inventory(path)
     # Validate every comparison before publishing any part of the batch.
     batch = list(summarize(plan))
+    return publish(out, plan, batch)
+
+
+def publish(out, plan, batch):
+    """Save an already evaluated inventory batch using the standard study layout."""
     rows = [summary for summary, *_ in batch]
     out.mkdir(parents=True, exist_ok=True)
     manifest = out / "study.manifest.json"
@@ -122,7 +127,7 @@ def run(out=Path("results/atr42_inventory"), path=INPUT):
     return rows
 
 
-def verify_study(out):
+def verified_batch(out):
     """Check the batch, nested manifests and replay against the saved study inputs."""
     hashes = load_data(out / "study.manifest.json")
     plan = load_inventory(out / "inventory.snapshot.json")
@@ -133,10 +138,16 @@ def verify_study(out):
     for name in files:
         if digest((out / name).read_bytes()) != hashes[name]:
             raise ValueError(f"Study checksum mismatch for {name}")
-    for _, _, case, result in summarize(plan):
+    batch = list(summarize(plan))
+    for _, _, case, result in batch:
         if verify_results(out / case.case.id) != result:
             raise ValueError(f"Study replay mismatch for {case.case.id}")
-    return len(ids)
+    return plan, batch
+
+
+def verify_study(out):
+    _, batch = verified_batch(out)
+    return len(batch)
 
 
 if __name__ == "__main__":
