@@ -54,6 +54,15 @@ def strip_loss_N(q_edge_Pa, delta_cf, strip_area_m2, clean_xc, trips):
     return q_edge_Pa * delta_cf * strip_area_m2 * union
 
 
+def wall_plate_N(q_local_Pa, cd_free, area_m2, h_m, delta_m):
+    """Hoerner VIII Fig. 7 as printed: C_D on local q is cd 0.75 (h/delta)^(1/3) up to h = delta,
+    then cd (1 - 0.25 delta/h). The plotted markers span h/delta 0.14 to 4.4."""
+    if not 0.14 <= round(h_m / delta_m, 9) <= 4.4:
+        raise ValueError("Outside the plotted plate data")
+    on_local_q = cd_free * (0.75 * (h_m / delta_m) ** (1 / 3) if h_m <= delta_m else 1 - 0.25 * delta_m / h_m)
+    return q_local_Pa * on_local_q * area_m2
+
+
 class ReferenceChecks(unittest.TestCase):
     def test_count_definition(self):
         self.assertEqual(counts(30, 5000, 60), 1)
@@ -82,6 +91,16 @@ class ReferenceChecks(unittest.TestCase):
         self.assertEqual(strip_loss_N(6000, .002, 10, 0, [(.2, 0, 1)]), 0)
         # Two half-width wedges overlapping on [0.4, 0.5]: 0.5*0.4 + 0.6*0.3 - 0.1*0.3 = 0.35.
         self.assertAlmostEqual(strip_loss_N(1, 1, 1, .6, [(.2, 0, .5), (.3, .4, 1)]), .35)
+
+    def test_wall_plate(self):
+        # 0.1 m plate in a 0.05 m layer: q_eff/q = 1 - 0.25/2 = 0.875; 6000 x 0.875 x 0.01 x 1.16 = 60.9 N.
+        self.assertAlmostEqual(wall_plate_N(6000, 1.16, .01, .1, .05), 60.9)
+        # Both printed branches give 0.75 x 1.16 = 0.87 at h = delta.
+        self.assertAlmostEqual(wall_plate_N(1, 1.16, 1, .05, .05), .87)
+        self.assertAlmostEqual(wall_plate_N(1, 1.16, 1, .05*(1+1e-9), .05), .87)
+        for h in (.0069, .221):
+            with self.assertRaises(ValueError):
+                wall_plate_N(1, 1.16, 1, h, .05)
 
     def test_ideal_duct(self):
         self.assertEqual(cooling_N(2, 100, 100, 0, .025), 0)

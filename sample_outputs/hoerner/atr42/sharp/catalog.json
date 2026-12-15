@@ -1225,6 +1225,15 @@
       "source": "Hoerner (1965), V, p. 5-7, Fig. 10g, Eqs. 9-10",
       "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=86"
     },
+    "hoerner_fig8_7_square_plate": {
+      "basis": "effective q (V Eq. 9 below delta, VIII Eq. 1 above) \u00d7 plate frontal area h\u00b2",
+      "cd": 1.16,
+      "domain": "0.14 <= h/delta <= 4.4, the plotted markers; the curve drawn beyond is not data",
+      "family": "body",
+      "geometry": "Square plate normal to the flow on a plane wall, Munich and G\u00f6ttingen tests",
+      "source": "Hoerner (1965), VIII, p. 8-3, Fig. 7 and Eq. 1",
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=138"
+    },
     "hoerner_groove_20": {
       "basis": "effective pressure at opening width \u00d7 opening area",
       "cd": 0.014,
@@ -1266,5 +1275,5 @@
       "url": "https://ntrs.nasa.gov/citations/19930081552"
     }
   },
-  "version": "2026.12.2"
+  "version": "2026.12.3"
 }

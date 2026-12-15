@@ -316,7 +316,8 @@
               "sheet_joint": "#/$defs/SheetJoint",
               "step_curve": "#/$defs/TabulatedStep",
               "transition_strip": "#/$defs/Strip",
-              "unmodeled": "#/$defs/Unmodeled"
+              "unmodeled": "#/$defs/Unmodeled",
+              "wall_body": "#/$defs/WallBody"
             },
             "propertyName": "type"
           },
@@ -353,6 +354,9 @@
             },
             {
               "$ref": "#/$defs/Strip"
+            },
+            {
+              "$ref": "#/$defs/WallBody"
             },
             {
               "$ref": "#/$defs/Cooling"
@@ -1450,6 +1454,75 @@
         "reason"
       ],
       "title": "Unmodeled",
+      "type": "object"
+    },
+    "WallBody": {
+      "additionalProperties": false,
+      "description": "A compact body on a plane wall, normal to the flow, with its free-flow independent coefficient.\n\nA square plate's frontal area is its height squared. A supplied body gives its area, coefficient and source.",
+      "properties": {
+        "type": {
+          "const": "wall_body",
+          "title": "Type",
+          "type": "string"
+        },
+        "shape": {
+          "enum": [
+            "square_plate",
+            "supplied"
+          ],
+          "title": "Shape",
+          "type": "string"
+        },
+        "height_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Height M",
+          "type": "number"
+        },
+        "frontal_area_m2": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frontal Area M2"
+        },
+        "cd_independent": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cd Independent"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source"
+        }
+      },
+      "required": [
+        "type",
+        "shape",
+        "height_m"
+      ],
+      "title": "WallBody",
       "type": "object"
     },
     "WallInput": {

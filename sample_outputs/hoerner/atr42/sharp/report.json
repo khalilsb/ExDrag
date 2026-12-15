@@ -24,8 +24,8 @@
     }
   },
   "case": "atr42_600_A",
-  "catalog_sha256": "f369ce1a0cb967b02da57c66c18d9ff98f47787b69234ff0c08fc8b84a7a62c4",
-  "catalog_version": "2026.12.2",
+  "catalog_sha256": "1a70b717b0bc2ee895afb9cabf37b1e94e1e78e3e08c607cc6edf6bb7341b681",
+  "catalog_version": "2026.12.3",
   "coverage": "incomplete",
   "critical_onset_subtotal": {
     "counts": 0.33960765605378884,

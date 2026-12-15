@@ -8,8 +8,8 @@
 
 | Area | Evidence | Tests |
 |---|---|---|
-| Reference arithmetic | Nine independent formulas from the planning kit | [`test_original_checks.py`](../../tests/test_original_checks.py) |
-| Methods | Native bases, interpolation, sign, multiplicity, pressure thrust, zero speed, missing inputs, transition-footprint union against inclusion–exclusion | [`test_engine.py`](../../tests/test_engine.py) |
+| Reference arithmetic | Nine independent formulas from the planning kit, and Hoerner's printed wall-plate curve | [`test_original_checks.py`](../../tests/test_original_checks.py) |
+| Methods | Native bases, interpolation, sign, multiplicity, pressure thrust, zero speed, missing inputs, transition-footprint union against inclusion–exclusion, wall-body pressure law across the layer edge and its height limit | [`test_engine.py`](../../tests/test_engine.py) |
 | Plates, roughness, components, curves | Plate relations, roughness limits, geometry expansion | [`test_v02.py`](../../tests/test_v02.py) |
 | Revisions and integrity | Omitted keys, comparison-only coverage, stale result, edited file, archive reuse, changed thickness convention | [`test_lifecycle.py`](../../tests/test_lifecycle.py) |
 | Hoerner readings | Pixel calibration, duplicate markers, pressure basis, fixed ratios, bounds, CSV consistency | [`test_hoerner.py`](../../tests/test_hoerner.py) |
