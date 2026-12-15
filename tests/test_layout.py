@@ -1,4 +1,4 @@
-"""Package layering, method registration and program neutrality. See docs/ARCHITECTURE.md."""
+"""Package layering, method registration and program neutrality. See docs/development/architecture.md."""
 import ast
 from pathlib import Path
 from typing import get_args

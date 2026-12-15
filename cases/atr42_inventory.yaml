@@ -1,5 +1,5 @@
 # Synthetic teaching inventory. No ATR production geometry, settings or limits.
-# Survey references S001-S039 refer to Feature_Survey.csv. See docs/ATR42_INVENTORY.md.
+# Survey references S001-S039 refer to Feature_Survey.csv. See docs/examples/atr42-inventory.md.
 version: "2"
 id: atr42_inventory
 configuration: ATR 42-600 scale demonstrator, clean, gear retracted, full aircraft

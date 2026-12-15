@@ -2,28 +2,29 @@
 
 ## Unreleased · v0.5 development
 
-- Replaced the free-text `study.operating_point` with a typed [flight condition](docs/CASE_FORMAT.md#operating-point) shared by cases and plans. It covers altitude, airspeed, ISA temperature offset, mass, lift, trim, propeller state and cooling schedule. Cases whose freestream disagrees with the declared condition are rejected. Comparisons name each differing physical field and ignore the `source` note. Reports list undeclared fields. A zero-airspeed ground state is accepted.
-- **Format change.** The case schema is 0.2 and the inventory plan version is 2. Earlier cases, plans and saved runs are not read. The source version is 0.5.0.dev0. Reference bundles were regenerated. Their ledgers are byte-identical and no drag value changed.
-- Arranged the package in [enforced layers](docs/ARCHITECTURE.md). Plan, local-flow, ranking and sweep code moved into `exdrag.studies`. `exdrag.study` still works. The development-only paths `exdrag.inventory`, `exdrag.local_flow` and `exdrag.sensitivity` became `exdrag.studies.plan`, `.local_flow` and `.ranking`.
-- Replaced three matched-condition checks with `exdrag.matching`. Error messages now name the first differing field. Local methods register once with their thickness requirement.
-- Study reports take their heading from the plan configuration, with no aircraft names in the library. Only the study `index.html` pages and the manifests that hash them changed. All numerical files are byte-identical.
-- Shared one spreadsheet-safe CSV writer and one manifest writer and checker (`exdrag.artifacts`) across runs, comparisons and studies. Outputs are byte-identical.
-- Moved the inventory, sensitivity and local-flow study engines into the `exdrag.studies` package and added the `exdrag-study` command. The example runners keep their commands, defaults and importable names. Regenerated studies are byte-identical to the previous source revision. No solver, catalog, input or reference output changed.
+**Format change.** Case schema 0.2 and inventory plan version 2. Earlier cases, plans and saved runs are not read. Reference bundles were regenerated. Every ledger is byte-identical and no drag value changed.
 
-- Added a [local-flow sensitivity study](docs/LOCAL_FLOW.md) with prescribed phase-specific edge speeds, upstream profile reduction, optional supplied smooth-wall shear and manufacturing rankings for three flow assumptions.
+### Added
 
-- Added [manufacturing sensitivity rankings](docs/ATR42_INVENTORY.md#rank-manufacturing-tolerances) for isolated tolerance groups, including signed slopes, combined-scenario checks, linked case reports and replay. The existing inventory and solver inputs remain unchanged.
+- Typed [flight condition](docs/guide/cases.md#operating-point) for cases and plans: altitude, airspeed, ISA offset, mass, lift, trim, propeller state and cooling schedule. A freestream that disagrees with it is rejected. Comparisons name each differing field and ignore `source`. Reports list undeclared fields. Zero airspeed is a ground state.
+- [Inventory plans](docs/guide/studies.md) with assemblies, phases, deterministic tolerances and scenarios, compiled to ordinary cases with matched effect deltas and batch replay. See the [ATR-scale example](docs/examples/atr42-inventory.md).
+- [Manufacturing sensitivity rankings](docs/guide/studies.md#sensitivity-ranking) with signed slopes and combined-scenario reconciliation.
+- [Local-flow studies](docs/examples/atr42-local-flow.md) with prescribed phase-specific edge speeds, supplied velocity profiles and smooth-wall shear, under three flow assumptions.
+- [Saved-run comparisons](docs/guide/program-workflow.md#compare-saved-runs) by physical effect, with change classes, a baseline bridge and verifiable exports.
+- `exdrag-study` command for inventory, sensitivity and flow studies.
+- Documentation restructured into guide, theory, examples and development sections, with equations, generated figures (`python -m examples.figures`) and Mermaid diagrams. `tests/test_docs.py` checks links and figure freshness. CI on Linux and Windows.
 
-- Added [saved-run comparisons](docs/PROGRAM_WORKFLOW.md#compare-saved-runs), coverage classifications, explicit baseline reconciliation and verifiable CSV and JSON exports. Run this command from source. The archived wheel still supports its original CLI.
+### Changed
 
-- Added the [ATR-scale assembly study](docs/ATR42_INVENTORY.md) with versioned inventory and operating point inputs, deterministic manufacturing limits, matched effect deltas and batch replay. The study compiles to ordinary schema 0.1 cases.
-- Shared the first matrix's ISA calculation and isolated geometry copies for repeated components. Existing inputs and snapshots need no migration. No drag correlations, catalog entries, reference outputs or release binaries changed.
+- Package arranged in [enforced layers](docs/development/architecture.md). Study code moved into `exdrag.studies`; `exdrag.study` still works. `exdrag.inventory`, `exdrag.local_flow` and `exdrag.sensitivity` became `exdrag.studies.plan`, `.local_flow` and `.ranking`.
+- One matched-condition rule in `exdrag.matching`, one CSV and manifest writer in `exdrag.artifacts`, one registry of local methods in `exdrag.methods.LOCAL`.
+- Study pages take their heading from the plan. The library contains no aircraft names.
 
 ## 0.4.0 · Hoerner register and ATR 42-600
 
 - Added manual readings of 17 figures in chapter V, a CSV export, original numerical plots and two bounded reference lookups. The catalog revision is 2026.12.2.
 - Added `sheet_joint` with individually identified figures. Earlier cases keep their prior numerical path. The input schema stays at 0.1 with a new geometry discriminator. Older releases cannot load the new example. Reruns change package and catalog identities.
-- Added a public-datum ATR case with assumed details, fixed-flow comparisons and explicit missing effects. See [case notes](docs/ATR42.md).
+- Added a public-datum ATR case with assumed details, fixed-flow comparisons and explicit missing effects. See [case notes](docs/examples/atr42-joints.md).
 
 
 ## 0.3.0 · Program traceability review

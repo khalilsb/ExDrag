@@ -1,4 +1,4 @@
-> **Historical design study.** This document records the original research and proposals. See the [current method reference](METHODS.md) for implemented behavior and the [roadmap](../ROADMAP.md) for outstanding work.
+> **Historical design study.** This document records the original research and proposals. See the [current method reference](../theory/methods.md) for implemented behavior and the [roadmap](../development/roadmap.md) for outstanding work.
 
 # Excrescence drag for a regional hybrid-electric aircraft
 

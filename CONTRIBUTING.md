@@ -1,46 +1,69 @@
-# Developing and releasing ExDrag
+# Contributing
 
-[README](README.md) · [Validation](docs/VALIDATION.md) · [Change history](CHANGELOG.md)
+[README](README.md) · [CLAUDE.md](CLAUDE.md) · [Architecture](docs/development/architecture.md) · [Validation](docs/development/validation.md) · [Changelog](CHANGELOG.md)
 
-## Reproduce a change
+## Set up
 
-Install with `python -m pip install -e .` from the source root. Use `python -m unittest discover -s tests -v` for the complete suite. Give each correction a small reproducible input, expected behavior and the engineering reason for the change. Keep controlled aircraft inputs in the appropriate project record.
+```sh
+python -m venv .venv
+.venv/Scripts/activate              # Linux or macOS: source .venv/bin/activate
+python -m pip install -e ".[dev]"
+python -m unittest discover -s tests
+pyflakes exdrag examples tests
+```
 
-Follow the public path from `load_case` to `evaluate` to `write_results`. Preserve valid prior snapshots and report additions in the changelog. Keep business logic in the library so CLI and notebook calculations agree.
+CI runs the same two checks on Linux and Windows with the oldest and newest supported Python.
+
+## Make a change
+
+1. Branch from `main`. One topic per branch and pull request.
+2. Reproduce the issue or behavior with a small case and a test.
+3. Put logic in the library, not in the CLI or the examples, so every route gives the same number. Respect the [layers](docs/development/architecture.md).
+4. Update the docs in the same change: guide for usage, theory for equations, examples for results. Add new pages to [docs/README.md](docs/README.md).
+5. Add a changelog line under *Unreleased*.
+6. Fill in the pull request template, including the numerical impact.
 
 ## Add a geometry or correlation
 
-1. Identify the applicable domain, geometry, axes, input units, pressure basis, force direction, reference area, interaction assumptions and source revision. Check [validation guidance](docs/VALIDATION.md).
-2. Define the discriminated geometry in `exdrag/schema.py` and add its literal to `Geometry`. Add the method under `exdrag/methods` and register it once in `exdrag.methods.LOCAL` with its thickness requirement. The [code layout](docs/ARCHITECTURE.md) shows where other changes belong. Use the existing `Estimate` and `Unsupported` paths. Return per-item force. Let the ledger apply multiplicity.
-3. Preserve source readings and quality in `exdrag/data/empirical.json`. Bump the catalog revision when data change. Keep new comparison data under `benchmarks` until reviewed. A source page, symbol and geometry must identify every adopted coefficient. Check local licensing before packaging restricted data.
-4. Exercise an independent hand calculation, domain boundaries, wrong orientation, zero/reference limits, count and projection, ownership and a case where the method must decline to calculate. Inspect the ledger and HTML through the CLI.
-5. Recompute matched cases. Report changes in force, counts and coverage, including changes to eligibility. Record reviewer evidence and update [methods](docs/METHODS.md), [case guidance](docs/CASE_FORMAT.md) and [release notes](CHANGELOG.md).
+1. Identify the domain, geometry, axes, units, pressure basis, force direction, reference area, interaction assumptions and source revision.
+2. Add the geometry to `exdrag/schema.py` and its literal to `Geometry`. Write the method in `exdrag/methods/` using `coefficient(...)` or `Estimate`, raising `Unsupported` outside the domain. Return one item's force. Register it once in `methods.LOCAL`.
+3. Put coefficients in `exdrag/data/empirical.json` with source page, symbol, basis and geometry, and bump the catalog version. Keep unreviewed data under `benchmarks`. Check licensing before packaging.
+4. Test an independent hand calculation, domain boundaries, wrong orientation, zero and reference limits, count and projection, ownership and a refusal. Inspect the ledger and HTML through the CLI.
+5. Rerun matched cases and report force, count and coverage changes, including eligibility. Add the method to the [methods table](docs/theory/methods.md#summary).
 
-## Prepare a release
+## Change a figure
 
-The version in `exdrag/version.py` supplies package metadata and reports. The case schema and catalog use their own identifiers. Document changed input or output semantics and a migration path. Test the release on the Python versions and operating systems the program relies on. Retain a record of actual test environments.
-
-From the project root regenerate the case schema, examples and packaged references. The example output directories are generated fixtures. Use dedicated locations for aircraft runs.
+Figures in `docs/figures/` are built from the package by [`examples/figures.py`](examples/figures.py). Edit the script, then
 
 ```sh
-python -m unittest discover -s tests
+python -m examples.figures
+```
+
+and inspect the SVGs in a browser. `tests/test_docs.py` fails if a committed figure differs from a fresh build, so a model change that moves a curve forces the figure, and the doc beside it, to be reviewed.
+
+## Regenerate reference outputs
+
+`sample_outputs/` holds frozen reference bundles. Regenerate them only for a stated reason, such as a format change, and record in the pull request what changed and why. Never regenerate to make a test pass.
+
+```sh
 python -c "import json, pathlib, exdrag; pathlib.Path('docs/case.schema.json').write_text(json.dumps(exdrag.Case.model_json_schema(), indent=2), encoding='utf-8')"
 python -m exdrag cases/example_case.yaml --strict -o sample_outputs/example_case
 python -m exdrag cases/step_curve.yaml --strict -o sample_outputs/step_curve
 python -m exdrag cases/regional_cruise.yaml -o sample_outputs/regional_cruise
 python -m exdrag cases/aircraft_inventory.yaml -o sample_outputs/aircraft_inventory
-python -m exdrag --verify sample_outputs/aircraft_inventory
 python -m exdrag --catalog > sample_outputs/empirical_catalog.json
 python -m examples.sweep
-python -m exdrag.studies inventory cases/atr42_inventory.yaml -o results/frozen-matrix
 python -c "import shutil; shutil.copyfile('results/lap_sensitivity.csv','sample_outputs/lap_sensitivity.csv')"
-python -m pip wheel --no-deps --wheel-dir dist .
 ```
 
-Copy `matrix.csv` from `results/frozen-matrix` to `sample_outputs/atr42_inventory/` only after comparing its values with the archived file and recording the reason.
+After a catalog change, rebuild the Hoerner review with `python -c "from examples.hoerner import make, Path; make(Path('sample_outputs/hoerner'))"` and inspect the CSV differences. `sample_outputs/atr42_inventory/matrix.csv` is a frozen file from before the 0.2 format change. Do not regenerate it.
 
-Inspect generated changes against the previous version. Clear stale wheels from the release staging area by selecting only the intended version when packaging. Include the current wheel, sources, cases, docs, tests and example outputs. Exclude build caches, virtual environments, user results and controlled datasets.
+## Release
 
-Install the wheel into a separate environment and run from outside the checkout. Confirm that `python -m exdrag --version`, `--catalog`, the four cases and verification work there. Check the inventory example with `--strict` for exit code 2 and two pending effects. Replay a fresh archived case, then compare the computed report with its original. Record the wheel SHA-256, dependency versions, operating system, validation evidence and release owner in the study or release record.
+1. Set the version in `exdrag/version.py`. The case schema and catalog have their own identifiers.
+2. Move *Unreleased* in the changelog under the new version. Describe changed inputs or outputs and the migration.
+3. Build with `python -m pip wheel --no-deps --wheel-dir dist .`.
+4. Install the wheel into a clean environment and run from outside the checkout: `python -m exdrag --version`, `--catalog`, the four reference cases and `--verify` on each. `aircraft_inventory --strict` must exit 2 with two open effects. Replay a fresh archived case and compare with its original.
+5. Record the wheel SHA-256, dependency versions, operating system and evidence in [validation](docs/development/validation.md#release-record).
 
-For v0.4 and later, run `python -c "from examples.hoerner import make, Path; make(Path('sample_outputs/hoerner'))"` after reviewing a catalog change. Inspect the CSV differences before running the export regression. Check all three ATR bundles and preserve their unresolved effects.
+Ship the wheel, sources, cases, docs, tests and sample outputs. Never ship build caches, virtual environments, user results or controlled data.

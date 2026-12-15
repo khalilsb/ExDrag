@@ -1,6 +1,8 @@
 # Drag review record
 
-Copy into the controlled study folder. Replace the prompts with evidence and use one record per decision. Record the applicable configuration and the remaining limitations even when the estimate is accepted.
+[Docs](../README.md) · [Program workflow](program-workflow.md)
+
+A template. Copy it into the controlled study folder, outside this repository. Replace the prompts with evidence and use one record per decision. Record the applicable configuration and the remaining limitations even when the estimate is accepted.
 
 | Field | Entry |
 |---|---|

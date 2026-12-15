@@ -1,0 +1,30 @@
+# ExDrag documentation
+
+| Section | Page | Read it to |
+|---|---|---|
+| **Guide** | [Getting started](guide/getting-started.md) | Install, run a case, read the output |
+| | [Case format](guide/cases.md) | Write a case: fields, units, ownership, outputs |
+| | [Studies](guide/studies.md) | Run inventory plans, tolerance rankings and local-flow variants |
+| | [Program workflow](guide/program-workflow.md) | Use ExDrag through design, test and service |
+| | [Review record](guide/review-record.md) | Record a drag decision and its evidence |
+| **Theory** | [Force accounting](theory/accounting.md) | Follow how features become counts, coverage and comparisons |
+| | [Methods](theory/methods.md) | Check each correlation's equations, basis and limits |
+| | [Flow and atmosphere](theory/flow.md) | Check flight conditions, plates, profiles and roughness |
+| | [Sources](theory/sources.md) | Trace the Hoerner readings and other references |
+| **Worked examples** | [ATR 42 joints](examples/atr42-joints.md) | Follow one aircraft-scale case by hand |
+| | [ATR 42 inventory](examples/atr42-inventory.md) | Review a 70-effect plan and its tolerance ranking |
+| | [ATR 42 local flow](examples/atr42-local-flow.md) | See how local flow assumptions move the ranking |
+| **Development** | [Architecture](development/architecture.md) | Find where a change belongs in the code |
+| | [Validation](development/validation.md) | See what has been checked and what remains open |
+| | [Roadmap](development/roadmap.md) | Plan capability against program milestones |
+| **History** | [Original design plan](history/excrescence-drag-plan.md) | Read the research proposal that started the project |
+
+## Conventions used throughout
+
+- **SI inside the solver.** Altitude in feet and speed in knots appear only in flight-condition inputs.
+- **Positive force is drag.** Negative increments are kept, never clipped.
+- **One count** is $\Delta C_D = 10^{-4}$ on the case's reference area $S_{ref}$.
+- **Missing is null.** An unavailable estimate stays blank and is listed. It is never treated as zero.
+- **Symbols.** $q$ is dynamic pressure, $\delta$ boundary-layer thickness, $h$ feature height, $C$ a method coefficient on its stated basis, $N$ the item count.
+
+Figures in `figures/` are generated from the package by `python -m examples.figures`. The documentation tests fail if a committed figure differs from a fresh build or if any relative link is broken.

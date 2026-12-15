@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: ${{ matrix.os }} · Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m unittest discover -s tests
+      - run: python -m pyflakes exdrag examples tests
+      - name: Reference case
+        shell: bash
+        run: |
+          python -m exdrag cases/example_case.yaml --strict -o results/ci-lap
+          python -m exdrag --verify results/ci-lap
+          set +e; python -m exdrag cases/aircraft_inventory.yaml --strict -o results/ci-aircraft; code=$?; set -e
+          test "$code" -eq 2
