@@ -4,9 +4,9 @@ import json
 from math import fsum
 
 from ..accounting import evaluate
+from ..artifacts import check_manifest, write_manifest
 from ..inventory import load_inventory
 from ..io import load_data, verify_results, write_results
-from ..provenance import digest, serialize
 from .common import compare, write_csv
 
 STUDY_FILES = ("inventory.snapshot.json", "matrix.csv", "effects.csv", "index.html")
@@ -109,7 +109,7 @@ def publish(out, plan, batch):
     write_csv(out / "matrix.csv", rows)
     write_csv(out / "effects.csv", [row for _, effects, _, _ in batch for row in effects])
     (out / "index.html").write_bytes(render(rows, plan).encode())
-    manifest.write_bytes(serialize({name: digest((out / name).read_bytes()) for name in files}))
+    write_manifest(manifest, out, files)
     return rows
 
 
@@ -119,11 +119,7 @@ def verified_batch(out):
     plan = load_inventory(out / "inventory.snapshot.json")
     ids = [f"{plan.id}.{phase}.{scenario}" for phase in plan.points for scenario in plan.scenarios]
     files = set(STUDY_FILES) | {f"{case_id}/manifest.json" for case_id in ids}
-    if not isinstance(hashes, dict) or set(hashes) != files:
-        raise ValueError("Unexpected or incomplete study manifest")
-    for name in files:
-        if digest((out / name).read_bytes()) != hashes[name]:
-            raise ValueError(f"Study checksum mismatch for {name}")
+    check_manifest(out, hashes, files, "study")
     batch = list(summarize(plan))
     for _, _, case, result in batch:
         if verify_results(out / case.case.id) != result:

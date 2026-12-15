@@ -1,5 +1,4 @@
 """Load unambiguous input and save verifiable result bundles."""
-import csv
 import json
 import os
 from pathlib import Path
@@ -8,8 +7,9 @@ from tempfile import TemporaryDirectory
 import yaml
 
 from .accounting import evaluate
+from .artifacts import check_manifest, write_csv, write_manifest
 from .empirical import catalog
-from .provenance import digest, serialize
+from .provenance import serialize
 from .report import render
 from .schema import Case
 
@@ -51,25 +51,15 @@ def _write_bundle(model, result, folder):
     (folder / "catalog.json").write_bytes(serialize(catalog()))
     (folder / "report.json").write_bytes(serialize(result))
     (folder / "summary.html").write_bytes(render(result).encode())
-    with (folder / "ledger.csv").open("w", newline="", encoding="utf-8-sig") as out:
-        writer = csv.DictWriter(out, fieldnames=result["rows"][0].keys())
-        writer.writeheader()
-        for row in result["rows"]:
-            writer.writerow({key: "'" + val if isinstance(val, str) and val.startswith(("=", "+", "-", "@"))
-                             else val for key, val in row.items()})
-    hashes = {name: digest((folder / name).read_bytes()) for name in ARTIFACTS}
-    (folder / "manifest.json").write_bytes(serialize(hashes))
+    write_csv(folder / "ledger.csv", result["rows"])
+    write_manifest(folder / "manifest.json", folder, ARTIFACTS)
 
 
 def verify_results(directory):
     """Verify file integrity and the report's references without running new calculations."""
     folder = Path(directory)
     hashes = json.loads((folder / "manifest.json").read_bytes(), object_pairs_hook=_unique)
-    if not isinstance(hashes, dict) or set(hashes) != set(ARTIFACTS):
-        raise ValueError("Unexpected or incomplete manifest")
-    for name in ARTIFACTS:
-        if digest((folder / name).read_bytes()) != hashes[name]:
-            raise ValueError(f"Checksum mismatch for {name}")
+    check_manifest(folder, hashes, ARTIFACTS)
     report = json.loads((folder / "report.json").read_bytes(), object_pairs_hook=_unique)
     if (report["input_sha256"] != hashes["case.snapshot.json"]
             or report["catalog_sha256"] != hashes["catalog.json"]):

@@ -1,12 +1,12 @@
 """Compare manufacturing sensitivities under a reference flow and two prescribed local-flow variants."""
 from html import escape
 
+from ..artifacts import check_manifest, write_csv, write_manifest
 from ..inventory import load_inventory
 from ..io import load_data
 from ..local_flow import load_flow_study
-from ..provenance import digest, serialize
+from ..provenance import serialize
 from ..sensitivity import analyze, expand_plan
-from .common import write_csv
 from .inventory import publish, summarize, verified_batch
 
 VARIANTS = ("reference", "surface", "powered")
@@ -133,18 +133,13 @@ def run(out, inventory_path, flow_path):
         write_csv(out / f"{table}.csv", result[table])
     (out / "comparison.json").write_bytes(serialize(result))
     (out / "index.html").write_bytes(render(result, inventory.points).encode())
-    (out / "flow.manifest.json").write_bytes(serialize({name: digest((out / name).read_bytes()) for name in FILES}))
+    write_manifest(out / "flow.manifest.json", out, FILES)
     return result
 
 
 def verify(out):
     """Return the number of cases after checking hashes and replaying every variant."""
-    hashes = load_data(out / "flow.manifest.json")
-    if not isinstance(hashes, dict) or set(hashes) != set(FILES):
-        raise ValueError("Unexpected or incomplete flow manifest")
-    for name in FILES:
-        if digest((out / name).read_bytes()) != hashes[name]:
-            raise ValueError(f"Flow checksum mismatch for {name}")
+    check_manifest(out, load_data(out / "flow.manifest.json"), FILES, "flow")
     inventory = load_inventory(out / "inventory.snapshot.json")
     study = load_flow_study(out / "flow.snapshot.json")
 

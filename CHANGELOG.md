@@ -2,6 +2,7 @@
 
 ## Unreleased · v0.5 development
 
+- Shared one spreadsheet-safe CSV writer and one manifest writer and checker (`exdrag.artifacts`) across runs, comparisons and studies. Outputs are byte-identical.
 - Moved the inventory, sensitivity and local-flow study engines into the `exdrag.studies` package and added the `exdrag-study` command. The example runners keep their commands, defaults and importable names. Regenerated studies are byte-identical to the previous source revision. No solver, catalog, input or reference output changed.
 
 - Added a [local-flow sensitivity study](docs/LOCAL_FLOW.md) with prescribed phase-specific edge speeds, upstream profile reduction, optional supplied smooth-wall shear and manufacturing rankings for three flow assumptions.
