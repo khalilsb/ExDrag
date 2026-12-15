@@ -1,15 +1,12 @@
 """Matched per-effect comparison shared by the study runners. CSV output lives in exdrag.artifacts."""
 from ..accounting import evaluate
 from ..artifacts import write_csv  # noqa: F401  (re-exported for the study runners)
+from ..matching import require_matched
 
 
 def compare(a, b):
     """Matched evaluated effects only. Preserve every pending key as a blank."""
-    if a.baseline != b.baseline or a.case.model_dump(exclude={"id"}) != b.case.model_dump(exclude={"id"}):
-        raise ValueError("Different baseline or flow")
-    for field in ("operating_point", "flow_reference", "scope_reference", "expected_effects"):
-        if getattr(a.study, field) != getattr(b.study, field):
-            raise ValueError(f"Different {field}")
+    require_matched(a, b, ("operating_point", "flow_reference", "scope_reference", "expected_effects"))
     left, right = evaluate(a), evaluate(b)
     if left["missing_effects"] or right["missing_effects"]:
         raise ValueError("Scope is missing effects")

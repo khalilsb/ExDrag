@@ -5,9 +5,9 @@ from math import fsum
 
 from ..accounting import evaluate
 from ..artifacts import check_manifest, write_manifest
-from ..inventory import load_inventory
 from ..io import load_data, verify_results, write_results
 from .common import compare, write_csv
+from .plan import load_inventory
 
 STUDY_FILES = ("inventory.snapshot.json", "matrix.csv", "effects.csv", "index.html")
 
@@ -60,14 +60,15 @@ def render(rows, plan):
         <td>{escape(', '.join(t.effects))}</td></tr>""")
     return """<!doctype html><html lang="en"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>ExDrag | ATR 42 inventory</title><style>
+    <title>ExDrag | Manufacturing inventory</title><style>
     body{font:16px/1.5 system-ui;color:#143347;max-width:1240px;margin:4% auto;padding:0 3%}
     a,b{color:#006961}section{overflow:auto}table{border-collapse:collapse;width:100%;
     font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
     td,th{text-align:right;padding:10px 7px;border-bottom:1px solid #dae4eb}
     th{background:#12394d;color:white}td:nth-child(-n+2),th:nth-child(-n+2){text-align:left}
     aside{padding:14px;background:#fff4dd;border-left:4px solid #cf8128;margin:20px 0}
-    tr:hover{background:#e4f5f0}</style><h1>ATR 42 · Manufacturing sensitivity</h1>
+    tr:hover{background:#e4f5f0}</style><h1>Manufacturing scenarios</h1>
+    """ + f"<p>{escape(plan.configuration)} · {escape(plan.geometry_revision)}</p>" + """
     <aside>Partial screening subtotals. Geometry, limits and local flow are illustrative.
     Open effects have no estimate. Included effects belong to an external owner.</aside>
     <p>Each change uses nominal geometry in the same phase. Select a scenario for its ledger summary.

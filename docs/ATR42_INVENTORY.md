@@ -33,7 +33,7 @@ The default destination is replaceable. For a separate revision use `python -m e
 
 The independent `expected_effects` list fixes 70 primary keys. The template name describes a reusable design. Explicit instance names such as `door_L` and `door_R` give stable prefixes even when rows are reordered. The compiler qualifies local IDs, effects and covered keys. Stations and cooling circuit IDs remain global. Repeated heads and panels use a count **per side**. A pair of doors has one edge each. Use separate templates for asymmetric installations or independent circuit IDs. A count never substitutes for two cooling circuits.
 
-`exdrag.inventory.load_inventory(path).build("cruise", "nominal")` returns an ordinary schema 0.1 case with flattened features. Existing CLI, sweeps, ownership checks and method limits apply. Plan and operating point versions are both 1. The complete point is serialized as JSON in the existing `study.operating_point` string so old case readers can replay it. No migration of existing cases is required. The archived wheel predates the study compiler.
+`exdrag.studies.plan.load_inventory(path).build("cruise", "nominal")` returns an ordinary schema 0.1 case with flattened features. Existing CLI, sweeps, ownership checks and method limits apply. Plan and operating point versions are both 1. The complete point is serialized as JSON in the existing `study.operating_point` string so old case readers can replay it. No migration of existing cases is required. The archived wheel predates the study compiler.
 
 Primary additions, included rows and unpriced effects are distinct. Comparison rows cannot fill an expected key. A missing installation remains visible in a direct evaluation. The matched batch refuses missing scope, undeclared keys, inconsistent baseline ownership, changed eligibility or unpriced tolerance targets. Repair the inventory or revise the scope independently before publishing differences. A new key or changed owner requires a separate coverage review.
 
@@ -60,7 +60,7 @@ Open `results/atr42_sensitivity/index.html`. Select a phase, expand a group to s
 
 The runner keeps the three original scenarios and adds low and high cases for each of six groups. This gives 15 cases per phase, 45 in all. Each isolated case moves every installation named by one tolerance, including both sides when specified. All other dimensions remain nominal. The existing matched-condition and scope checks apply before publication.
 
-The [ranking calculation](../exdrag/sensitivity.py) uses the largest minus smallest of the three sampled drag counts, including nominal. Each phase is ranked separately. Equal ranges share a rank. Input low and high specify dimension limits regardless of the sign of their drag response. Values between the samples can have other extrema.
+The [ranking calculation](../exdrag/studies/ranking.py) uses the largest minus smallest of the three sampled drag counts, including nominal. Each phase is ranked separately. Equal ranges share a rank. Input low and high specify dimension limits regardless of the sign of their drag response. Values between the samples can have other extrema.
 
 | Cruise rank | Assumed group | Low / nominal / high | Sampled range in counts |
 |---:|---|---|---:|

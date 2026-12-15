@@ -1,9 +1,9 @@
 """ISA study inputs. Only the resolved SI flow state enters the drag methods."""
 from typing import Annotated, Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field
 
-from .schema import Fraction, Nonnegative, Positive, Record, Station
+from .records import Nonnegative, Positive, Record
 
 
 class Point(Record):
@@ -40,27 +40,3 @@ class OperatingPoint(Point):
                     rho_kg_m3=f["rho"], mu_Pa_s=f["mu"], mach=f["mach"],
                     lift_N=lift, CL=lift/(f["q"]*area_m2),
                     Re_ref=f["rho"]*f["speed"]*self.reference_length_m/f["mu"])
-
-
-class FlowProxy(Record):
-    """Attached turbulent station at a prescribed ratio of edge speed to TAS."""
-    plate_x_m: Positive | None = None
-    historical_edge_m: Positive | None = None
-    speed_ratio: Positive = 1.0
-    drag_projection: Fraction = 1.0
-
-    @model_validator(mode="after")
-    def one_thickness(self):
-        if (self.plate_x_m is None) == (self.historical_edge_m is None):
-            raise ValueError("Choose a plate origin distance or a fixed historical edge")
-        return self
-
-    def station(self, flow):
-        speed = flow["speed"] * self.speed_ratio
-        data = dict(state="attached_turbulent", drag_projection=self.drag_projection,
-                    q_edge_Pa=0.5*flow["rho"]*speed**2)
-        if self.plate_x_m is not None:
-            return Station(**data, flat_plate=dict(x_m=self.plate_x_m, Ue_m_s=speed,
-                                                   rho_kg_m3=flow["rho"], mu_Pa_s=flow["mu"]))
-        return Station(**data, thickness_m=self.historical_edge_m,
-                       thickness_definition="historical_power_law_edge")

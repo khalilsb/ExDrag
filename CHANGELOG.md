@@ -2,6 +2,9 @@
 
 ## Unreleased · v0.5 development
 
+- Arranged the package in [enforced layers](docs/ARCHITECTURE.md). Plan, local-flow, ranking and sweep code moved into `exdrag.studies`. `exdrag.study` still works. The development-only paths `exdrag.inventory`, `exdrag.local_flow` and `exdrag.sensitivity` became `exdrag.studies.plan`, `.local_flow` and `.ranking`.
+- Replaced three matched-condition checks with `exdrag.matching`. Error messages now name the first differing field. Local methods register once with their thickness requirement.
+- Study reports take their heading from the plan configuration, with no aircraft names in the library. Only the study `index.html` pages and the manifests that hash them changed. All numerical files are byte-identical.
 - Shared one spreadsheet-safe CSV writer and one manifest writer and checker (`exdrag.artifacts`) across runs, comparisons and studies. Outputs are byte-identical.
 - Moved the inventory, sensitivity and local-flow study engines into the `exdrag.studies` package and added the `exdrag-study` command. The example runners keep their commands, defaults and importable names. Regenerated studies are byte-identical to the previous source revision. No solver, catalog, input or reference output changed.
 
