@@ -59,8 +59,11 @@ IDs start with a letter or digit and may then contain underscores, periods and h
 | `isa_offset_K` | Temperature offset from standard. Default 0. |
 | `mass_kg`, `lift_over_weight` | Together give lift and $C_L$ |
 | `reference_length_m` | Gives the reference Reynolds number |
+| `alpha_deg`, `beta_deg`, `angle_reference` | Angle of attack, positive nose up, and sideslip, positive with the relative wind from the right. Both within ±90°. `angle_reference` names the datum line and axes, and is required with either angle. |
+| `cg_percent_mac` | Centre of gravity, in percent of the mean aerodynamic chord aft of its leading edge |
+| `flap_deg` | Flap deflection, positive trailing edge down |
 | `elevator_deg`, `trim_reference` | Declared trim state |
-| `power_per_prop_W`, `prop_rpm` | Symmetric propeller state |
+| `propellers` | Power `power_W` and speed `rpm` for each propeller, keyed by position, such as `left` and `right` seen from the cockpit. Unequal values declare asymmetric power. Zero is a declared value. |
 | `cooling_schedule` | Name of the cooling configuration |
 
 ```yaml
@@ -70,9 +73,17 @@ operating_point:
   ktas: 289
   mass_kg: 17670
   lift_over_weight: 1
+  alpha_deg: 1
+  beta_deg: 0
+  angle_reference: Fuselage reference line, body axes
+  cg_percent_mac: 25
+  flap_deg: 0
+  propellers:
+    left: {power_W: 1100000, rpm: 950}
+    right: {power_W: 1100000, rpm: 950}
 ```
 
-`case.q_inf_Pa` and `V_inf_m_s` must match the condition to 0.01%. An omitted optional field stays null and is listed in the report's `undeclared_conditions`. Comparisons require every physical field to match. They ignore `source`. Trim, power and cooling constrain matching only. They do not enter any method.
+`case.q_inf_Pa` and `V_inf_m_s` must match the condition to 0.01%. An omitted optional field stays null and is listed in the report's `undeclared_conditions`. Comparisons require every physical field to match, including each propeller's values. A mismatch names the field, such as `propellers.right.power_W (1100000.0 / 0.0)`, before anything is written. Comparisons ignore `source`. Attitude, CG, flap, trim, power and cooling constrain matching only. They do not enter any method.
 
 ## Features
 

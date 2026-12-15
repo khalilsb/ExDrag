@@ -36,7 +36,7 @@ A plan describes the aircraft once and compiles each phase and scenario to a cas
 | `expected_effects` | The independent list of physical keys, as for a case |
 | `baseline` | As for a case |
 | `stations` | Station proxies: `plate_x_m` (turbulent plate from an effective origin) or `historical_edge_m` (fixed thickness), plus `speed_ratio` and `drag_projection` |
-| `points` | Named [operating points](cases.md#operating-point). Every field must be declared. |
+| `points` | Named [operating points](cases.md#operating-point). Every field must be declared, and every point names the same propellers. |
 | `assemblies` | Reusable feature templates with `zone`, `instances` and `features` |
 | `tolerances` | Named groups of `effects` with one `dimension`, absolute `low`, `nominal`, `high`, `drawing_revision` and `inspection_station` |
 | `scenarios` | Named selections of tolerance limits. `nominal: {}` is required. |

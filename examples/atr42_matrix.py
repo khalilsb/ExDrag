@@ -41,7 +41,7 @@ def make_case(base, config, phase, variant):
     dims = config.scenarios[variant]
     flow = point.flow()
     model = base.model_copy(deep=True)
-    # The matrix declares altitude and speed only. Mass, trim and power stay undeclared.
+    # The matrix declares altitude and speed only. Attitude, trim and power stay undeclared.
     model.study.operating_point = OperatingPoint(**point.model_dump())
     model.study.geometry_revision = f"matrix-{variant}"
     model.study.purpose = "Screen ring thickness and cowl roughness at one flight condition"

@@ -120,6 +120,8 @@ class Inventory(Record):
         for name, point in self.points.items():
             if point.undeclared():
                 raise ValueError(f"Declare {', '.join(point.undeclared())} for operating point {name}")
+        if len({frozenset(point.propellers) for point in self.points.values()}) > 1:
+            raise ValueError("Name the same propellers at every operating point")
         if self.phase_stations.keys() - self.points.keys():
             raise ValueError("Station overrides reference unknown operating points")
         return self

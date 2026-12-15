@@ -7,6 +7,7 @@
 ### Added
 
 - [Extracted CFD profiles](docs/theory/flow.md#extracted-cfd-profiles) in flow studies (`kind: extracted`): solver-unit lines with mandatory scales, an edge from the reconstructed inviscid velocity (Griffin, Fu and Moin 2021) checked against the outer-velocity edge, density-weighted thicknesses, interpolation error, an optional coarse-mesh check, and a named plate fallback. Rejected lines leave their reason in every affected ledger note.
+- [Operating point](docs/guide/cases.md#operating-point) fields for angle of attack, sideslip and their datum, CG, flap setting, and power and rpm for each propeller. A mismatch is named per field and per propeller.
 - [Standard CFD output](docs/guide/cfd-output.md): a provisional FUN3D export for bare-airframe cases. Documentation only.
 - `Station.unresolved_reason`, omitted when empty, so existing hashes are unchanged.
 - Typed [flight condition](docs/guide/cases.md#operating-point) for cases and plans: altitude, airspeed, ISA offset, mass, lift, trim, propeller state and cooling schedule. A freestream that disagrees with it is rejected. Comparisons name each differing field and ignore `source`. Reports list undeclared fields. Zero airspeed is a ground state.
@@ -19,6 +20,7 @@
 
 ### Changed
 
+- `power_per_prop_W` and `prop_rpm` became `propellers`, one entry per position, so asymmetric power can be declared. Every point in a plan names the same propellers. Study `matrix.csv` gains a column per propeller and per new field. No ledger changed.
 - `operating_point_digest` ignores the `source` note, like matching. The cruise profile hash in `cases/atr42_flow.yaml` changed; no ledger changed.
 - Flow-study `stations.csv` gains edge method, edge disagreement, interpolation error, mesh ID, mesh difference and rejection columns.
 - Package arranged in [enforced layers](docs/development/architecture.md). Study code moved into `exdrag.studies`; `exdrag.study` still works. `exdrag.inventory`, `exdrag.local_flow` and `exdrag.sensitivity` became `exdrag.studies.plan`, `.local_flow` and `.ranking`.

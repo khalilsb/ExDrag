@@ -1,9 +1,9 @@
 """Declared flight conditions. Only the resolved SI flow state enters the drag methods."""
 from typing import Annotated
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
-from .records import Nonnegative, Positive, Record
+from .records import Key, Nonnegative, Positive, Record
 
 GAMMA, R_AIR, G0 = 1.4, 287.05287, 9.80665
 
@@ -26,33 +26,55 @@ class Point(Record):
                     mach=speed/(GAMMA*R_AIR*t)**0.5, q=0.5*rho*speed**2)
 
 
+Angle = Annotated[float, Field(ge=-90, le=90)]
+
+
+class Propeller(Record):
+    """One propeller's declared state. Zero power is a declared value, not an omission."""
+    power_W: Nonnegative
+    rpm: Nonnegative
+
+
 class OperatingPoint(Point):
-    """Symmetric, prescribed aircraft state for matched comparisons. No trim or power solver.
+    """Prescribed aircraft state for matched comparisons. No trim or power solver.
 
     A null field is undeclared. It is reported and never assumed. Zero airspeed is a ground state.
+    Attitude, configuration, trim, power and cooling constrain matching only. They enter no method.
     """
     ktas: Nonnegative
     mass_kg: Positive | None = None
     lift_over_weight: Positive | None = None
     reference_length_m: Positive | None = None
-    elevator_deg: Annotated[float, Field(ge=-90, le=90)] | None = None
+    alpha_deg: Angle | None = None
+    beta_deg: Angle | None = None
+    angle_reference: str | None = None
+    cg_percent_mac: Annotated[float, Field(ge=-100, le=200)] | None = None
+    flap_deg: Angle | None = None
+    elevator_deg: Angle | None = None
     trim_reference: str | None = None
-    power_per_prop_W: Nonnegative | None = None
-    prop_rpm: Nonnegative | None = None
+    propellers: Annotated[dict[Key, Propeller], Field(min_length=1)] | None = None
     cooling_schedule: str | None = None
+
+    @model_validator(mode="after")
+    def referenced_angles(self):
+        if (self.alpha_deg is not None or self.beta_deg is not None) and self.angle_reference is None:
+            raise ValueError("Give angle_reference with alpha_deg or beta_deg")
+        return self
 
     def undeclared(self):
         return [name for name in type(self).model_fields if getattr(self, name) is None]
 
     def differences(self, other):
-        """Describe each physical field that differs, including declared against undeclared.
+        """Describe each physical value that differs, including declared against undeclared.
 
-        The source note is not compared. Two references to one condition still match.
+        Propellers are compared one by one, as propellers.<position>.<field>. The source note is
+        not compared, so two references to one condition still match.
         """
         def show(value):
             return "undeclared" if value is None else f"{value}"
-        return [f"{name} ({show(a)} / {show(b)})" for name in type(self).model_fields
-                if name != "source" and (a := getattr(self, name)) != (b := getattr(other, name))]
+        a, b = _flat(self, exclude={"source"}), _flat(other, exclude={"source"})
+        return [f"{name} ({show(a.get(name))} / {show(b.get(name))})"
+                for name in dict.fromkeys([*a, *b]) if a.get(name) != b.get(name)]
 
     def derived(self, area_m2: float):
         """SI state and similarity parameters. Null where an input is undeclared."""
@@ -66,4 +88,17 @@ class OperatingPoint(Point):
                     else f["rho"]*f["speed"]*self.reference_length_m/f["mu"])
 
     def resolved(self, area_m2: float):
-        return dict(**self.model_dump(), **self.derived(area_m2))
+        """One flat table row: declared fields, propellers by position, then the derived state."""
+        return dict(**_flat(self), **self.derived(area_m2))
+
+
+def _flat(point, exclude=None):
+    """Fields by dotted name, with each propeller's values as propellers.<position>.<field>."""
+    flat = {}
+    for name, value in point.model_dump(exclude=exclude).items():
+        if isinstance(value, dict):
+            for position, state in value.items():
+                flat.update({f"{name}.{position}.{field}": v for field, v in state.items()})
+        else:
+            flat[name] = value
+    return flat

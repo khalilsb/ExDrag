@@ -40,12 +40,14 @@ footer{margin-top:28px}tr{break-inside:avoid}@media print{body{padding:0;font-si
         parts.append(f'<p>{escape(study["configuration"])} · {escape(study["geometry_revision"])}</p>')
         offset = f' {point["isa_offset_K"]:+g} K' if point["isa_offset_K"] else ''
         line = [f'{point["altitude_ft"]:,.0f} ft ISA{offset}', f'{point["ktas"]:g} KTAS', f'Mach {state["mach"]:.3f}']
-        for value, text in ((state["CL"], "C<sub>L</sub> {:.3f}"), (point["elevator_deg"], "Elevator {:g}°"),
-                            (point["power_per_prop_W"], "{:,.0f} W per propeller"),
-                            (point["prop_rpm"], "{:,.0f} rpm")):
+        for value, text in ((state["CL"], "C<sub>L</sub> {:.3f}"), (point["alpha_deg"], "α {:g}°"),
+                            (point["beta_deg"], "β {:g}°"), (point["cg_percent_mac"], "CG {:g}% MAC"),
+                            (point["flap_deg"], "Flap {:g}°"), (point["elevator_deg"], "Elevator {:g}°")):
             if value is not None:
                 line.append(text.format(value))
-        for key in ("trim_reference", "cooling_schedule"):
+        for position, prop in (point["propellers"] or {}).items():
+            line.append(f'{escape(position)} {prop["power_W"]:,.0f} W at {prop["rpm"]:,.0f} rpm')
+        for key in ("angle_reference", "trim_reference", "cooling_schedule"):
             if point[key]:
                 line.append(escape(point[key]))
         parts.append('<p>' + ' · '.join(line) + f'<small>{escape(point["source"])}</small></p>')

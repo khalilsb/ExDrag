@@ -33,7 +33,7 @@ C_L = \frac{L}{q_\infty S_{ref}}, \qquad
 Re_{ref} = \frac{\rho V c_{ref}}{\mu}.
 ```
 
-An undeclared input leaves its result null and is listed under `undeclared_conditions`. ExDrag has no trim or power solver. Elevator, power, rpm and cooling schedule are recorded so matched comparisons can check them.
+An undeclared input leaves its result null and is listed under `undeclared_conditions`. ExDrag has no trim or power solver. Attitude, CG, flap and elevator settings, each propeller's power and rpm, and the cooling schedule are recorded so matched comparisons can check them.
 
 ## Station thickness
 

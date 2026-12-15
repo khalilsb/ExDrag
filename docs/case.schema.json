@@ -716,7 +716,7 @@
     },
     "OperatingPoint": {
       "additionalProperties": false,
-      "description": "Symmetric, prescribed aircraft state for matched comparisons. No trim or power solver.\n\nA null field is undeclared. It is reported and never assumed. Zero airspeed is a ground state.",
+      "description": "Prescribed aircraft state for matched comparisons. No trim or power solver.\n\nA null field is undeclared. It is reported and never assumed. Zero airspeed is a ground state.\nAttitude, configuration, trim, power and cooling constrain matching only. They enter no method.",
       "properties": {
         "altitude_ft": {
           "maximum": 36089.238845144355,
@@ -779,6 +779,74 @@
           "default": null,
           "title": "Reference Length M"
         },
+        "alpha_deg": {
+          "anyOf": [
+            {
+              "maximum": 90.0,
+              "minimum": -90.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Alpha Deg"
+        },
+        "beta_deg": {
+          "anyOf": [
+            {
+              "maximum": 90.0,
+              "minimum": -90.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Beta Deg"
+        },
+        "angle_reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Angle Reference"
+        },
+        "cg_percent_mac": {
+          "anyOf": [
+            {
+              "maximum": 200.0,
+              "minimum": -100.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cg Percent Mac"
+        },
+        "flap_deg": {
+          "anyOf": [
+            {
+              "maximum": 90.0,
+              "minimum": -90.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Flap Deg"
+        },
         "elevator_deg": {
           "anyOf": [
             {
@@ -805,31 +873,23 @@
           "default": null,
           "title": "Trim Reference"
         },
-        "power_per_prop_W": {
+        "propellers": {
           "anyOf": [
             {
-              "minimum": 0.0,
-              "type": "number"
+              "minProperties": 1,
+              "patternProperties": {
+                "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$": {
+                  "$ref": "#/$defs/Propeller"
+                }
+              },
+              "type": "object"
             },
             {
               "type": "null"
             }
           ],
           "default": null,
-          "title": "Power Per Prop W"
-        },
-        "prop_rpm": {
-          "anyOf": [
-            {
-              "minimum": 0.0,
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Prop Rpm"
+          "title": "Propellers"
         },
         "cooling_schedule": {
           "anyOf": [
@@ -883,6 +943,28 @@
         "mu_Pa_s"
       ],
       "title": "PlateInput",
+      "type": "object"
+    },
+    "Propeller": {
+      "additionalProperties": false,
+      "description": "One propeller's declared state. Zero power is a declared value, not an omission.",
+      "properties": {
+        "power_W": {
+          "minimum": 0.0,
+          "title": "Power W",
+          "type": "number"
+        },
+        "rpm": {
+          "minimum": 0.0,
+          "title": "Rpm",
+          "type": "number"
+        }
+      },
+      "required": [
+        "power_W",
+        "rpm"
+      ],
+      "title": "Propeller",
       "type": "object"
     },
     "Rivet": {
