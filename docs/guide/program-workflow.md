@@ -16,7 +16,7 @@ flowchart LR
 
 ## 1. Establish the datum
 
-Choose the aerodynamic baseline first. Record its identifier and revision, mesh or test article, reference area, symmetry, force axes, pressure planes, trim convention and transition state. Then decide where each contribution is held:
+Choose the aerodynamic baseline first. Record its identifier and revision, mesh or test article, reference area, symmetry, force axes, pressure planes, trim convention and transition state. Export each CFD case as the [standard CFD output](cfd-output.md). Then decide where each contribution is held:
 
 | Contribution | Evidence | Typical disposition |
 |---|---|---|
