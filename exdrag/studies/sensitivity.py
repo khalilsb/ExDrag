@@ -56,10 +56,12 @@ def _panel(summary, rows, checks, scale):
         <td>{c['isolated_sum_counts']:+.6f}</td><td>{c['residual_counts']:+.2e}</td>
         <td>{c['status']}</td></tr>""")
     phase = escape(summary["phase"])
-    shifted = [escape(r["group"].replace("_", " ")) for r in rows if r["regime_dependent"]]
+    def named(state):
+        return ", ".join(escape(r["group"].replace("_", " ")) for r in rows if r["regime_dependent"] is state)
+    regime = (f"Regime-dependent: {named(True) or 'none'}." if not named(None) else
+              f"Critical onset not available above onset for: {named(None)}. No alternative rank.")
     regime = ("<p>Critical onset is a comparison only: every rough wall is hydraulically smooth below "
-              f"ks+ {CRITICAL_ONSET_KS_PLUS:g}. The priced rank uses gradual onset. Regime-dependent: "
-              + (", ".join(shifted) if shifted else "none") + ".</p>")
+              f"ks+ {CRITICAL_ONSET_KS_PLUS:g}. The priced rank uses gradual onset. {regime}</p>")
     nominal = _link(summary["case_id"], f"{summary['subtotal_counts']:.6f} counts")
     reconciliation = ""
     if checks:

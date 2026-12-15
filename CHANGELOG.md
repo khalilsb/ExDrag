@@ -2,7 +2,7 @@
 
 ## Unreleased · v0.5 development
 
-**Format change.** Case schema 0.2 and inventory plan version 2. Earlier cases, plans and saved runs are not read. Reference bundles were regenerated. Every ledger is byte-identical and no drag value changed.
+**Format change.** Case schema 0.2 and inventory plan version 2. Earlier cases, plans and saved runs are not read. Reference bundles were regenerated. No drag value changed: every pre-existing ledger cell is identical apart from rough-wall notes, and ledgers gain only trailing comparison columns.
 
 ### Added
 

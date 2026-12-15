@@ -9,7 +9,7 @@ import unittest
 from exdrag.studies.plan import load_inventory, Tolerance
 from exdrag.studies.ranking import analyze, expand_plan
 from exdrag.studies.inventory import summarize
-from exdrag.studies.sensitivity import run, verify
+from exdrag.studies.sensitivity import render, run, verify
 
 INPUT = Path(__file__).resolve().parents[1] / "cases" / "atr42_inventory.yaml"
 
@@ -190,9 +190,9 @@ class CriticalOnsetTests(unittest.TestCase):
         self.assertEqual((rows[0]["rank"], rows[0]["critical_onset_rank"]), (1, 1))
 
     def test_above_onset_the_alternative_is_unavailable(self):
-        # 25 um gives a smooth-wall ks+ near 5.4 on the cowl; 20 um stays below onset.
+        # Smooth-wall ks+ on the cowl is 4.04 at 20 um and about 6.1 at 30 um.
         plan = cruise_plan("cowl_finish", "rings")
-        plan.tolerances["cowl_finish"].high = 25
+        plan.tolerances["cowl_finish"].high = 30
         batch = list(summarize(expand_plan(plan)))
         samples = {s["scenario"]: (s, result) for s, _, _, result in batch}
         sample, result = samples["only_cowl_finish_high"]
@@ -211,3 +211,19 @@ class CriticalOnsetTests(unittest.TestCase):
         # One unavailable range leaves the whole phase without an alternative order.
         self.assertEqual([r["critical_onset_rank"] for r in rows], [None, None])
         self.assertEqual([r["rank"] for r in rows], [1, 2])
+        page = render(plan, batch, rows, [])
+        self.assertIn("not available above onset for: cowl finish.", page)
+        self.assertNotIn("Regime-dependent", page)
+
+    def test_baseline_above_onset_leaves_no_alternative(self):
+        # A rough baseline cannot be compared with a hydraulically smooth wall either.
+        plan = cruise_plan("cowl_finish")
+        for assembly in plan.assemblies.values():
+            for feature in assembly.features:
+                if feature.effect == "finish" and feature.station == "cowl":
+                    feature.geometry.baseline_ks_m = 30e-6
+        batch = {s["scenario"]: result for s, _, _, result in summarize(expand_plan(plan))}
+        cowl = [r for r in batch["nominal"]["rows"] if r["effect"] == "cowl_L.finish"][0]
+        self.assertLess(cowl["force_N"], 0)
+        self.assertIsNone(cowl["critical_onset_force_N"])
+        self.assertIsNone(batch["nominal"]["critical_onset_subtotal"])

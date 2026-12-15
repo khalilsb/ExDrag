@@ -81,7 +81,7 @@ The cowl finish response is asymmetric because the high limit is twice as far fr
 
 ### Onset regime
 
-The finish penalties rest on gradual onset. At cruise the smooth-wall $k_s^+$ is 1.562 on the wing, 1.228 on the tail and 1.011 / 2.022 / 4.043 on the cowl at 5 / 10 / 20 µm, all below the sand-grain onset of 5. Under the [critical-onset](../theory/flow.md#rough-wall) comparison every finish penalty is zero:
+The finish penalties rest on gradual onset. At cruise the smooth-wall $k_s^+$ is 1.562 on the wing, 1.228 on the tail and 1.011 / 2.022 / 4.043 on the cowl at 5 / 10 / 20 µm, all below the sand-grain onset of 5. Under the [critical-onset](../theory/flow.md#rough-wall) comparison every priced finish penalty is zero. The fuselage finish is unresolved in both.
 
 | Cruise | Gradual onset (priced) | Critical onset (comparison) |
 |---|---:|---:|
