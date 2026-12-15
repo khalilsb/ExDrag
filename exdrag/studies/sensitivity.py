@@ -2,11 +2,11 @@
 from html import escape
 import json
 
+from ..artifacts import check_manifest, write_csv, write_manifest
 from ..inventory import load_inventory
 from ..io import load_data
-from ..provenance import digest, serialize
+from ..provenance import serialize
 from ..sensitivity import analyze, expand_plan
-from .common import write_csv
 from .inventory import publish, summarize, verified_batch
 
 FILES = ("plan.snapshot.json", "runs/study.manifest.json", "sensitivity.json",
@@ -134,7 +134,7 @@ def run(out, path):
     if checks:
         write_csv(out / "reconciliation.csv", checks)
     (out / "index.html").write_bytes(render(plan, batch, rankings, checks).encode())
-    manifest.write_bytes(serialize({f: digest((out / f).read_bytes()) for f in _files(plan)}))
+    write_manifest(manifest, out, _files(plan))
     return result
 
 
@@ -143,11 +143,7 @@ def verify(out):
     hashes = load_data(out / "sensitivity.manifest.json")
     plan = load_inventory(out / "plan.snapshot.json")
     files = _files(plan)
-    if not isinstance(hashes, dict) or set(hashes) != set(files):
-        raise ValueError("Unexpected or incomplete sensitivity manifest")
-    for name in files:
-        if digest((out / name).read_bytes()) != hashes[name]:
-            raise ValueError(f"Sensitivity checksum mismatch for {name}")
+    check_manifest(out, hashes, files, "sensitivity")
     expanded, batch = verified_batch(out / "runs")
     if expanded != expand_plan(plan):
         raise ValueError("Expanded scenarios do not match source plan")

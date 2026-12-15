@@ -1,5 +1,4 @@
 """Compare verified run ledgers by physical effect, keeping coverage separate from drag."""
-import csv
 from math import fsum
 from pathlib import Path
 from typing import Annotated, Literal
@@ -7,6 +6,7 @@ from typing import Annotated, Literal
 from pydantic import Field
 
 from .accounting import normalize
+from .artifacts import check_manifest, write_csv, write_manifest
 from .io import load_case, load_data, verify_results
 from .provenance import digest, serialize
 from .schema import Record
@@ -176,25 +176,14 @@ def write_comparison(report, directory):
     out = Path(directory)
     out.mkdir(parents=True, exist_ok=False)
     (out / "comparison.json").write_bytes(serialize(report))
-    with (out / "effects.csv").open("w", newline="", encoding="utf-8-sig") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(report["rows"][0]))
-        writer.writeheader()
-        for row in report["rows"]:
-            writer.writerow({k: "'" + v if isinstance(v, str) and v.startswith(("=", "+", "-", "@"))
-                             else v for k, v in row.items()})
-    hashes = {name: digest((out / name).read_bytes()) for name in FILES}
-    (out / "comparison.manifest.json").write_bytes(serialize(hashes))
+    write_csv(out / "effects.csv", report["rows"])
+    write_manifest(out / "comparison.manifest.json", out, FILES)
 
 
 def verify_comparison(directory, *, runs=None):
     """Check the export and optionally repeat the comparison from its two run folders."""
     out = Path(directory)
-    hashes = load_data(out / "comparison.manifest.json")
-    if not isinstance(hashes, dict) or set(hashes) != set(FILES):
-        raise ValueError("Unexpected or incomplete comparison manifest")
-    for name in FILES:
-        if digest((out / name).read_bytes()) != hashes[name]:
-            raise ValueError(f"Comparison checksum mismatch for {name}")
+    check_manifest(out, load_data(out / "comparison.manifest.json"), FILES, "comparison")
     saved = load_data(out / "comparison.json")
     if runs is not None and compare_saved(*runs, bridge=saved["bridge"]) != saved:
         raise ValueError("Comparison does not match supplied runs")

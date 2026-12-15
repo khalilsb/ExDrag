@@ -1,7 +1,6 @@
-"""Matched per-effect comparison and spreadsheet-safe CSV output shared by the study runners."""
-import csv
-
+"""Matched per-effect comparison shared by the study runners. CSV output lives in exdrag.artifacts."""
 from ..accounting import evaluate
+from ..artifacts import write_csv  # noqa: F401  (re-exported for the study runners)
 
 
 def compare(a, b):
@@ -28,12 +27,3 @@ def compare(a, b):
                    delta_counts=s["counts"]-r["counts"] if priced else None,
                    delta_N=s["force_N"]-r["force_N"] if priced else None,
                    before_method=r["method"], after_method=s["method"], reason="" if priced else s["note"])
-
-
-def write_csv(path, rows):
-    with path.open("w", newline="", encoding="utf-8-sig") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
-        writer.writeheader()
-        for row in rows:
-            writer.writerow({k: "'" + v if isinstance(v, str) and v.startswith(("=", "+", "-", "@"))
-                             else v for k, v in row.items()})
