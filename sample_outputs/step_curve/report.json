@@ -6,6 +6,12 @@
   "catalog_sha256": "f369ce1a0cb967b02da57c66c18d9ff98f47787b69234ff0c08fc8b84a7a62c4",
   "catalog_version": "2026.12.2",
   "coverage": "declared_scope_only",
+  "critical_onset_subtotal": {
+    "counts": 0.011999999999999997,
+    "delta_cd": 1.1999999999999997e-06,
+    "drag_area_m2": 7.199999999999999e-05,
+    "force_N": 0.35999999999999993
+  },
   "evaluated_subtotal": {
     "counts": 0.011999999999999997,
     "delta_cd": 1.1999999999999997e-06,
@@ -26,6 +32,8 @@
       "count": 1,
       "counts": 0.011999999999999997,
       "covers": "",
+      "critical_onset_counts": null,
+      "critical_onset_force_N": null,
       "delta_cd": 1.1999999999999997e-06,
       "drag_area_m2": 7.199999999999999e-05,
       "effect": "forward_step",

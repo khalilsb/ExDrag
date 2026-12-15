@@ -9,7 +9,7 @@
 | NACA TN 695, pp. 15–16 ([NTRS](https://ntrs.nasa.gov/citations/19930081552)) | Plain aft lap $C = 0.20$, brazier head $C = 0.32$ | Production lookup |
 | S. F. Hoerner, *Fluid-Dynamic Drag*, 1965, Ch. V ([scan](https://archive.org/details/FluidDynamicDragHoerner1965)) | Eqs. 9–10 effective pressure, Fig. 10 joints, Figs. 20–21 grooves | Production lookup for the listed values. Other readings are comparison only. |
 | NACA TM 1299 ([NTRS](https://ntrs.nasa.gov/citations/19930093931)) | Pressure bases and groove behavior | Background |
-| Flack and Schultz (2010), Chung et al. (2021) | Equivalent sand-grain height and rough-wall shift | Closure, see [flow](flow.md#rough-wall) |
+| Flack and Schultz (2010), Chung et al. (2021) | Equivalent sand-grain height, rough-wall shift and onset range | Closure, see [flow](flow.md#rough-wall) |
 | Brelje et al., OpenConcept, §2.6 Eq. 22 | Cooling stream momentum balance | Closure |
 | Young and Paterson, AGARDograph 264, 1981 | Excrescence drag review | Background only. No coefficient taken. |
 

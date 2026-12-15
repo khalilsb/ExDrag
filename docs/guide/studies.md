@@ -63,6 +63,8 @@ R_g = \max(0,\ \Delta_{low},\ \Delta_{high}) - \min(0,\ \Delta_{low},\ \Delta_{h
 
 with $\Delta$ the change in evaluated counts from nominal. Groups are ranked by $R_g$. Equal ranges share a rank. Each side also gets a slope, $\Delta/(x_{limit}-x_{nominal})$, in counts per unit.
 
+`rankings.csv` repeats the range with every rough wall under the [critical-onset](../theory/flow.md#rough-wall) closure: `low_` and `high_critical_onset_delta_counts`, `critical_onset_range_counts` and `critical_onset_rank`. `regime_dependent` is true for a group whose own range changes with the closure. If any group's alternative is unavailable, no group in that phase gets a critical-onset rank. The priced `rank` never uses the alternative. Inventory `matrix.csv` gains `critical_onset_counts` and `critical_onset_change_counts`.
+
 Every combined scenario is checked against the sum of its isolated moves. If the groups touch disjoint keys, the residual must vanish to a relative 10⁻¹⁰, or publication stops. If they share a key, a nonzero residual is reported as an interaction.
 
 ## Local-flow studies

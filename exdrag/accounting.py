@@ -33,6 +33,9 @@ def evaluate(case: Case | dict) -> dict:
                    covers="|".join(f.covers), evidence=f.evidence, status=f.action)
         row.update({field.name: None for field in fields(Estimate)})
         row.update(drag_area_m2=None, delta_cd=None, counts=None)
+        # Alternative-closure columns stay last, so the priced columns keep their order.
+        row.pop("critical_onset_force_N")
+        row.update(critical_onset_force_N=None, critical_onset_counts=None)
         rows.append(row)
         if f.action in ("included", "unresolved"):
             row["note"] = f.evidence or getattr(f.geometry, "reason", None) or "Pending input"
@@ -44,6 +47,9 @@ def evaluate(case: Case | dict) -> dict:
             continue
         row.update(asdict(estimate))
         row.update(normalize(estimate.force_N*f.count, c.q_inf_Pa, b.S_ref_m2))
+        if estimate.critical_onset_force_N is not None:
+            alternative = normalize(estimate.critical_onset_force_N*f.count, c.q_inf_Pa, b.S_ref_m2)
+            row.update(critical_onset_force_N=alternative["force_N"], critical_onset_counts=alternative["counts"])
         row["status"] = "comparison" if f.action == "comparison" else estimate.kind
 
     active = [r for r in rows if r["action"] == "add" and r["force_N"] is not None]
@@ -56,6 +62,13 @@ def evaluate(case: Case | dict) -> dict:
         if not group:
             return None
         return normalize(fsum(r["force_N"] for r in group), c.q_inf_Pa, b.S_ref_m2)
+
+    def critical_onset():
+        """The evaluated subtotal with every rough wall under the critical-onset closure. Comparison only."""
+        if not active or any(r["geometry"] == "rough_wall" and r["critical_onset_force_N"] is None for r in active):
+            return None
+        return normalize(fsum(r["critical_onset_force_N"] if r["geometry"] == "rough_wall" else r["force_N"]
+                              for r in active), c.q_inf_Pa, b.S_ref_m2)
 
     point = m.study.operating_point if m.study else None
     return dict(**identity(m), schema_version=m.schema_version,
@@ -71,4 +84,5 @@ def evaluate(case: Case | dict) -> dict:
                 screening=subtotal([r for r in active if r["status"] == "screening"]),
                 evaluated_subtotal=subtotal(active),
                 zones={zone: subtotal([r for r in active if r["zone"] == zone])
-                       for zone in sorted({r["zone"] for r in rows})})
+                       for zone in sorted({r["zone"] for r in rows})},
+                critical_onset_subtotal=critical_onset())

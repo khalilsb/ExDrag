@@ -16,12 +16,14 @@
 - [Local-flow studies](docs/examples/atr42-local-flow.md) with prescribed phase-specific edge speeds, supplied velocity profiles and smooth-wall shear, under three flow assumptions.
 - [Saved-run comparisons](docs/guide/program-workflow.md#compare-saved-runs) by physical effect, with change classes, a baseline bridge and verifiable exports.
 - `exdrag-study` command for inventory, sensitivity and flow studies.
+- [Critical-onset comparison](docs/theory/flow.md#rough-wall) for rough walls, beside the priced gradual-onset result. Below smooth-wall $k_s^+ = 5$ the finish penalty is zero; above, the alternative is null. New ledger columns `critical_onset_force_N` and `critical_onset_counts`, report field `critical_onset_subtotal`, inventory `matrix.csv` columns and sensitivity [ranking columns](docs/guide/studies.md#sensitivity-ranking). No priced value changed. In the [ATR-scale example](docs/examples/atr42-inventory.md#onset-regime) the cowl finish drops from first to last under the comparison.
 - Documentation restructured into guide, theory, examples and development sections, with equations, generated figures (`python -m examples.figures`) and Mermaid diagrams. `tests/test_docs.py` checks links and figure freshness. CI on Linux and Windows.
 
 ### Changed
 
 - `power_per_prop_W` and `prop_rpm` became `propellers`, one entry per position, so asymmetric power can be declared. Every point in a plan names the same propellers. Study `matrix.csv` gains a column per propeller and per new field. No ledger changed.
 - `operating_point_digest` ignores the `source` note, like matching. The cruise profile hash in `cases/atr42_flow.yaml` changed; no ledger changed.
+- Every ledger gains two trailing comparison columns, and rough-wall notes state the onset regime. Reference bundles were regenerated. Every pre-existing ledger cell other than rough-wall notes, every subtotal and every study table value is unchanged.
 - Flow-study `stations.csv` gains edge method, edge disagreement, interpolation error, mesh ID, mesh difference and rejection columns.
 - Package arranged in [enforced layers](docs/development/architecture.md). Study code moved into `exdrag.studies`; `exdrag.study` still works. `exdrag.inventory`, `exdrag.local_flow` and `exdrag.sensitivity` became `exdrag.studies.plan`, `.local_flow` and `.ranking`.
 - One matched-condition rule in `exdrag.matching`, one CSV and manifest writer in `exdrag.artifacts`, one registry of local methods in `exdrag.methods.LOCAL`.

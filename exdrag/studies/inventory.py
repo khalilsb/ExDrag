@@ -16,6 +16,7 @@ def summarize(plan):
     varied = {key for t in plan.tolerances.values() for key in t.effects}
     for phase, point in plan.points.items():
         nominal = plan.build(phase, "nominal")
+        reference = evaluate(nominal)["critical_onset_subtotal"]
         for scenario in plan.scenarios:
             case = plan.build(phase, scenario)
             result = evaluate(case)
@@ -32,6 +33,9 @@ def summarize(plan):
                 subtotal_N=total["force_N"], subtotal_counts=total["counts"],
                 change_N=fsum(r["delta_N"] for r in changes if r["delta_N"] is not None),
                 change_counts=fsum(r["delta_counts"] for r in changes if r["delta_counts"] is not None),
+                critical_onset_counts=None if (alt := result["critical_onset_subtotal"]) is None else alt["counts"],
+                critical_onset_change_counts=None if alt is None or reference is None
+                else alt["counts"]-reference["counts"],
                 evaluated=sum(r["action"] == "add" and r["force_N"] is not None for r in rows),
                 included=sum(r["action"] == "included" for r in rows),
                 unresolved=len(result["unresolved"]), missing=len(result["missing_effects"]),

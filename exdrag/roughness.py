@@ -2,6 +2,12 @@
 from dataclasses import dataclass
 from math import exp, isfinite, log1p, sqrt
 
+# Comparison only: never enters a priced force. Nikuradse's uniform sand is hydraulically smooth below
+# ks+ = 5 (transitionally rough for 5 < ks+ < 70; Flack and Schultz 2010, J. Fluids Eng. 132, p. 041203-3,
+# citing Nikuradse 1933 pipe flow). Other surfaces in the same review depart from smooth between ks+ 1.4
+# (commercial steel pipe) and 15 (packed sphere bed).
+CRITICAL_ONSET_KS_PLUS = 5.0
+
 
 @dataclass(frozen=True)
 class RoughWall:

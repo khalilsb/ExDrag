@@ -187,6 +187,17 @@ The screen requires attached turbulent flow and $0 \le k_s/\delta_{99} \le 0.02$
 
 ![Percentage increase in local friction against equivalent sand-grain height at the example cowl station.](../figures/rough_wall.svg)
 
+**Onset regime.** The shift above is the Colebrook form: roughness acts at every $k_s^+ > 0$, so friction rises gradually from a smooth wall (Chung et al. 2021, §2.2.1). Nikuradse's uniform sand is instead hydraulically smooth below $k_s^+ = 5$ and transitionally rough for $5 < k_s^+ < 70$. Other surfaces depart from smooth anywhere between $k_s^+ = 1.4$ (commercial steel pipe) and 15 (packed sphere bed) (Flack and Schultz 2010, p. 041203-3). Which applies to a given coating is unknown until it is measured.
+
+Because finishes like the example's sit below 5 ([ATR-scale example](../examples/atr42-inventory.md#onset-regime)), every `rough_wall` row also carries a **critical-onset** alternative. With the smooth-wall friction velocity,
+
+```math
+k_{s,0}^+ = \frac{k_s U_e r_0}{\nu}, \qquad
+D_{1,\,crit} = \begin{cases} 0 & k_{s,0}^+ < 5 \text{ for both } k_s \text{ and } k_{s,baseline} \\ \text{not available} & \text{otherwise.} \end{cases}
+```
+
+No sourced transitional curve is used above onset, so the alternative is null there rather than a guess. It is a comparison only. It never enters a priced subtotal. It appears as `critical_onset_force_N` and `critical_onset_counts` in the ledger and as `critical_onset_subtotal` in the report. The ledger note states both smooth-wall $k_s^+$ values. Onset is set by `CRITICAL_ONSET_KS_PLUS` in `exdrag/roughness.py`.
+
 ## Limits
 
 - The plate and roughness models are incompressible and zero-pressure-gradient. A nonzero $dp/ds$ on a supplied profile is recorded with an applicability statement but not used. Only the extracted-profile edge and thicknesses account for compressibility and outer-flow gradients.

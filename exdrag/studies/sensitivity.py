@@ -5,6 +5,7 @@ import json
 from ..artifacts import check_manifest, write_csv, write_manifest
 from ..io import load_data
 from ..provenance import serialize
+from ..roughness import CRITICAL_ONSET_KS_PLUS
 from .inventory import publish, summarize, verified_batch
 from .plan import load_inventory
 from .ranking import analyze, expand_plan
@@ -27,6 +28,13 @@ def _bars(row, scale):
     return '<div class="bars" aria-hidden="true">' + "".join(bars) + '</div>'
 
 
+def _alternative(row):
+    if row["critical_onset_range_counts"] is None:
+        return "Not available"
+    rank = "" if row["critical_onset_rank"] is None else f" ({row['critical_onset_rank']})"
+    return f"{row['critical_onset_range_counts']:.6f}{rank}"
+
+
 def _panel(summary, rows, checks, scale):
     lines = []
     for r in rows:
@@ -39,7 +47,8 @@ def _panel(summary, rows, checks, scale):
         <small>{escape(r['dimension'])} · {escape(r['drawing_revision'])}<br>
         {escape(r['inspection_station'])}<br>{escape(r['effects'].replace('|', ', '))}</small>
         </details></td><td>{limits} {unit}</td><td>{_bars(r, scale)}</td>
-        <td>{low}</td><td>{high}</td><td><strong>{r['range_counts']:.6f}</strong></td></tr>""")
+        <td>{low}</td><td>{high}</td><td><strong>{r['range_counts']:.6f}</strong></td>
+        <td>{_alternative(r)}</td></tr>""")
     check_rows = []
     for c in checks:
         link = _link(c["case_id"], c["scenario"])
@@ -47,6 +56,10 @@ def _panel(summary, rows, checks, scale):
         <td>{c['isolated_sum_counts']:+.6f}</td><td>{c['residual_counts']:+.2e}</td>
         <td>{c['status']}</td></tr>""")
     phase = escape(summary["phase"])
+    shifted = [escape(r["group"].replace("_", " ")) for r in rows if r["regime_dependent"]]
+    regime = ("<p>Critical onset is a comparison only: every rough wall is hydraulically smooth below "
+              f"ks+ {CRITICAL_ONSET_KS_PLUS:g}. The priced rank uses gradual onset. Regime-dependent: "
+              + (", ".join(shifted) if shifted else "none") + ".</p>")
     nominal = _link(summary["case_id"], f"{summary['subtotal_counts']:.6f} counts")
     reconciliation = ""
     if checks:
@@ -63,8 +76,9 @@ def _panel(summary, rows, checks, scale):
     · {summary['unresolved']} unresolved · {summary['missing']} missing</p>
     <div class="scroll"><table><thead><tr><th>Rank</th><th>Group</th>
     <th>Low / nominal / high</th><th>Δ counts from nominal</th><th>Low Δ</th>
-    <th>High Δ</th><th>Range</th></tr></thead><tbody>{''.join(lines)}</tbody></table></div>
-    {reconciliation}</section>"""
+    <th>High Δ</th><th>Range</th><th>Critical onset range (rank)</th></tr></thead>
+    <tbody>{''.join(lines)}</tbody></table></div>
+    {regime}{reconciliation}</section>"""
 
 
 def render(plan, batch, rankings, checks):
