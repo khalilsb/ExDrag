@@ -10,11 +10,20 @@ from .local_flow import load_flow_study
 from .plan import load_inventory
 from .ranking import analyze, expand_plan
 
-VARIANTS = ("reference", "surface", "powered")
-TABLES = ("rankings", "nominal", "effects", "stations")
-FILES = ("inventory.snapshot.json", "flow.snapshot.json", "index.html", "comparison.json",
-         *(f"{table}.csv" for table in TABLES),
-         *(f"{variant}/study.manifest.json" for variant in VARIANTS))
+TITLES = dict(reference="Freestream reference", surface="Surface speeds", powered="With slipstream",
+              coarse="Coarse-mesh lines")
+BASE_TABLES = ("rankings", "nominal", "effects", "stations")
+
+
+def table_names(study):
+    """Table names. The mesh tables exist only when a line supplies a second mesh."""
+    return BASE_TABLES + (("meshes", "mesh_totals") if "coarse" in study.variants() else ())
+
+
+def files(study):
+    return ("inventory.snapshot.json", "flow.snapshot.json", "index.html", "comparison.json",
+            *(f"{table}.csv" for table in table_names(study)),
+            *(f"{variant}/study.manifest.json" for variant in study.variants()))
 
 
 def _ledger(result):
@@ -51,11 +60,52 @@ def _nominal_rows(variant, batch, reference):
     return nominal, effects
 
 
+def _mesh_rows(study, surface, coarse):
+    """Force change between the fine and coarse lines, for effects on stations that carry both."""
+    watched = study.coarse_stations()
+    rows, totals = [], []
+    for (a, _, a_case, a_result), (b, _, b_case, b_result) in zip(surface, coarse):
+        phase = a["phase"]
+        if a["scenario"] != "nominal":
+            continue
+        old, new = _ledger(a_result), _ledger(b_result)
+        # Both lines can pass and a method still refuse one of them. Totals of different scope are no drag change.
+        moved = [k for k in old if old[k]["status"] != new[k]["status"]]
+        if moved:
+            raise ValueError(f"Mesh dependent: {phase} changes coverage on the coarse mesh for {', '.join(moved)}")
+        for effect, before in old.items():
+            if before["station"] not in watched[phase]:
+                continue
+            after = new[effect]
+            both = before["counts"] is not None and after["counts"] is not None
+            rows.append(dict(phase=phase, effect=effect, station=before["station"],
+                             fine_status=before["status"], coarse_status=after["status"],
+                             fine_counts=before["counts"], coarse_counts=after["counts"],
+                             change_counts=after["counts"]-before["counts"] if both else None))
+        totals.append(dict(phase=phase, fine_counts=a["subtotal_counts"], coarse_counts=b["subtotal_counts"],
+                           change_counts=b["subtotal_counts"]-a["subtotal_counts"],
+                           limit_counts=study.max_mesh_force_change_counts))
+    if not rows:
+        raise ValueError("No effect is assigned to a station with a coarse line")
+    return rows, totals
+
+
+def _check_mesh_limit(study, totals):
+    limit = study.max_mesh_force_change_counts
+    if limit is None:
+        return
+    for row in totals:
+        if abs(row["change_counts"]) > limit:
+            raise ValueError(f"Mesh dependent: {row['phase']} changes by {row['change_counts']:+.6f} counts "
+                             f"on the coarse mesh, limit {limit:g}")
+
+
 def _results(inventory, study, batch_for):
     batches = {}
-    tables = {key: [] for key in TABLES}
+    variants = study.variants()
+    tables = {key: [] for key in table_names(study)}
     by_key = {}
-    for variant in VARIANTS:
+    for variant in variants:
         plan = inventory
         if variant != "reference":
             plan, stations = study.compile(inventory, variant)
@@ -75,10 +125,13 @@ def _results(inventory, study, batch_for):
             tables["rankings"].append(dict(variant=variant, **row, reference_rank=original["rank"],
                                            reference_range_counts=original["range_counts"],
                                            range_change_counts=row["range_counts"]-original["range_counts"]))
+    if "coarse" in batches:
+        tables["meshes"], tables["mesh_totals"] = _mesh_rows(study, batches["surface"][1], batches["coarse"][1])
+        _check_mesh_limit(study, tables["mesh_totals"])
     return dict(version="1", **tables), batches
 
 
-def render(result, plan):
+def render(result, plan, study):
     titles = ["Operating point", "Flow assumption", "Nominal counts", "Δ counts from reference", "Open effects"]
     nominal = []
     for r in result["nominal"]:
@@ -90,7 +143,7 @@ def render(result, plan):
     for phase in plan.points:
         groups = [r["group"] for r in result["rankings"] if r["phase"] == phase and r["variant"] == "reference"]
         for group in groups:
-            values = [samples[phase, group, variant] for variant in VARIANTS]
+            values = [samples[phase, group, variant] for variant in study.variants()]
             leading.append([phase, escape(group.replace("_", " ")),
                             *(f'{r["range_counts"]:.6f} ({r["rank"]})' for r in values)])
 
@@ -99,6 +152,14 @@ def render(result, plan):
                 + "</tr></thead><tbody>" + "".join(
                     "<tr>" + "".join(f"<td>{v}</td>" for v in row) + "</tr>" for row in rows)
                 + "</tbody></table></div>")
+
+    meshes = ""
+    if "mesh_totals" in result:
+        rows = [[r["phase"], f'{r["fine_counts"]:.6f}', f'{r["coarse_counts"]:.6f}',
+                 f'{r["change_counts"]:+.6f}', "none" if r["limit_counts"] is None else f'{r["limit_counts"]:g}'] for r in result["mesh_totals"]]
+        meshes = ("""<h2>Mesh dependence</h2>
+<p>Nominal counts with each extracted line taken from its fine and its coarse mesh. See <a href="meshes.csv">effects</a>.</p>"""
+                  + table(["Operating point", "Fine mesh", "Coarse mesh", "Change", "Limit"], rows))
 
     return """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -117,7 +178,7 @@ th{background:#173547;color:white}aside{padding:12px;background:#fff4df;border-l
 <p>Changes reflect different flow assumptions at the same aircraft operating point.</p>""" + table(titles, nominal) + """
 <h2>Manufacturing ranges by phase</h2>
 <p>Each range is in drag counts. Parentheses show the rank within that phase and assumption.</p>""" + table(
-        ["Phase", "Group", "Freestream reference", "Surface speeds", "With slipstream"], leading) + "</html>"
+        ["Phase", "Group", *(TITLES[v] for v in study.variants())], leading) + meshes + "</html>"
 
 
 def run(out, inventory_path, flow_path):
@@ -128,22 +189,23 @@ def run(out, inventory_path, flow_path):
     out.mkdir(parents=True, exist_ok=False)
     for variant, (plan, batch) in batches.items():
         publish(out / variant, plan, batch)
+    manifest_files = files(study)
     for filename, model in (("inventory.snapshot.json", inventory), ("flow.snapshot.json", study)):
         # Keep model insertion order for reproducible case and report ordering.
         (out / filename).write_text(model.model_dump_json(indent=2) + "\n", encoding="utf-8")
-    for table in TABLES:
+    for table in table_names(study):
         write_csv(out / f"{table}.csv", result[table])
     (out / "comparison.json").write_bytes(serialize(result))
-    (out / "index.html").write_bytes(render(result, inventory).encode())
-    write_manifest(out / "flow.manifest.json", out, FILES)
+    (out / "index.html").write_bytes(render(result, inventory, study).encode())
+    write_manifest(out / "flow.manifest.json", out, manifest_files)
     return result
 
 
 def verify(out):
     """Return the number of cases after checking hashes and replaying every variant."""
-    check_manifest(out, load_data(out / "flow.manifest.json"), FILES, "flow")
-    inventory = load_inventory(out / "inventory.snapshot.json")
     study = load_flow_study(out / "flow.snapshot.json")
+    check_manifest(out, load_data(out / "flow.manifest.json"), files(study), "flow")
+    inventory = load_inventory(out / "inventory.snapshot.json")
 
     def replay(variant, expected):
         plan, batch = verified_batch(out / variant)

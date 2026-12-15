@@ -2,7 +2,7 @@
 from itertools import pairwise
 from typing import Annotated, Literal, Union
 
-from pydantic import Field, model_validator
+from pydantic import Field, model_serializer, model_validator
 
 from ..io import load_data
 from ..profiles import mesh_difference, reduce_profile
@@ -159,26 +159,40 @@ class ExtractedStation(Record):
             rho=[self.rho_kg_m3] if samples.rho is None else [r*self.density_scale_kg_m3 for r in samples.rho],
             gamma=self.gamma, tau_wall=None if samples.tau_wall is None else samples.tau_wall*P)
 
-    def resolve(self, flow):
-        """Station, statistics, extraction diagnostics, model name and edge speed. Rejections never raise."""
+    def resolve(self, flow, use="fine"):
+        """Station, statistics, extraction diagnostics, model name and edge speed. Rejections never raise.
+
+        use="coarse" prices the station from the coarse line. The mesh checks are the same either way,
+        so a line rejected for mesh dependence is rejected on both meshes.
+        """
+        if use not in ("fine", "coarse") or (use == "coarse" and self.coarse is None):
+            raise ValueError("Only a station with a coarse line can be priced from it")
         fine = self.reduce(self.fine)
-        notes = dict(EXTRACTION, edge_method=fine.edge_method, edge_disagreement=fine.edge_disagreement,
-                     interpolation_error=fine.interpolation_error, mesh_id=self.fine.mesh_id)
-        reason = fine.rejection
-        if not reason and fine.edge_disagreement is not None and fine.edge_disagreement > self.max_edge_disagreement:
-            reason = (f"Edge methods disagree by {fine.edge_disagreement:.3g} of delta99, "
-                      f"limit {self.max_edge_disagreement:g}")
-        if not reason and self.coarse is not None:
-            coarse = self.reduce(self.coarse)
-            if coarse.rejection:
-                reason = f"Coarse mesh {self.coarse.mesh_id}: {coarse.rejection}"
-            else:
-                change = mesh_difference(fine, coarse)
-                worst = max(change, key=change.get)
-                notes["mesh_difference"] = change[worst]
-                if change[worst] > self.max_mesh_difference:
-                    reason = (f"Mesh dependent: {worst} changes by {change[worst]:.3g} on "
-                              f"{self.coarse.mesh_id}, limit {self.max_mesh_difference:g}")
+        coarse = None if self.coarse is None else self.reduce(self.coarse)
+        main, main_id = (coarse, self.coarse.mesh_id) if use == "coarse" else (fine, self.fine.mesh_id)
+        notes = dict(EXTRACTION, edge_method=main.edge_method, edge_disagreement=main.edge_disagreement,
+                     interpolation_error=main.interpolation_error, mesh_id=main_id)
+        # A line must pass on every mesh it has. The line being priced reports its own reason plainly.
+        lines = [(main, None)]
+        if coarse is not None:
+            lines.append(((fine, f"Fine mesh {self.fine.mesh_id}: ") if use == "coarse"
+                          else (coarse, f"Coarse mesh {self.coarse.mesh_id}: ")))
+        reason = None
+        for line, prefix in lines:
+            if line.rejection:
+                reason = (prefix or "") + line.rejection
+            elif line.edge_disagreement is not None and line.edge_disagreement > self.max_edge_disagreement:
+                reason = ((prefix or "") + f"Edge methods disagree by {line.edge_disagreement:.3g} of delta99, "
+                          f"limit {self.max_edge_disagreement:g}")
+            if reason:
+                break
+        if not reason and coarse is not None:
+            change = mesh_difference(fine, coarse)
+            worst = max(change, key=change.get)
+            notes["mesh_difference"] = change[worst]
+            if change[worst] > self.max_mesh_difference:
+                reason = (f"Mesh dependent: {worst} changes by {change[worst]:.3g} on "
+                          f"{self.coarse.mesh_id}, limit {self.max_mesh_difference:g}")
         stats = dict(delta_star_m=None, theta_m=None, shape_factor=None, Re_theta=None, cf=None)
         if reason:
             notes["rejection"] = reason
@@ -188,14 +202,14 @@ class ExtractedStation(Record):
                               unresolved_reason=f"Extracted profile rejected. {reason}")
             return station, stats, notes, "rejected", None
         wall = None
-        if fine.cf is not None:
-            wall = WallInput(Ue_m_s=fine.Ue_m_s, rho_kg_m3=fine.rho_e_kg_m3, mu_Pa_s=self.mu_Pa_s,
-                             tau_wall_Pa=fine.cf*fine.q_e_Pa, source=self.source)
-        station = Station(q_edge_Pa=fine.q_e_Pa, state="attached_turbulent", thickness_m=fine.delta99_m,
+        if main.cf is not None:
+            wall = WallInput(Ue_m_s=main.Ue_m_s, rho_kg_m3=main.rho_e_kg_m3, mu_Pa_s=self.mu_Pa_s,
+                             tau_wall_Pa=main.cf*main.q_e_Pa, source=self.source)
+        station = Station(q_edge_Pa=main.q_e_Pa, state="attached_turbulent", thickness_m=main.delta99_m,
                           thickness_definition="delta99", drag_projection=self.drag_projection, smooth_wall=wall)
-        stats.update(delta_star_m=fine.delta_star_m, theta_m=fine.theta_m, shape_factor=fine.shape_factor,
-                     Re_theta=fine.rho_e_kg_m3*fine.Ue_m_s*fine.theta_m/self.mu_Pa_s, cf=fine.cf)
-        return station, stats, notes, "extracted_profile", fine.Ue_m_s
+        stats.update(delta_star_m=main.delta_star_m, theta_m=main.theta_m, shape_factor=main.shape_factor,
+                     Re_theta=main.rho_e_kg_m3*main.Ue_m_s*main.theta_m/self.mu_Pa_s, cf=main.cf)
+        return station, stats, notes, "extracted_profile", main.Ue_m_s
 
 
 Input = Annotated[Union[PrescribedStation, ProfileStation, ExtractedStation], Field(discriminator="kind")]
@@ -207,12 +221,36 @@ class FlowStudy(Record):
     assignments: dict[Key, Key]
     surface: dict[Name, dict[Key, Input]]
     powered: dict[Name, dict[Key, PrescribedStation]]
+    max_mesh_force_change_counts: Nonnegative | None = None
+
+    @model_serializer(mode="wrap")
+    def serialize_study(self, handler):
+        data = handler(self)
+        if self.max_mesh_force_change_counts is None:
+            data.pop("max_mesh_force_change_counts", None)
+        return data
+
+    @model_validator(mode="after")
+    def consistent_meshes(self):
+        if self.max_mesh_force_change_counts is not None and not any(self.coarse_stations().values()):
+            raise ValueError("max_mesh_force_change_counts needs an extracted station with a coarse line")
+        return self
+
+    def coarse_stations(self):
+        """Station names by phase that carry a second mesh."""
+        return {phase: [key for key, entry in stations.items()
+                        if isinstance(entry, ExtractedStation) and entry.coarse is not None]
+                for phase, stations in self.surface.items()}
+
+    def variants(self):
+        """The flow assumptions to evaluate. The coarse mesh is a fourth only when a line supplies one."""
+        return ("reference", "surface", "powered") + (("coarse",) if any(self.coarse_stations().values()) else ())
 
     def compile(self, inventory: Inventory, variant):
         phases = set(inventory.points)
         if self.surface.keys() != phases or self.powered.keys() != phases:
             raise ValueError("Provide surface and powered station maps for every inventory phase")
-        if variant not in ("surface", "powered"):
+        if variant not in ("surface", "powered", "coarse"):
             raise ValueError(f"Unknown flow variant {variant}")
         if inventory.phase_stations or inventory.effect_stations:
             raise ValueError("Apply the flow study to the underlying inventory plan")
@@ -244,7 +282,8 @@ class FlowStudy(Record):
                     station, stats = entry.resolve()
                     speed, model = entry.Ue_m_s, "supplied_profile"
                 elif isinstance(entry, ExtractedStation):
-                    station, stats, notes, model, speed = entry.resolve(flow)
+                    station, stats, notes, model, speed = entry.resolve(
+                        flow, "coarse" if variant == "coarse" and entry.coarse is not None else "fine")
                 else:
                     station = entry.station(flow)
                     speed, model = flow["speed"]*entry.speed_ratio, "prescribed"

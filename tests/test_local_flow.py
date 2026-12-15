@@ -6,10 +6,11 @@ import unittest
 
 from exdrag import compare_saved, evaluate, load_case, verify_results
 from exdrag.studies.plan import load_inventory
-from exdrag.studies.local_flow import ExtractedStation, ProfileStation, load_flow_study, operating_point_digest
+from exdrag.studies.local_flow import ExtractedStation, FlowStudy, ProfileStation, load_flow_study, operating_point_digest
 from exdrag.roughness import rough_wall
 from exdrag.schema import Station
-from exdrag.studies.flow import run, verify
+from exdrag.studies.flow import _results, run, verify
+from exdrag.studies.inventory import summarize
 
 INPUT = Path(__file__).resolve().parents[1] / "cases" / "atr42_inventory.yaml"
 FLOW = INPUT.with_name("atr42_flow.yaml")
@@ -103,6 +104,10 @@ class LocalFlowTests(unittest.TestCase):
             flow.write_text(self.study.model_dump_json(), encoding="utf-8")
             result = run(out, inventory, flow)
             self.assertEqual(verify(out), 9)
+            self.assertEqual(self.study.variants(), ("reference", "surface", "powered"))
+            self.assertNotIn("max_mesh_force_change_counts", self.study.model_dump())
+            self.assertNotIn("meshes", result)
+            self.assertFalse((out/"meshes.csv").exists())
             self.assertEqual(json.loads((out/"comparison.json").read_bytes()), result)
             self.assertEqual(len(result["effects"]), 210)
             self.assertTrue(all(r["same_coverage"] for r in result["nominal"]))
@@ -117,8 +122,8 @@ class LocalFlowTests(unittest.TestCase):
                 verify(out)
 
 
-class ExtractedProfileTests(unittest.TestCase):
-    """A nondimensional CFD line on the cruise tail, through compilation to the ledger."""
+class ExtractedLine(unittest.TestCase):
+    """Shared setup: a nondimensional CFD line on the cruise tail. Holds no tests."""
 
     def setUp(self):
         self.inventory = load_inventory(INPUT)
@@ -155,6 +160,10 @@ class ExtractedProfileTests(unittest.TestCase):
         if reverse:
             fine["u"] = [*fine["u"][:3], -.01, *fine["u"][4:]]
         return fine
+
+
+class ExtractedProfileTests(ExtractedLine):
+    """One line through compilation to the ledger."""
 
     def test_accepted_line_prices_the_tail(self):
         station, tail, sheet = self.compile()
@@ -222,3 +231,98 @@ class ExtractedProfileTests(unittest.TestCase):
                       dict(coarse=self.source["fine"], max_mesh_difference=.1), dict(applicability=None)):
             with self.subTest(patch=list(patch)), self.assertRaises(ValueError):
                 ExtractedStation.model_validate({**self.source, **patch})
+
+
+class MeshForceTests(ExtractedLine):
+    """A second mesh carried through the ledger: variants, tables, limit and replay."""
+
+    def restricted(self, scale=1.02, limit=None, mesh_limit=.2, **patch):
+        self.source.update(coarse=dict(self.bent(scale=scale), mesh_id="coarse"), max_mesh_difference=mesh_limit)
+        self.source.update(patch)
+        self.study.surface = {"cruise": {**self.study.surface["cruise"],
+                                         "tail": ExtractedStation.model_validate(self.source)}}
+        self.study.powered = {"cruise": self.study.powered["cruise"]}
+        self.study.max_mesh_force_change_counts = limit
+        self.inventory.points = {"cruise": self.inventory.points["cruise"]}
+        self.inventory.tolerances = {"rings": self.inventory.tolerances["rings"]}
+        self.inventory.scenarios = {"nominal": {}}
+
+    def results(self):
+        return _results(self.inventory, self.study, lambda _, plan: list(summarize(plan)))
+
+    def test_a_second_mesh_adds_a_variant_that_prices_from_it(self):
+        self.restricted()
+        self.assertEqual(self.study.variants(), ("reference", "surface", "powered", "coarse"))
+        surface, fine = self.study.compile(self.inventory, "surface")
+        coarse, rough = self.study.compile(self.inventory, "coarse")
+        a, b = surface.phase_stations["cruise"]["tail"], coarse.phase_stations["cruise"]["tail"]
+        self.assertAlmostEqual(b.thickness_m/a.thickness_m, 1.02, places=6)
+        sheets = {d["variant"]: d for d in (*fine, *rough) if d["station"] == "tail"}
+        self.assertEqual((sheets["surface"]["mesh_id"], sheets["coarse"]["mesh_id"]), ("fine", "coarse"))
+        # Stations without a second mesh are the same in both variants.
+        self.assertEqual(surface.phase_stations["cruise"]["wing_inboard"], coarse.phase_stations["cruise"]["wing_inboard"])
+
+    def test_force_change_reconciles_with_the_effect_rows(self):
+        self.restricted()
+        result, _ = self.results()
+        self.assertEqual({r["station"] for r in result["meshes"]}, {"tail"})
+        self.assertTrue(all(r["coarse_status"] == r["fine_status"] == "screening" for r in result["meshes"]))
+        total, = result["mesh_totals"]
+        self.assertAlmostEqual(total["change_counts"], sum(r["change_counts"] for r in result["meshes"]), places=12)
+        self.assertNotEqual(total["change_counts"], 0)
+        self.assertIsNone(total["limit_counts"])
+        self.assertEqual(self.results()[0], result)
+
+    def test_the_users_force_limit_stops_the_study(self):
+        self.restricted()
+        change = abs(self.results()[0]["mesh_totals"][0]["change_counts"])
+        self.study.max_mesh_force_change_counts = change*2
+        self.results()
+        self.study.max_mesh_force_change_counts = change/2
+        with self.assertRaisesRegex(ValueError, "Mesh dependent: cruise changes by .* counts on the coarse mesh, limit"):
+            self.results()
+        with self.assertRaisesRegex(ValueError, "needs an extracted station with a coarse line"):
+            FlowStudy.model_validate({**load_flow_study(FLOW).model_dump(), "max_mesh_force_change_counts": 1.0})
+
+    def test_mesh_dependent_line_is_rejected_on_both_meshes(self):
+        self.restricted(scale=1.1, mesh_limit=.05, fallback=dict(plate_x_m=.75, speed_ratio=.95))
+        _, fine = self.study.compile(self.inventory, "surface")
+        _, coarse = self.study.compile(self.inventory, "coarse")
+        for sheet in (*[d for d in fine if d["station"] == "tail"], *[d for d in coarse if d["station"] == "tail"]):
+            self.assertEqual(sheet["model"], "fallback_plate")
+            self.assertRegex(sheet["rejection"], "^Mesh dependent")
+        self.assertEqual(self.results()[0]["mesh_totals"][0]["change_counts"], 0)
+
+    def test_a_line_bad_on_either_mesh_is_rejected_on_both(self):
+        self.restricted(coarse=dict(self.bent(reverse=True), mesh_id="coarse"))
+        for variant, pattern in (("surface", "^Coarse mesh coarse: Separated"), ("coarse", "^Separated")):
+            _, sheets = self.study.compile(self.inventory, variant)
+            self.assertRegex([d for d in sheets if d["station"] == "tail"][0]["rejection"], pattern)
+        result, _ = self.results()
+        self.assertEqual(result["mesh_totals"][0]["change_counts"], 0)
+        self.assertTrue(all(r["fine_status"] == r["coarse_status"] == "unresolved" for r in result["meshes"]))
+        # A fine-mesh failure is reported the other way round.
+        self.restricted(fine=self.bent(reverse=True))
+        _, sheets = self.study.compile(self.inventory, "coarse")
+        self.assertRegex([d for d in sheets if d["station"] == "tail"][0]["rejection"], "^Fine mesh fine: Separated")
+
+    def test_a_method_refusing_one_mesh_is_not_a_drag_change(self):
+        # Both lines are accepted, but the thin coarse layer is outside the tail methods' domain.
+        self.restricted(scale=.05, mesh_limit=1.0)
+        with self.assertRaisesRegex(ValueError, "cruise changes coverage on the coarse mesh for .*tail_L.inspection_lap"):
+            self.results()
+
+    def test_saved_study_replays_and_reports_the_meshes(self):
+        self.restricted(limit=1.0)
+        with TemporaryDirectory() as d:
+            inventory, flow, out = [Path(d)/p for p in ("inventory.json", "flow.json", "results")]
+            inventory.write_text(self.inventory.model_dump_json(), encoding="utf-8")
+            flow.write_text(self.study.model_dump_json(), encoding="utf-8")
+            result = run(out, inventory, flow)
+            self.assertEqual(verify(out), 12)
+            self.assertTrue((out/"coarse/study.manifest.json").exists() and (out/"mesh_totals.csv").exists())
+            self.assertIn("Mesh dependence", (out/"index.html").read_text(encoding="utf-8"))
+            self.assertEqual(json.loads((out/"comparison.json").read_bytes()), result)
+            (out/"meshes.csv").write_text("changed", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "meshes.csv"):
+                verify(out)

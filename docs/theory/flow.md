@@ -153,6 +153,8 @@ They are evaluated exactly for piecewise-linear $u$ and $\rho$. Truncation drops
 | Mesh dependence | Largest relative change in $\delta_{99}$, $\theta$ and $C_f$ from fine to coarse mesh | Rejected above the user's `max_mesh_difference` |
 | Interpolation | Largest relative change in $\delta_{99}$, $\delta^*$, $\theta$ at half resolution, divided by $2^2-1$ | Reported |
 
+Mesh dependence is also reported in drag. The flow study prices each phase twice, with every line taken from its fine and from its coarse mesh, and reports the change in counts per effect and per phase. See [studies](../guide/studies.md#supplying-an-extracted-cfd-line).
+
 Without static pressure only the outer-velocity edge is available. The station reports `edge_method: outer_only`, and the agreement check is not made. On the curved-flow figure above that edge lands at $`3.1\,\delta_{99}`$.
 
 The 10-sample, $`1.2\,\delta_{99}`$ and 0.98 limits are ExDrag screening guards, set in `exdrag/profiles.py`. A rejected station falls back to a named flat plate, or every method on it is unresolved with the reason in the ledger note.

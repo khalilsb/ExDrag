@@ -17,7 +17,7 @@
 | Saved comparisons | Matching, classification, transfer with a bridge, rejected runs | [`test_comparison.py`](../../tests/test_comparison.py) |
 | Inventory plans | Manual expansion, shared quantities, local pressure, count, mismatched conditions, replay | [`test_inventory.py`](../../tests/test_inventory.py), [`test_matrix.py`](../../tests/test_matrix.py) |
 | Sensitivity | Fig. 10c arithmetic, unequal and zero steps, ties, isolation, interaction, reconciliation | [`test_sensitivity.py`](../../tests/test_sensitivity.py) |
-| Local flow | Analytic profile integrals, wall-state consistency, ambiguous profiles, pressure scaling, replay, extracted lines through to the ledger, rejection notes, fallback, mesh and edge limits | [`test_local_flow.py`](../../tests/test_local_flow.py) |
+| Local flow | Analytic profile integrals, wall-state consistency, ambiguous profiles, pressure scaling, replay, extracted lines through to the ledger, rejection notes, fallback, mesh and edge limits, the coarse-mesh variant, force-change reconciliation and its limit | [`test_local_flow.py`](../../tests/test_local_flow.py) |
 | Profile reduction | One-seventh profiles in uniform and curved outer flow, adiabatic, unit-recovery and hot walls, the low-Mach limit, separation, ambiguity, resolution, interpolation error | [`test_profiles.py`](../../tests/test_profiles.py) |
 | Flight conditions | ISA offset against the gas law, inconsistent freestream, named mismatches for every field and each propeller, angle reference and bounds, one propeller set per plan, undeclared states, ground state, frozen pre-format-change matrix | [`test_conditions.py`](../../tests/test_conditions.py) |
 | Package structure | Layer imports, one method per geometry | [`test_layout.py`](../../tests/test_layout.py) |
@@ -37,6 +37,7 @@ Every structural change is proven numerically unchanged against the previous com
 | Package layers | 1,298 files | 14 differ: study HTML pages, whose headings now come from the plan, and their manifests |
 | Typed flight condition (schema 0.2) | 7 bundles, 189 study cases | Every ledger byte-identical. Every study value equal apart from hashes and versions. |
 | Attitude, CG, flap and power per propeller | 1,279 files, 206 ledgers | Every ledger byte-identical. Every table cell equal apart from hashes; point columns added, and the old power and rpm equal each propeller's new values. |
+| Mesh dependence in drag | 1,279 files, 206 ledgers | Byte-identical. No existing study has a coarse line. |
 
 ## Release record
 

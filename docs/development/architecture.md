@@ -72,5 +72,5 @@ These need a design decision or format change before the related [milestone](roa
 - The reader accepts only the current schema. Until controlled program data exist, a format change regenerates the examples. After that, archived versions need a reader and a documented migration.
 - Serial and modification applicability is free text.
 - The empirical catalog is packaged. Controlled program data needs a separate, identified source recorded in provenance.
-- The three flow variants are fixed by the flow-study format.
-- Extracted CFD lines are read from YAML or JSON in solver units. There is no reader for solver output files yet, and the two-mesh check compares the station, not the resulting force (see the [roadmap](roadmap.md)).
+- The flow variants are fixed by the flow-study format: three, and a fourth when an extracted line has a coarse mesh.
+- Extracted CFD lines are read from YAML or JSON in solver units. There is no reader for solver output files yet (see the [roadmap](roadmap.md)).
