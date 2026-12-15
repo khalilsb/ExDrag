@@ -1,6 +1,8 @@
 # Release history
 
-## Unreleased
+## Unreleased · v0.6 development
+
+Version 0.6.0.dev0. `sample_outputs/` remain the 0.5.0 release bundles until a change needs them regenerated.
 
 ## 0.5.0 · Program studies, flight conditions and CFD profiles
 
