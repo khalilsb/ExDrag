@@ -43,7 +43,7 @@ Every structural change is proven numerically unchanged against the previous com
 
 | Version | Platform | Result |
 |---|---|---|
-| 0.5.0.dev | Windows, Python 3.13, Pydantic 2.10, PyYAML 6.0 | Full suite passes. Example runs and `--verify` pass. |
+| 0.5.0 | Windows 11, Python 3.13.5. Source: Pydantic 2.10.3, PyYAML 6.0.2. Clean wheel install: Pydantic 2.14.4, PyYAML 6.0.5. CI: Linux and Windows, Python 3.10 and 3.13. | 152 tests from source; 151 against the installed wheel (the docs-link test needs the source tree). From the wheel, the four reference cases and the catalog match `sample_outputs/` byte for byte apart from line endings, and `aircraft_inventory --strict` exits 2 with two open effects. An archived case replays byte for byte. Inventory, sensitivity and flow studies verify, and all 189 study ledgers match the source run. Wheel SHA-256 `8d179612ae39cc1559a4545299e5342c66b8dd43f7bf7fc539dfec456be26c6b`, built from the release commit. |
 | 0.4.0 | Linux, Python 3.12, Pydantic 2.13, PyYAML 6.0 | 53 tests from source and wheel. Seven run folders replayed byte for byte. Wheel SHA-256 `e529eb68d23bea1e866b2f1c192076ecd6ca3682633a20fd89a87ce03bfeb77f`. |
 | 0.3.0 | Linux, Python 3.12 | 44 tests from source and wheel. Four bundles replayed byte for byte. |
 

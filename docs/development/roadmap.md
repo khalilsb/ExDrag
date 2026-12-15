@@ -6,19 +6,20 @@ At every design review the program needs three answers. Which physical features 
 
 The priorities below set exit criteria. Dates, acceptance tolerances and ownership belong to the program.
 
-## Status · 0.5 development
+## Status · 0.5.0
 
 | Capability | State |
 |---|---|
 | Single cases, supplied curves, cooling streams, sweeps | Released in 0.4 |
 | Scope, ownership, input and catalog identity, run integrity | Released in 0.4 |
-| Inventory plans with phases, scenarios and tolerances | Done. See [studies](../guide/studies.md). |
-| Saved-run comparison by physical effect, with baseline bridge | Done. See [program workflow](../guide/program-workflow.md#compare-saved-runs). |
-| Manufacturing sensitivity ranking | Done. See the [inventory example](../examples/atr42-inventory.md#tolerance-ranking). |
-| Prescribed local flow and supplied profiles | Done. See the [local-flow example](../examples/atr42-local-flow.md). |
-| Typed flight condition (schema 0.2), with attitude, CG, flap and power per propeller | Done. See [operating point](../guide/cases.md#operating-point). |
-| CFD profile reduction: edge, thickness, quality, and mesh checks on the station and on the drag | Done. See [extracted CFD profiles](../theory/flow.md#extracted-cfd-profiles). |
-| `exdrag-study` command and layered package | Done |
+| Inventory plans with phases, scenarios and tolerances | Released in 0.5. See [studies](../guide/studies.md). |
+| Saved-run comparison by physical effect, with baseline bridge | Released in 0.5. See [program workflow](../guide/program-workflow.md#compare-saved-runs). |
+| Manufacturing sensitivity ranking | Released in 0.5. See the [inventory example](../examples/atr42-inventory.md#tolerance-ranking). |
+| Prescribed local flow and supplied profiles | Released in 0.5. See the [local-flow example](../examples/atr42-local-flow.md). |
+| Typed flight condition (schema 0.2), with attitude, CG, flap and power per propeller | Released in 0.5. See [operating point](../guide/cases.md#operating-point). |
+| CFD profile reduction: edge, thickness, quality, and mesh checks on the station and on the drag | Released in 0.5. See [extracted CFD profiles](../theory/flow.md#extracted-cfd-profiles). |
+| Critical-onset comparison for rough walls | Released in 0.5. See the [onset regime](../theory/flow.md#rough-wall). The priced closure is unchanged until coupon data decide the onset. |
+| `exdrag-study` command and layered package | Released in 0.5 |
 
 ## Priorities
 
