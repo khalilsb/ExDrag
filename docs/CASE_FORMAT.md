@@ -24,7 +24,7 @@ Use letters or digits at the start of IDs. Subsequent characters may include und
 
 | Field | Meaning |
 |---|---|
-| `altitude_ft`, `ktas`, `source` | Required. Pressure altitude up to 11 km, true airspeed and the origin of the values |
+| `altitude_ft`, `ktas`, `source` | Required. Pressure altitude up to 11 km, true airspeed and the origin of the values. Zero airspeed declares a ground state, for example a static cooling run. Comparisons ignore `source`. |
 | `isa_offset_K` | Temperature offset from standard at that pressure altitude. Defaults to 0. |
 | `mass_kg`, `lift_over_weight` | Together give lift and $C_L$ on the reference area |
 | `reference_length_m` | Gives the study Reynolds number |

@@ -90,6 +90,29 @@ class Conditions(unittest.TestCase):
                 main(["--compare", *runs])
             self.assertIn("Not checked, undeclared in both runs", text.getvalue())
 
+    def test_source_note_does_not_block_a_match(self):
+        a = load_inventory(ROOT/"cases/atr42_inventory.yaml").build("cruise", "nominal")
+        b = a.model_copy(deep=True)
+        b.study.operating_point.source = "Condition table revision B"
+        require_matched(a, b, ("operating_point",))
+
+    def test_ground_state_keeps_scope_and_null_counts(self):
+        data = load_case(ROOT/"cases/regional_cruise.yaml").model_dump()
+        data["study"] = dict(configuration="Ground run", geometry_revision="A",
+                             operating_point=dict(altitude_ft=0, ktas=0, source="Static cooling test"),
+                             flow_reference="Static", scope_reference="S1",
+                             expected_effects=["cooling_stream", "absent_item"])
+        data["case"].update(q_inf_Pa=0.0, V_inf_m_s=0.0)
+        data["features"] = [f for f in data["features"] if f["geometry"]["type"] == "cooling_stream"]
+        data["features"][0]["effect"] = "cooling_stream"
+        result = evaluate(Case.model_validate(data))
+        self.assertIsNone(result["flight_state"]["CL"])
+        self.assertEqual(result["flight_state"]["mach"], 0)
+        self.assertEqual(result["missing_effects"], ["absent_item"])
+        row = result["rows"][0]
+        self.assertIsNotNone(row["force_N"])
+        self.assertIsNone(row["counts"])
+
     def test_case_without_study_has_no_flight_state(self):
         result = evaluate(load_case(ROOT/"cases/example_case.yaml"))
         self.assertIsNone(result["flight_state"])
