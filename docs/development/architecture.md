@@ -70,7 +70,6 @@ flowchart TB
 These need a design decision or format change before the related [milestone](roadmap.md#program-milestones).
 
 - The reader accepts only the current schema. Until controlled program data exist, a format change regenerates the examples. After that, archived versions need a reader and a documented migration.
-- Operating points are symmetric. Incidence, sideslip, CG, flap setting and unequal propeller power have no fields.
 - Serial and modification applicability is free text.
 - The empirical catalog is packaged. Controlled program data needs a separate, identified source recorded in provenance.
 - The three flow variants are fixed by the flow-study format.

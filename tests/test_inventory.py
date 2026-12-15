@@ -113,11 +113,14 @@ class InventoryTests(unittest.TestCase):
 
     def test_unmatched_states_block_comparison(self):
         base = self.plan.build("cruise", "nominal")
-        for field, value in (("mass_kg", 16000), ("elevator_deg", 1), ("prop_rpm", 1000),
-                             ("power_per_prop_W", 1000000), ("cooling_schedule", "different")):
+        asymmetric = {"left": {"power_W": 1100000, "rpm": 950}, "right": {"power_W": 0, "rpm": 0}}
+        for field, value in (("mass_kg", 16000), ("alpha_deg", 2), ("beta_deg", 2), ("cg_percent_mac", 30),
+                             ("flap_deg", 15), ("elevator_deg", 1), ("propellers", asymmetric),
+                             ("cooling_schedule", "different")):
             with self.subTest(field=field):
-                plan = self.plan.model_copy(deep=True)
-                setattr(plan.points["cruise"], field, value)
+                raw = self.plan.model_dump()
+                raw["points"]["cruise"][field] = value
+                plan = Inventory.model_validate(raw)
                 other = plan.build("cruise", "low")
                 self.assertEqual(base.case.q_inf_Pa, other.case.q_inf_Pa)
                 with self.assertRaisesRegex(ValueError, "operating_point"):
@@ -140,7 +143,10 @@ class InventoryTests(unittest.TestCase):
     def test_reject_invalid_inputs(self):
         for field, sub, key, value in (
             ("points", "climb", "altitude_ft", 40000),
-            ("points", "cruise", "power_per_prop_W", -1),
+            ("points", "cruise", "propellers", {"left": {"power_W": -1, "rpm": 950}}),
+            ("points", "cruise", "propellers", {}),
+            ("points", "cruise", "alpha_deg", 95),
+            ("points", "cruise", "angle_reference", None),
             ("points", "cruise", "ktas", float("inf")),
             ("points", "cruise", "version", "2"),
             ("stations", "wing", "historical_edge_m", .02),

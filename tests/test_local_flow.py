@@ -79,7 +79,7 @@ class LocalFlowTests(unittest.TestCase):
         self.assertNotEqual(operating_point_digest(point, area + 1), before)
 
     def test_wrong_condition_and_unknown_stations_rejected(self):
-        self.inventory.points["cruise"].power_per_prop_W += 1
+        self.inventory.points["cruise"].propellers["right"].power_W += 1
         with self.assertRaisesRegex(ValueError, "different operating point"):
             self.study.compile(self.inventory, "surface")
         self.study.surface["cruise"]["tail"].operating_point_sha256 = operating_point_digest(

@@ -92,7 +92,8 @@ stations:
   cowl: {plate_x_m: 0.85}
   tail: {plate_x_m: 0.75}
 
-# Symmetric power in W per propeller. Placeholder states are matching constraints only.
+# Power in W and speed in rpm per propeller, by position seen from the cockpit. Angles from the
+# fuselage reference line. Placeholder states are matching constraints only.
 points:
   climb:
     altitude_ft: 10000
@@ -100,10 +101,16 @@ points:
     mass_kg: 17670
     lift_over_weight: 1
     reference_length_m: 1.2
+    alpha_deg: 4
+    beta_deg: 0
+    angle_reference: Assumed, fuselage reference line
+    cg_percent_mac: 25
+    flap_deg: 0
     elevator_deg: -2
     trim_reference: Assumed climb setting
-    power_per_prop_W: 1500000
-    prop_rpm: 1100
+    propellers:
+      left: {power_W: 1500000, rpm: 1100}
+      right: {power_W: 1500000, rpm: 1100}
     cooling_schedule: assumed_high
     source: Illustrative climb
   cruise:
@@ -112,10 +119,16 @@ points:
     mass_kg: 17670
     lift_over_weight: 1
     reference_length_m: 1.2
+    alpha_deg: 1
+    beta_deg: 0
+    angle_reference: Assumed, fuselage reference line
+    cg_percent_mac: 25
+    flap_deg: 0
     elevator_deg: 0
     trim_reference: Assumed neutral
-    power_per_prop_W: 1100000
-    prop_rpm: 950
+    propellers:
+      left: {power_W: 1100000, rpm: 950}
+      right: {power_W: 1100000, rpm: 950}
     cooling_schedule: assumed_normal
     source: ATR 2022 maximum cruise altitude, speed and mass only. Other settings assumed.
   descent:
@@ -124,10 +137,16 @@ points:
     mass_kg: 17670
     lift_over_weight: 1
     reference_length_m: 1.2
+    alpha_deg: 0
+    beta_deg: 0
+    angle_reference: Assumed, fuselage reference line
+    cg_percent_mac: 25
+    flap_deg: 0
     elevator_deg: 1
     trim_reference: Assumed descent setting
-    power_per_prop_W: 300000
-    prop_rpm: 900
+    propellers:
+      left: {power_W: 300000, rpm: 900}
+      right: {power_W: 300000, rpm: 900}
     cooling_schedule: assumed_low
     source: Illustrative descent
 

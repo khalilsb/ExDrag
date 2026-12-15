@@ -146,13 +146,13 @@ class SavedComparisons(unittest.TestCase):
     def test_operating_point_guard_precedes_export(self):
         plan = load_inventory(ROOT/"cases/atr42_inventory.yaml")
         before = self.save(plan.build("cruise", "nominal"), "original")
-        plan.points["cruise"].power_per_prop_W += 1
+        plan.points["cruise"].propellers["right"].power_W += 1
         after = self.save(plan.build("cruise", "low"))
         out = self.root/"out"
         with redirect_stderr(StringIO()) as captured, self.assertRaises(SystemExit) as caught:
             main(["--compare", str(before), str(after), "-o", str(out)])
         self.assertEqual(caught.exception.code, 2)
-        self.assertIn("operating_point: power_per_prop_W (1100000.0 / 1100001.0)", captured.getvalue())
+        self.assertIn("operating_point: propellers.right.power_W (1100000.0 / 1100001.0)", captured.getvalue())
         self.assertFalse(out.exists())
 
     def test_archived_joint_profiles_strict_csv_and_fresh_destination(self):

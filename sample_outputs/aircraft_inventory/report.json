@@ -43,7 +43,7 @@
     "rho_kg_m3": 0.999999998661437,
     "speed_m_s": 89.99999983555554
   },
-  "input_sha256": "21bb6507c354d01815f72430954f66803d50e86394e266bc4f16946545dcc345",
+  "input_sha256": "512be827fe10ddb11a7dac046071c0a66eb0f11f9e8852a1ad7a4d9532a22376",
   "missing_effects": [],
   "package_version": "0.5.0.dev0",
   "q_inf_Pa": 4050.0,
@@ -288,15 +288,19 @@
     "flow_reference": "Analytic stations PLATE-DEMO-01",
     "geometry_revision": "DEMO-OML-01",
     "operating_point": {
+      "alpha_deg": null,
       "altitude_ft": 6772.624,
+      "angle_reference": null,
+      "beta_deg": null,
+      "cg_percent_mac": null,
       "cooling_schedule": "Prescribed synthetic cooling flow",
       "elevator_deg": null,
+      "flap_deg": null,
       "isa_offset_K": 0.0,
       "ktas": 174.946004,
       "lift_over_weight": null,
       "mass_kg": null,
-      "power_per_prop_W": null,
-      "prop_rpm": null,
+      "propellers": null,
       "reference_length_m": null,
       "source": "Synthetic cruise at 90 m/s. Altitude chosen for a density of 1.0 kg/m\u00b3.",
       "trim_reference": null
@@ -314,10 +318,14 @@
     "mass_kg",
     "lift_over_weight",
     "reference_length_m",
+    "alpha_deg",
+    "beta_deg",
+    "angle_reference",
+    "cg_percent_mac",
+    "flap_deg",
     "elevator_deg",
     "trim_reference",
-    "power_per_prop_W",
-    "prop_rpm"
+    "propellers"
   ],
   "unresolved": [
     "door_L.seal",

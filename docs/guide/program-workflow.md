@@ -39,7 +39,7 @@ Start from the [survey checklist](../../cases/Feature_Survey.csv). For each phys
 
 ## 3. Manage operating points
 
-Use one case per configuration and operating point. Enter altitude, speed, mass, trim, power and cooling in the typed [operating point](cases.md#operating-point). Reference a condition table for anything beyond it, such as incidence, sideslip and CG. Define separate powered-climb, cruise and low-power-descent points. Check propeller loading and cooling between electric and hybrid operation.
+Use one case per configuration and operating point. Enter altitude, speed, mass, attitude, CG, flap, trim, power for each propeller and cooling in the typed [operating point](cases.md#operating-point). Reference a condition table for anything beyond it, such as gear position or bleed. Define separate powered-climb, cruise and low-power-descent points. Check propeller loading and cooling between electric and hybrid operation.
 
 Keep aircraft inputs outside this repository. One folder convention is `<aircraft>/<configuration>/<study-revision>/<point>/<run-id>/`. Use a fresh output path per review. Keep the exact wheel or source revision, dependency versions, original case, survey and external evidence beside the run. The manifest covers only the generated files.
 

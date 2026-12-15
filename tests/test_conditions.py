@@ -14,8 +14,8 @@ from exdrag.studies.inventory import summarize
 from exdrag.studies.plan import Inventory, load_inventory
 
 ROOT = Path(__file__).resolve().parents[1]
-OPTIONAL = ["mass_kg", "lift_over_weight", "reference_length_m", "elevator_deg", "trim_reference",
-            "power_per_prop_W", "prop_rpm", "cooling_schedule"]
+OPTIONAL = ["mass_kg", "lift_over_weight", "reference_length_m", "alpha_deg", "beta_deg", "angle_reference",
+            "cg_percent_mac", "flap_deg", "elevator_deg", "trim_reference", "propellers", "cooling_schedule"]
 
 
 def point(**fields):
@@ -28,9 +28,10 @@ class Conditions(unittest.TestCase):
         self.assertEqual(bare.undeclared(), OPTIONAL)
         state = bare.derived(54.5)
         self.assertEqual([k for k, v in state.items() if v is None], ["lift_N", "CL", "Re_ref"])
-        # Zero power and neutral elevator are declared values.
-        self.assertNotIn("power_per_prop_W", point(power_per_prop_W=0).undeclared())
+        # Zero power and neutral angles are declared values.
+        self.assertNotIn("propellers", point(propellers={"left": {"power_W": 0, "rpm": 0}}).undeclared())
         self.assertNotIn("elevator_deg", point(elevator_deg=0).undeclared())
+        self.assertNotIn("flap_deg", point(flap_deg=0).undeclared())
 
     def test_hot_day_at_fixed_pressure_altitude(self):
         cold, hot = point().flow(), point(isa_offset_K=20).flow()
@@ -60,18 +61,78 @@ class Conditions(unittest.TestCase):
     def test_mismatch_names_values_and_undeclared_state(self):
         a = load_inventory(ROOT/"cases/atr42_inventory.yaml").build("cruise", "nominal")
         b = a.model_copy(deep=True)
-        b.study.operating_point.power_per_prop_W = None
+        b.study.operating_point.propellers = None
         b.study.operating_point.elevator_deg = 2.0
         with self.assertRaises(ValueError) as caught:
             require_matched(a, b, ("operating_point",))
         self.assertIn("elevator_deg (0.0 / 2.0)", str(caught.exception))
-        self.assertIn("power_per_prop_W (1100000.0 / undeclared)", str(caught.exception))
+        self.assertIn("propellers.left.power_W (1100000.0 / undeclared)", str(caught.exception))
+        self.assertIn("propellers.right.rpm (950.0 / undeclared)", str(caught.exception))
+
+    def test_each_new_state_is_named_when_it_differs(self):
+        a = load_inventory(ROOT/"cases/atr42_inventory.yaml").build("cruise", "nominal")
+        for field, value, text in (
+                ("alpha_deg", 2.0, "alpha_deg (1.0 / 2.0)"),
+                ("beta_deg", 3.0, "beta_deg (0.0 / 3.0)"),
+                ("angle_reference", "Body x axis", "angle_reference (Assumed, fuselage reference line / Body x axis)"),
+                ("cg_percent_mac", 30.0, "cg_percent_mac (25.0 / 30.0)"),
+                ("flap_deg", 15.0, "flap_deg (0.0 / 15.0)"),
+                ("flap_deg", None, "flap_deg (0.0 / undeclared)"),
+                ("cg_percent_mac", None, "cg_percent_mac (25.0 / undeclared)")):
+            with self.subTest(field=field, value=value):
+                b = a.model_copy(deep=True)
+                setattr(b.study.operating_point, field, value)
+                with self.assertRaises(ValueError) as caught:
+                    require_matched(a, b, ("operating_point",))
+                self.assertEqual(str(caught.exception), f"Different study operating_point: {text}")
+
+    def test_asymmetric_power_is_named_by_propeller(self):
+        a = load_inventory(ROOT/"cases/atr42_inventory.yaml").build("cruise", "nominal")
+        b = a.model_copy(deep=True)
+        b.study.operating_point.propellers["right"].power_W = 0.0
+        b.study.operating_point.propellers["right"].rpm = 0.0
+        with self.assertRaises(ValueError) as caught:
+            require_matched(a, b, ("operating_point",))
+        self.assertEqual(str(caught.exception), "Different study operating_point: "
+                         "propellers.right.power_W (1100000.0 / 0.0), propellers.right.rpm (950.0 / 0.0)")
+        c = a.model_copy(deep=True)
+        c.study.operating_point.propellers = {"left": c.study.operating_point.propellers["left"]}
+        with self.assertRaisesRegex(ValueError, r"propellers\.right\.power_W \(1100000\.0 / undeclared\)"):
+            require_matched(a, c, ("operating_point",))
+
+    def test_angles_need_a_reference_and_bounds(self):
+        with self.assertRaisesRegex(ValueError, "angle_reference"):
+            point(alpha_deg=2)
+        with self.assertRaisesRegex(ValueError, "angle_reference"):
+            point(beta_deg=-1)
+        for field, value in (("alpha_deg", 91), ("beta_deg", -91), ("flap_deg", 95), ("cg_percent_mac", 250)):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                point(angle_reference="Fuselage datum", **{field: value})
+        for bad in ({}, {"left": {"power_W": -1, "rpm": 900}}, {"left": {"power_W": 1}}):
+            with self.subTest(propellers=bad), self.assertRaises(ValueError):
+                point(propellers=bad)
 
     def test_plan_requires_complete_points(self):
         data = load_inventory(ROOT/"cases/atr42_inventory.yaml").model_dump()
-        data["points"]["climb"]["prop_rpm"] = None
-        with self.assertRaisesRegex(ValueError, "Declare prop_rpm for operating point climb"):
+        data["points"]["climb"]["propellers"] = None
+        with self.assertRaisesRegex(ValueError, "Declare propellers for operating point climb"):
             Inventory.model_validate(data)
+
+    def test_plan_names_one_set_of_propellers(self):
+        data = load_inventory(ROOT/"cases/atr42_inventory.yaml").model_dump()
+        climb = data["points"]["climb"]["propellers"]
+        data["points"]["climb"]["propellers"] = {"right": climb["right"], "left": climb["left"]}
+        Inventory.model_validate(data)  # order does not matter
+        data["points"]["climb"]["propellers"] = {"left": {"power_W": 1.0, "rpm": 1.0}}
+        with self.assertRaisesRegex(ValueError, "same propellers"):
+            Inventory.model_validate(data)
+
+    def test_table_row_is_flat(self):
+        row = load_inventory(ROOT/"cases/atr42_inventory.yaml").points["cruise"].resolved(54.5)
+        self.assertEqual(row["propellers.right.power_W"], 1100000)
+        self.assertEqual(row["propellers.left.rpm"], 950)
+        self.assertNotIn("propellers", row)
+        self.assertFalse(any(isinstance(v, (dict, list)) for v in row.values()))
 
     def test_report_and_comparison_list_undeclared_conditions(self):
         case = load_case(ROOT/"cases/atr42_600.yaml")

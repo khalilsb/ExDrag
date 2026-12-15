@@ -43,7 +43,7 @@
     "rho_kg_m3": 0.5686067816520142,
     "speed_m_s": 148.67444444444445
   },
-  "input_sha256": "ddff84c69059928adbda3e0f532880b81f75dee8dec9ea4a2af463617a212597",
+  "input_sha256": "a428de6cf475507f97979bb515e54eb545495478d6453db9a5bed4575d3f970f",
   "missing_effects": [],
   "package_version": "0.5.0.dev0",
   "q_inf_Pa": 6284.26786062,
@@ -344,15 +344,19 @@
     "flow_reference": "FREESTREAM-PROXY-01",
     "geometry_revision": "Fig10e",
     "operating_point": {
+      "alpha_deg": null,
       "altitude_ft": 24000.0,
+      "angle_reference": null,
+      "beta_deg": null,
+      "cg_percent_mac": null,
       "cooling_schedule": null,
       "elevator_deg": null,
+      "flap_deg": null,
       "isa_offset_K": 0.0,
       "ktas": 289.0,
       "lift_over_weight": 1.0,
       "mass_kg": 17670.0,
-      "power_per_prop_W": null,
-      "prop_rpm": null,
+      "propellers": null,
       "reference_length_m": null,
       "source": "ATR 2022 maximum cruise altitude, speed and mass, 95 percent of 18600 kg",
       "trim_reference": null
@@ -363,10 +367,14 @@
   "supplied": null,
   "undeclared_conditions": [
     "reference_length_m",
+    "alpha_deg",
+    "beta_deg",
+    "angle_reference",
+    "cg_percent_mac",
+    "flap_deg",
     "elevator_deg",
     "trim_reference",
-    "power_per_prop_W",
-    "prop_rpm",
+    "propellers",
     "cooling_schedule"
   ],
   "unresolved": [
