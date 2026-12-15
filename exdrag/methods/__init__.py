@@ -3,6 +3,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .base import Estimate, Unsupported, require
+from .bodies import wall_body
 from .gaps import groove, cavity
 from .joints import sheet_joint, tn695, forward_joint, curve
 from .systems import finish, transition, cooling, rough_finish
@@ -30,6 +31,7 @@ LOCAL = {
     "cavity_curve": Local(cavity),
     "finish_patch": Local(finish, edge_thickness=False),
     "rough_wall": Local(rough_finish, edge_thickness=False),
+    "wall_body": Local(wall_body),
 }
 
 

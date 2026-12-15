@@ -170,6 +170,53 @@ class ModelChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             evaluate(m)
 
+    def test_wall_body(self):
+        from test_original_checks import wall_plate_N
+        m = one("cowling_joint")                     # fuselage_side: q_e 5200 Pa, delta 0.020 m
+        f = m["features"][0]
+        f["geometry"] = {"type": "wall_body", "shape": "square_plate", "height_m": .04}
+        r = row(m)
+        self.assertEqual((r["method"], r["basis"]), ("hoerner_wall_body_v1", "effective/frontal"))
+        self.assertIn("Fig. 7", r["source"])
+        self.assertAlmostEqual(r["area_basis_m2"], .04 ** 2)   # a square plate's area is h squared
+        self.assertAlmostEqual(r["q_basis_Pa"], 5200 * .875)
+        self.assertAlmostEqual(r["force_N"], wall_plate_N(5200, 1.16, .0016, .04, .02))
+        self.assertIn("excludes interference", r["note"])
+        g = f["geometry"]
+        for h in (.02 * (1 - 1e-9), .02, .02 * (1 + 1e-9)):  # Eq. 9 and Eq. 1 meet at h = delta
+            g["height_m"] = h
+            self.assertAlmostEqual(row(m)["q_basis_Pa"] / 5200, .75)
+        for h, inside in ((.0028, True), (.0027, False), (.088, True), (.0881, False)):
+            g["height_m"] = h                        # the plate markers span h/delta 0.14 to 4.4
+            if inside:
+                self.assertAlmostEqual(row(m)["force_N"], wall_plate_N(5200, 1.16, h * h, h, .02))
+            else:
+                self.assertIsNone(row(m)["counts"])
+                self.assertIn("Fig. 7", row(m)["note"])
+        g.update(height_m=.002, shape="supplied", frontal_area_m2=.0016, cd_independent=.5,
+                 source="Vendor wind-tunnel data")   # inside the layer, Eq. 9, below the plate data
+        self.assertAlmostEqual(row(m)["force_N"], 5200 * .75 * .1 ** (1 / 3) * .0016 * .5)
+        self.assertEqual(row(m)["source"], "Vendor wind-tunnel data")
+        g["height_m"] = .0881
+        self.assertIn("above the Fig. 7 data", row(m)["note"])
+        g["height_m"] = .04
+        f["count"] = 3
+        m["case"]["local_flow"]["fuselage_side"]["drag_projection"] = .5
+        self.assertAlmostEqual(row(m)["force_N"], 3 * .5 * 5200 * .875 * .0016 * .5)
+        m["case"]["local_flow"]["fuselage_side"]["state"] = "laminar"
+        self.assertIn("attached turbulent", row(m)["note"])
+
+    def test_wall_body_fields_follow_the_shape(self):
+        m = one("cowling_joint")
+        supplied = {"frontal_area_m2": .0016, "cd_independent": .5, "source": "x"}
+        for shape, fields in (("supplied", {}), ("supplied", {"frontal_area_m2": .0016, "cd_independent": .5}),
+                              ("supplied", {"cd_independent": .5, "source": "x"}),
+                              ("square_plate", {"frontal_area_m2": .0016}), ("square_plate", {"source": "x"}),
+                              ("square_plate", supplied), ("cylinder", supplied)):
+            m["features"][0]["geometry"] = {"type": "wall_body", "height_m": .04, "shape": shape, **fields}
+            with self.subTest(shape=shape, fields=fields), self.assertRaises(ValueError):
+                evaluate(m)
+
     def test_patch_difference(self):
         self.assertAlmostEqual(row(one("paint_zone"))["force_N"], 7.8)
 

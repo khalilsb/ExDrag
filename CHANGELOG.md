@@ -14,6 +14,7 @@ Version 0.6.0.dev0.
 ### Added
 
 - [Transition footprint union](docs/theory/methods.md#surfaces-and-transition) (`transition_strip_v2`). Each trip disturbs a span band of its strip. The lost laminar area is the exact union of the footprints, so overlapping trips count once. ExDrag applies no wedge spreading angle; the band is supplied.
+- [Wall body](docs/theory/methods.md#bodies-on-walls) (`hoerner_wall_body_v1`): a compact body on a plane wall at Hoerner's effective pressure, Ch. V Eq. 9 inside the layer and Ch. VIII Eq. 1 above it, up to $h/\delta = 4.4$ where the plate data end. `shape: square_plate` uses the printed Fig. 7 coefficient 1.16 on $h^2$ for $h/\delta$ 0.14 to 4.4; `shape: supplied` takes a frontal area, a free-flow coefficient and its source. Plane-wall drag only: interference with the parent body is excluded. Catalog 2026.12.3 adds the square-plate card. No existing case uses it, so no drag value changed.
 - The flow-study page shows each tolerance range and rank under the [critical-onset](docs/theory/flow.md#rough-wall) comparison, beside the priced ranking, and names the groups whose rank depends on the regime and the phases with no alternative. Presentation only: `rankings.csv` already held these values.
 
 ### Fixed

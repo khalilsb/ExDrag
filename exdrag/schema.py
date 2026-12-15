@@ -241,6 +241,27 @@ class Strip(Record):
     source: str
 
 
+class WallBody(Record):
+    """A compact body on a plane wall, normal to the flow, with its free-flow independent coefficient.
+
+    A square plate's frontal area is its height squared. A supplied body gives its area, coefficient and source.
+    """
+    type: Literal["wall_body"]
+    shape: Literal["square_plate", "supplied"]
+    height_m: Positive
+    frontal_area_m2: Positive | None = None
+    cd_independent: Nonnegative | None = None
+    source: str | None = None
+
+    @model_validator(mode="after")
+    def supplied_fields(self):
+        given = (self.frontal_area_m2 is not None, self.cd_independent is not None, self.source is not None)
+        if given != ((True,) * 3 if self.shape == "supplied" else (False,) * 3):
+            raise ValueError("Give frontal_area_m2, cd_independent and source for shape: supplied, "
+                             "and none of them for a square plate")
+        return self
+
+
 class Cooling(Record):
     type: Literal["cooling_stream"]
     circuit_id: Key
@@ -265,7 +286,7 @@ class Unmodeled(Record):
 
 
 Geometry = Annotated[Union[Lap, Joint, SheetJoint, Groove, GrooveCurve, CircularCavity, Rivet, TabulatedStep, Finish, RoughFinish, Strip,
-                           Cooling, Installed, Unmodeled], Field(discriminator="type")]
+                           WallBody, Cooling, Installed, Unmodeled], Field(discriminator="type")]
 
 
 class Feature(Record):

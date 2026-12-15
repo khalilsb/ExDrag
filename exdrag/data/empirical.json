@@ -1,6 +1,15 @@
 {
-  "version": "2026.12.2",
+  "version": "2026.12.3",
   "models": {
+    "hoerner_fig8_7_square_plate": {
+      "family": "body",
+      "source": "Hoerner (1965), VIII, p. 8-3, Fig. 7 and Eq. 1",
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=138",
+      "cd": 1.16,
+      "basis": "effective q (V Eq. 9 below delta, VIII Eq. 1 above) × plate frontal area h²",
+      "geometry": "Square plate normal to the flow on a plane wall, Munich and Göttingen tests",
+      "domain": "0.14 <= h/delta <= 4.4, the plotted markers; the curve drawn beyond is not data"
+    },
     "tn695_aft_lap": {
       "family": "step",
       "source": "NACA TN 695, pp. 15–16",

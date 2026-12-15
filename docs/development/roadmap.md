@@ -18,6 +18,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | Prescribed local flow and supplied profiles | Released in 0.5. See the [local-flow example](../examples/atr42-local-flow.md). |
 | Typed flight condition (schema 0.2), with attitude, CG, flap and power per propeller | Released in 0.5. See [operating point](../guide/cases.md#operating-point). |
 | CFD profile reduction: edge, thickness, quality, and mesh checks on the station and on the drag | Released in 0.5. See [extracted CFD profiles](../theory/flow.md#extracted-cfd-profiles). |
+| Bodies on walls: effective pressure below and above the layer, Hoerner's square plate, supplied coefficients | In 0.6 development. See [wall body](../theory/methods.md#bodies-on-walls). Plane-wall drag only; installed antenna and probe data are still needed. |
 | Partially overlapping transition footprints (schema 0.3) | In 0.6 development. See [transition strip](../theory/methods.md#surfaces-and-transition). Known perturbations conserve transition area. |
 | Critical-onset comparison for rough walls | Released in 0.5. See the [onset regime](../theory/flow.md#rough-wall). The priced closure is unchanged until coupon data decide the onset. |
 | `exdrag-study` command and layered package | Released in 0.5 |

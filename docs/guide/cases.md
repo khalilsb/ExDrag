@@ -144,7 +144,9 @@ Each `geometry.type` and its method are listed in [methods](../theory/methods.md
 | `edge_to_flow_deg` | 90 for a transverse edge, the only supported angle |
 | `length_m` | Span of the feature normal to the flow |
 | `width_m`, `depth_m` | Groove opening in the flow direction, and depth into the skin |
-| `frontal_area_m2` | Projected area of one head (TN 695) |
+| `frontal_area_m2` | Projected area of one head (TN 695), or of one supplied wall body normal to the flow |
+| `height_m` | Height of a head or wall body above the surface |
+| `shape`, `cd_independent` | Wall body: `square_plate` uses Hoerner's 1.16 on $h^2$. `supplied` needs `frontal_area_m2`, a free-flow `cd_independent` on that area and a `source`. |
 | `area_m2` | Affected wetted patch, or full strip area for transition |
 | `clean_xc`, `trips` | Clean transition as a chord fraction. Each trip has `xc` and `span`, the band `[start, end]` it disturbs as fractions of the strip width. |
 | `delta_drag_area_m2` | Signed installed force increment divided by $q_\infty$ |
