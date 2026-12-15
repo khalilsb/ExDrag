@@ -1,5 +1,6 @@
 """Independent arithmetic, isolation, interaction and replay checks."""
 import csv
+from math import fsum
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,7 +9,7 @@ import unittest
 from exdrag.studies.plan import load_inventory, Tolerance
 from exdrag.studies.ranking import analyze, expand_plan
 from exdrag.studies.inventory import summarize
-from exdrag.studies.sensitivity import run, verify
+from exdrag.studies.sensitivity import render, run, verify
 
 INPUT = Path(__file__).resolve().parents[1] / "cases" / "atr42_inventory.yaml"
 
@@ -35,6 +36,10 @@ class SensitivityTests(unittest.TestCase):
             self.assertEqual([r["rank"] for r in rows], list(range(1, 7)))
             self.assertEqual([r["group"] for r in rows],
                              ["cowl_finish", "rings", "covers", "doors", "cowl_joints", "tail_panels"])
+            # Every finish patch sits below ks+ 5 at all three tolerance limits, so critical onset
+            # removes the finish range and only the finish group changes.
+            self.assertEqual([r["critical_onset_rank"] for r in rows], [6, 1, 2, 3, 4, 5])
+            self.assertEqual([r["regime_dependent"] for r in rows], [True] + [False]*5)
             for row in rows:
                 nominal, _ = samples[row["reference_id"]]
                 for level in ("low", "high"):
@@ -157,3 +162,68 @@ class SensitivityTests(unittest.TestCase):
             (out/"rankings.csv").write_text("edited", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "rankings.csv"):
                 verify(out)
+
+
+class CriticalOnsetTests(unittest.TestCase):
+    """The critical-onset closure is a comparison beside the priced rough-wall result, never inside it."""
+
+    def test_alternative_never_enters_a_priced_subtotal(self):
+        plan = cruise_plan("cowl_finish")
+        batch = {s["scenario"]: (s, result) for s, _, _, result in summarize(expand_plan(plan))}
+        _, result = batch["nominal"]
+        active = [r for r in result["rows"] if r["action"] == "add" and r["force_N"] is not None]
+        rough = [r for r in active if r["geometry"] == "rough_wall"]
+        self.assertEqual(len(rough), 6)
+        self.assertEqual(result["evaluated_subtotal"]["force_N"], fsum(r["force_N"] for r in active))
+        for row in rough:
+            self.assertGreater(row["force_N"], 0)
+            self.assertEqual((row["critical_onset_force_N"], row["critical_onset_counts"]), (0, 0))
+            self.assertIn("hydraulically smooth, zero.", row["note"])
+        others = [r for r in result["rows"] if r["geometry"] != "rough_wall"]
+        self.assertTrue(all(r["critical_onset_force_N"] is None for r in others))
+        self.assertAlmostEqual(result["critical_onset_subtotal"]["force_N"],
+                               result["evaluated_subtotal"]["force_N"] - fsum(r["force_N"] for r in rough))
+        rows, _ = analyze(plan, summarize(expand_plan(plan)))
+        self.assertEqual(rows[0]["critical_onset_range_counts"], 0)
+        self.assertGreater(rows[0]["range_counts"], .2)
+        self.assertIs(rows[0]["regime_dependent"], True)
+        self.assertEqual((rows[0]["rank"], rows[0]["critical_onset_rank"]), (1, 1))
+
+    def test_above_onset_the_alternative_is_unavailable(self):
+        # Smooth-wall ks+ on the cowl is 4.04 at 20 um and about 6.1 at 30 um.
+        plan = cruise_plan("cowl_finish", "rings")
+        plan.tolerances["cowl_finish"].high = 30
+        batch = list(summarize(expand_plan(plan)))
+        samples = {s["scenario"]: (s, result) for s, _, _, result in batch}
+        sample, result = samples["only_cowl_finish_high"]
+        cowl = [r for r in result["rows"] if r["effect"] in ("cowl_L.finish", "cowl_R.finish")]
+        for row in cowl:
+            self.assertIsNone(row["critical_onset_force_N"])
+            self.assertIn("not available above onset", row["note"])
+        self.assertIsNone(result["critical_onset_subtotal"])
+        self.assertIsNone(sample["critical_onset_counts"])
+        self.assertIsNotNone(result["evaluated_subtotal"])
+        rows, _ = analyze(plan, batch)
+        by_group = {r["group"]: r for r in rows}
+        self.assertIsNone(by_group["cowl_finish"]["critical_onset_range_counts"])
+        self.assertIsNone(by_group["cowl_finish"]["regime_dependent"])
+        self.assertIs(by_group["rings"]["regime_dependent"], False)
+        # One unavailable range leaves the whole phase without an alternative order.
+        self.assertEqual([r["critical_onset_rank"] for r in rows], [None, None])
+        self.assertEqual([r["rank"] for r in rows], [1, 2])
+        page = render(plan, batch, rows, [])
+        self.assertIn("not available above onset for: cowl finish.", page)
+        self.assertNotIn("Regime-dependent", page)
+
+    def test_baseline_above_onset_leaves_no_alternative(self):
+        # A rough baseline cannot be compared with a hydraulically smooth wall either.
+        plan = cruise_plan("cowl_finish")
+        for assembly in plan.assemblies.values():
+            for feature in assembly.features:
+                if feature.effect == "finish" and feature.station == "cowl":
+                    feature.geometry.baseline_ks_m = 30e-6
+        batch = {s["scenario"]: result for s, _, _, result in summarize(expand_plan(plan))}
+        cowl = [r for r in batch["nominal"]["rows"] if r["effect"] == "cowl_L.finish"][0]
+        self.assertLess(cowl["force_N"], 0)
+        self.assertIsNone(cowl["critical_onset_force_N"])
+        self.assertIsNone(batch["nominal"]["critical_onset_subtotal"])

@@ -48,11 +48,18 @@ def _response(group, tolerance, phase, runs):
         row[f"{level}_delta_N"] = sample["change_N"]
         row[f"{level}_delta_counts"] = sample["change_counts"]
         row[f"{level}_counts_per_unit"] = sample["change_counts"]/step if step else None
+        row[f"{level}_critical_onset_delta_counts"] = sample["critical_onset_change_counts"]
 
     # Low/high describe the input. Drag need not be monotonic or positive.
     for unit in ("counts", "N"):
         values = (0.0, row[f"low_delta_{unit}"], row[f"high_delta_{unit}"])
         row[f"range_{unit}"] = max(values) - min(values)
+    # Comparison only: the same range with rough walls under the critical-onset closure.
+    alternative = (0.0, row["low_critical_onset_delta_counts"], row["high_critical_onset_delta_counts"])
+    row["critical_onset_range_counts"] = None if None in alternative else max(alternative) - min(alternative)
+    row["regime_dependent"] = (None if row["critical_onset_range_counts"] is None else
+                               not isclose(row["critical_onset_range_counts"], row["range_counts"],
+                                           rel_tol=1e-9, abs_tol=1e-12))
     return row
 
 
@@ -78,6 +85,19 @@ def _reconcile(sample, selections, by_group):
     return check
 
 
+def _ranks(rows, key):
+    """Competition ranks by descending range. None for every group if any range is unavailable."""
+    rows = list(rows)
+    if any(r[key] is None for r in rows):
+        return {r["group"]: None for r in sorted(rows, key=lambda r: r["group"])}
+    ranks, previous = {}, None
+    for index, row in enumerate(sorted(rows, key=lambda r: (-r[key], r["group"])), 1):
+        if row[key] != previous:
+            rank, previous = index, row[key]
+        ranks[row["group"]] = rank
+    return ranks
+
+
 def analyze(plan: Inventory, batch):
     """Use the original plan and its expanded, matched inventory batch."""
     expanded = expand_plan(plan)
@@ -92,13 +112,9 @@ def analyze(plan: Inventory, batch):
     rankings, checks = [], []
     for phase in plan.points:
         by_group = {name: _response(name, t, phase, runs) for name, t in plan.tolerances.items()}
-        ordered = sorted(by_group.values(), key=lambda r: (-r["range_counts"], r["group"]))
-        previous = None
-        for index, row in enumerate(ordered, 1):
-            if row["range_counts"] != previous:
-                rank = index
-                previous = row["range_counts"]
-            rankings.append(dict(rank=rank, **row))
+        alternative = _ranks(by_group.values(), "critical_onset_range_counts")
+        for row, rank in _ranks(by_group.values(), "range_counts").items():
+            rankings.append(dict(rank=rank, **by_group[row], critical_onset_rank=alternative.get(row)))
         for scenario, selections in plan.scenarios.items():
             if scenario != "nominal":
                 sample, _ = runs[phase, scenario]

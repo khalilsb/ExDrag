@@ -66,7 +66,7 @@ Python 3.10 and 3.11 are supported by declaration and by a syntax review; CI run
 |---|---|---|
 | Steps and fasteners | Reconstruct TN 695 geometry, pitch, position, lift and transition. Use measured curves in Figs. 12–19. Treat Fig. 23 as a calculation check. | Coefficient, source uncertainty, scope, bias by shape and station |
 | Slots and cavities | Verify TM 1299 Figs. 14 and 17 from a legible scan. Match pressure basis and width/δ. Hold out points around the peak. | Error by depth ratio, held-out region, unsupported range |
-| Finish | Coated coupons at representative Reynolds number and temperature against clean references | Friction change, metrology filter, $k_s$ uncertainty, texture residuals |
+| Finish | Coated coupons at representative Reynolds number and temperature against clean references | Friction change, metrology filter, $k_s$ uncertainty, texture residuals, onset $k_s^+$ (gradual or critical) |
 | Transition | Clean and disturbed fronts at several chord and span stations, matched lift, sweep and turbulence | Location error, area, friction, section-drag residual |
 | Cooling | Closed datum, matched operating baseline and two or more flows, under power | Mass closure, recovery, stream and external force, pressure thrust, net change |
 | Airplane | Freeze the prediction before data reduction. Keep conditions outside calibration. | Matched-lift residual by condition, thrust and air-data uncertainty, limits on use |

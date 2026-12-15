@@ -79,6 +79,18 @@ All six groups act on disjoint keys, so the combined `low` and `high` scenarios 
 
 The cowl finish response is asymmetric because the high limit is twice as far from nominal as the low, +10 µm against −5 µm. Per micrometre the response actually flattens slightly, from 0.0156 to 0.0136 counts/µm, as the [rough-wall figure](../theory/flow.md#rough-wall) shows. The ranking follows from assumed limits and model applicability. Use it to prioritize measurement. Production decisions also need calibrated texture response, loaded geometry, local flow, process capability and cost.
 
+### Onset regime
+
+The finish penalties rest on gradual onset. At cruise the smooth-wall $k_s^+$ is 1.562 on the wing, 1.228 on the tail and 1.011 / 2.022 / 4.043 on the cowl at 5 / 10 / 20 µm, all below the sand-grain onset of 5. Under the [critical-onset](../theory/flow.md#rough-wall) comparison every priced finish penalty is zero. The fuselage finish is unresolved in both.
+
+| Cruise | Gradual onset (priced) | Critical onset (comparison) |
+|---|---:|---:|
+| Nominal subtotal, counts | 0.756008 | 0.358552 |
+| Cowl finish range $R_g$ | 0.214489, rank 1 | 0, rank 6 |
+| Rings range $R_g$ | 0.152883, rank 2 | 0.152883, rank 1 |
+
+Only the cowl finish is regime-dependent. The other five groups keep their order, so climb and descent re-rank the same way. The six finish patches carry 0.397456 of the 0.756008 nominal counts (52.6%) under the priced closure. The flip depends on where onset lies, which the sources place between $k_s^+$ 1.4 and 15. A coupon test of the actual coating at representative $k_s^+$ decides it.
+
 ## Checks
 
 [`test_inventory.py`](../../tests/test_inventory.py) and [`test_sensitivity.py`](../../tests/test_sensitivity.py) cover expansion, shared quantities, native pressure, projection, multiplicity, matched conditions, omissions, rejection and saved replay. These are software checks. Survey, local-flow and aircraft validation remain open.

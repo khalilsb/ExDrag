@@ -33,7 +33,9 @@ def cooling(g, condition):
 
 
 def rough_finish(g, s):
-    from ..roughness import equivalent_sand_grain, rough_wall
+    from dataclasses import replace
+    from math import sqrt
+    from ..roughness import CRITICAL_ONSET_KS_PLUS, equivalent_sand_grain, rough_wall
 
     require(s.state == "attached_turbulent", "Rough wall requires attached turbulent flow")
     plate = s.plate_result()
@@ -52,8 +54,16 @@ def rough_finish(g, s):
         from .base import Unsupported
         raise Unsupported(str(exc)) from exc
     note = (f"ks={ks:.5g} m, ks+={actual.ks_plus:.4g}, Cf actual={actual.cf:.5g}, "
-            f"Cf baseline={datum.cf:.5g}. Local equilibrium rough-wall screen.")
+            f"Cf baseline={datum.cf:.5g}. Local equilibrium rough-wall screen, Colebrook-type gradual onset.")
+    # Critical onset: both walls hydraulically smooth when ks+ at the smooth friction velocity is below onset.
+    # Above onset no sourced transitional curve exists, so the alternative is not available.
+    smooth = [k*p.Ue_m_s*sqrt(cf/2)/args[2] for k in (ks, g.baseline_ks_m)]
+    critical = 0.0 if max(smooth) < CRITICAL_ONSET_KS_PLUS else None
+    note += (f" Critical onset at ks+={CRITICAL_ONSET_KS_PLUS:g} (smooth-wall ks+ {smooth[0]:.4g} actual, "
+             f"{smooth[1]:.4g} baseline): " + ("hydraulically smooth, zero." if critical == 0
+                                                else "not available above onset."))
     if wall is not None:
         note += f" Supplied smooth wall state from {wall.source}."
-    return coefficient("rough_wall_v1", g.source, note, "edge/wetted", s.q_edge_Pa,
-                       g.area_m2, actual.cf-datum.cf, s)
+    estimate = coefficient("rough_wall_v1", g.source, note, "edge/wetted", s.q_edge_Pa,
+                           g.area_m2, actual.cf-datum.cf, s)
+    return replace(estimate, critical_onset_force_N=critical)

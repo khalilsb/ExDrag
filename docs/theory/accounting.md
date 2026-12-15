@@ -89,6 +89,8 @@ D_{eval} = \sum_{i\,\in\,\text{add, priced}} D_i
 
 An empty group gives null, not zero. Included, unresolved and comparison rows never enter a subtotal. Their reasons stay in the ledger.
 
+`critical_onset_subtotal` repeats `evaluated_subtotal` with each `rough_wall` row's [critical-onset](flow.md#rough-wall) force in place of its priced force. It is null if any priced rough wall has no alternative. It is a comparison only and never feeds another subtotal, a coverage check or a saved-run comparison.
+
 ## Coverage
 
 A case with a `study` record declares `expected_effects`, the independent list of physical keys that the study must cover. A key is declared when a non-comparison row names it as its `effect` or in `covers`.

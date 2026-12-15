@@ -21,6 +21,8 @@ class Estimate:
     projection: float = 1.0
     size_over_delta: float | None = None
     kind: str = "screening"
+    # Comparison only: the same item under an alternative closure assumption, never summed into a total.
+    critical_onset_force_N: float | None = None
 
 
 def require(condition, reason):
