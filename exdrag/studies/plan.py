@@ -1,5 +1,4 @@
-"""Compile reusable assemblies and deterministic drawing limits into ordinary 0.1 cases."""
-import json
+"""Compile reusable assemblies and deterministic drawing limits into ordinary cases."""
 from math import isclose
 from typing import Annotated, Literal
 
@@ -89,7 +88,7 @@ class Tolerance(Record):
 
 
 class Inventory(Record):
-    version: Literal["1"]
+    version: Literal["2"]
     id: Name
     configuration: str
     applicability: str
@@ -118,6 +117,9 @@ class Inventory(Record):
         for name, selections in self.scenarios.items():
             if selections.keys() - self.tolerances.keys():
                 raise ValueError(f"Unknown tolerance in {name}")
+        for name, point in self.points.items():
+            if point.undeclared():
+                raise ValueError(f"Declare {', '.join(point.undeclared())} for operating point {name}")
         if self.phase_stations.keys() - self.points.keys():
             raise ValueError("Station overrides reference unknown operating points")
         return self
@@ -136,18 +138,14 @@ class Inventory(Record):
         for name, tolerance in self.tolerances.items():
             tolerance.apply(primary, selections.get(name, "nominal"), assigned)
 
-        # Keep the complete matched condition in the legacy string field, including
-        # states that do not enter q or the plate calculation.
-        operating = json.dumps(dict(phase=phase, **point.resolved(self.baseline.S_ref_m2)),
-                               sort_keys=True, allow_nan=False)
         overrides = self.phase_stations.get(phase, {})
         local_flow = {k: s.station(flow) for k, s in self.stations.items() if k not in overrides}
         local_flow.update({k: s.model_copy(deep=True) for k, s in overrides.items()})
         case = Case(
-            schema_version="0.1", baseline=self.baseline.model_dump(),
+            schema_version="0.2", baseline=self.baseline.model_dump(),
             study=dict(configuration=self.configuration, applicability=self.applicability,
                        geometry_revision=f"{self.geometry_revision}.{scenario}",
-                       operating_point=operating, flow_reference=self.flow_reference,
+                       operating_point=point.model_dump(), flow_reference=self.flow_reference,
                        scope_reference=self.scope_reference, expected_effects=self.expected_effects,
                        purpose="Compare manufacturing limits at a matched condition"),
             case=dict(id=f"{self.id}.{phase}.{scenario}", q_inf_Pa=flow["q"],

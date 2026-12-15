@@ -9,7 +9,7 @@
           "type": "string"
         },
         "S_ref_m2": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "S Ref M2",
           "type": "number"
         },
@@ -48,23 +48,23 @@
           "type": "string"
         },
         "depth_m": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Depth M",
           "type": "number"
         },
         "diameter_m": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Diameter M",
           "type": "number"
         },
         "diameter_over_delta": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Diameter Over Delta",
           "type": "number"
         },
         "depth_over_diameter": {
           "items": {
-            "exclusiveMinimum": 0,
+            "exclusiveMinimum": 0.0,
             "type": "number"
           },
           "minItems": 2,
@@ -73,7 +73,7 @@
         },
         "cd_edge": {
           "items": {
-            "minimum": 0,
+            "minimum": 0.0,
             "type": "number"
           },
           "minItems": 2,
@@ -153,14 +153,14 @@
           "type": "string"
         },
         "q_inf_Pa": {
-          "minimum": 0,
+          "minimum": 0.0,
           "title": "Q Inf Pa",
           "type": "number"
         },
         "V_inf_m_s": {
           "anyOf": [
             {
-              "minimum": 0,
+              "minimum": 0.0,
               "type": "number"
             },
             {
@@ -201,7 +201,7 @@
           "type": "string"
         },
         "mdot_kg_s": {
-          "minimum": 0,
+          "minimum": 0.0,
           "title": "Mdot Kg S",
           "type": "number"
         },
@@ -210,13 +210,13 @@
           "type": "number"
         },
         "exit_area_m2": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Exit Area M2",
           "type": "number"
         },
         "exit_normal_x": {
-          "maximum": 1,
-          "minimum": -1,
+          "maximum": 1.0,
+          "minimum": -1.0,
           "title": "Exit Normal X",
           "type": "number"
         },
@@ -419,17 +419,17 @@
           "type": "string"
         },
         "area_m2": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Area M2",
           "type": "number"
         },
         "cf_baseline": {
-          "minimum": 0,
+          "minimum": 0.0,
           "title": "Cf Baseline",
           "type": "number"
         },
         "cf_actual": {
-          "minimum": 0,
+          "minimum": 0.0,
           "title": "Cf Actual",
           "type": "number"
         },
@@ -457,23 +457,23 @@
           "type": "string"
         },
         "width_m": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Width M",
           "type": "number"
         },
         "depth_m": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Depth M",
           "type": "number"
         },
         "length_m": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Length M",
           "type": "number"
         },
         "edge_to_flow_deg": {
-          "maximum": 180,
-          "minimum": 0,
+          "maximum": 180.0,
+          "minimum": 0.0,
           "title": "Edge To Flow Deg",
           "type": "number"
         },
@@ -517,23 +517,23 @@
           "type": "string"
         },
         "width_m": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Width M",
           "type": "number"
         },
         "depth_m": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Depth M",
           "type": "number"
         },
         "length_m": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Length M",
           "type": "number"
         },
         "edge_to_flow_deg": {
-          "maximum": 180,
-          "minimum": 0,
+          "maximum": 180.0,
+          "minimum": 0.0,
           "title": "Edge To Flow Deg",
           "type": "number"
         },
@@ -554,13 +554,13 @@
           "type": "string"
         },
         "width_over_delta": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Width Over Delta",
           "type": "number"
         },
         "depth_over_width": {
           "items": {
-            "exclusiveMinimum": 0,
+            "exclusiveMinimum": 0.0,
             "type": "number"
           },
           "minItems": 2,
@@ -569,7 +569,7 @@
         },
         "cd_edge": {
           "items": {
-            "minimum": 0,
+            "minimum": 0.0,
             "type": "number"
           },
           "minItems": 2,
@@ -636,13 +636,13 @@
           "type": "number"
         },
         "length_m": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Length M",
           "type": "number"
         },
         "edge_to_flow_deg": {
-          "maximum": 180,
-          "minimum": 0,
+          "maximum": 180.0,
+          "minimum": 0.0,
           "title": "Edge To Flow Deg",
           "type": "number"
         },
@@ -679,13 +679,13 @@
           "type": "number"
         },
         "length_m": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Length M",
           "type": "number"
         },
         "edge_to_flow_deg": {
-          "maximum": 180,
-          "minimum": 0,
+          "maximum": 180.0,
+          "minimum": 0.0,
           "title": "Edge To Flow Deg",
           "type": "number"
         },
@@ -714,26 +714,164 @@
       "title": "Lap",
       "type": "object"
     },
+    "OperatingPoint": {
+      "additionalProperties": false,
+      "description": "Symmetric, prescribed aircraft state for matched comparisons. No trim or power solver.\n\nA null field is undeclared. It is reported and never assumed.",
+      "properties": {
+        "altitude_ft": {
+          "maximum": 36089.238845144355,
+          "minimum": 0.0,
+          "title": "Altitude Ft",
+          "type": "number"
+        },
+        "ktas": {
+          "exclusiveMinimum": 0.0,
+          "title": "Ktas",
+          "type": "number"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "isa_offset_K": {
+          "default": 0.0,
+          "maximum": 100.0,
+          "minimum": -100.0,
+          "title": "Isa Offset K",
+          "type": "number"
+        },
+        "mass_kg": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mass Kg"
+        },
+        "lift_over_weight": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lift Over Weight"
+        },
+        "reference_length_m": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference Length M"
+        },
+        "elevator_deg": {
+          "anyOf": [
+            {
+              "maximum": 90.0,
+              "minimum": -90.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Elevator Deg"
+        },
+        "trim_reference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trim Reference"
+        },
+        "power_per_prop_W": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Power Per Prop W"
+        },
+        "prop_rpm": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prop Rpm"
+        },
+        "cooling_schedule": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cooling Schedule"
+        }
+      },
+      "required": [
+        "altitude_ft",
+        "ktas",
+        "source"
+      ],
+      "title": "OperatingPoint",
+      "type": "object"
+    },
     "PlateInput": {
       "additionalProperties": false,
       "properties": {
         "x_m": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "X M",
           "type": "number"
         },
         "Ue_m_s": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Ue M S",
           "type": "number"
         },
         "rho_kg_m3": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Rho Kg M3",
           "type": "number"
         },
         "mu_Pa_s": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Mu Pa S",
           "type": "number"
         }
@@ -756,12 +894,12 @@
           "type": "string"
         },
         "height_m": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Height M",
           "type": "number"
         },
         "frontal_area_m2": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Frontal Area M2",
           "type": "number"
         }
@@ -783,14 +921,14 @@
           "type": "string"
         },
         "area_m2": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Area M2",
           "type": "number"
         },
         "ks_m": {
           "anyOf": [
             {
-              "minimum": 0,
+              "minimum": 0.0,
               "type": "number"
             },
             {
@@ -803,7 +941,7 @@
         "rms_m": {
           "anyOf": [
             {
-              "exclusiveMinimum": 0,
+              "exclusiveMinimum": 0.0,
               "type": "number"
             },
             {
@@ -827,7 +965,7 @@
         },
         "baseline_ks_m": {
           "default": 0.0,
-          "minimum": 0,
+          "minimum": 0.0,
           "title": "Baseline Ks M",
           "type": "number"
         },
@@ -853,13 +991,13 @@
           "type": "number"
         },
         "length_m": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Length M",
           "type": "number"
         },
         "edge_to_flow_deg": {
-          "maximum": 180,
-          "minimum": 0,
+          "maximum": 180.0,
+          "minimum": 0.0,
           "title": "Edge To Flow Deg",
           "type": "number"
         },
@@ -898,7 +1036,7 @@
       "additionalProperties": false,
       "properties": {
         "q_edge_Pa": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Q Edge Pa",
           "type": "number"
         },
@@ -915,7 +1053,7 @@
         "thickness_m": {
           "anyOf": [
             {
-              "exclusiveMinimum": 0,
+              "exclusiveMinimum": 0.0,
               "type": "number"
             },
             {
@@ -948,8 +1086,8 @@
         },
         "drag_projection": {
           "default": 1.0,
-          "maximum": 1,
-          "minimum": 0,
+          "maximum": 1.0,
+          "minimum": 0.0,
           "title": "Drag Projection",
           "type": "number"
         },
@@ -992,27 +1130,27 @@
           "type": "string"
         },
         "area_m2": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Area M2",
           "type": "number"
         },
         "clean_xc": {
-          "maximum": 1,
-          "minimum": 0,
+          "maximum": 1.0,
+          "minimum": 0.0,
           "title": "Clean Xc",
           "type": "number"
         },
         "trips_xc": {
           "items": {
-            "maximum": 1,
-            "minimum": 0,
+            "maximum": 1.0,
+            "minimum": 0.0,
             "type": "number"
           },
           "title": "Trips Xc",
           "type": "array"
         },
         "delta_cf": {
-          "minimum": 0,
+          "minimum": 0.0,
           "title": "Delta Cf",
           "type": "number"
         },
@@ -1045,8 +1183,7 @@
           "type": "string"
         },
         "operating_point": {
-          "title": "Operating Point",
-          "type": "string"
+          "$ref": "#/$defs/OperatingPoint"
         },
         "flow_reference": {
           "title": "Flow Reference",
@@ -1110,13 +1247,13 @@
           "type": "number"
         },
         "length_m": {
-          "exclusiveMinimum": 0,
+          "exclusiveMinimum": 0.0,
           "title": "Length M",
           "type": "number"
         },
         "edge_to_flow_deg": {
-          "maximum": 180,
-          "minimum": 0,
+          "maximum": 180.0,
+          "minimum": 0.0,
           "title": "Edge To Flow Deg",
           "type": "number"
         },
@@ -1135,7 +1272,7 @@
         },
         "h_over_delta": {
           "items": {
-            "exclusiveMinimum": 0,
+            "exclusiveMinimum": 0.0,
             "type": "number"
           },
           "minItems": 2,
@@ -1144,7 +1281,7 @@
         },
         "cd_edge": {
           "items": {
-            "minimum": 0,
+            "minimum": 0.0,
             "type": "number"
           },
           "minItems": 2,
@@ -1237,7 +1374,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": "0.1",
+      "const": "0.2",
       "title": "Schema Version",
       "type": "string"
     },
@@ -1273,12 +1410,10 @@
       "type": "array"
     },
     "method_cards": {
-      "additionalProperties": true,
       "title": "Method Cards",
       "type": "object"
     },
     "expected": {
-      "additionalProperties": true,
       "title": "Expected",
       "type": "object"
     }

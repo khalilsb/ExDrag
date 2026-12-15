@@ -1,6 +1,6 @@
 # Synthetic teaching inventory. No ATR production geometry, settings or limits.
 # Survey references S001-S039 refer to Feature_Survey.csv. See docs/ATR42_INVENTORY.md.
-version: "1"
+version: "2"
 id: atr42_inventory
 configuration: ATR 42-600 scale demonstrator, clean, gear retracted, full aircraft
 applicability: Illustrative assumptions only. No measured installations or performance validation.
@@ -95,7 +95,6 @@ stations:
 # Symmetric power in W per propeller. Placeholder states are matching constraints only.
 points:
   climb:
-    version: "1"
     altitude_ft: 10000
     ktas: 200
     mass_kg: 17670
@@ -108,7 +107,6 @@ points:
     cooling_schedule: assumed_high
     source: Illustrative climb
   cruise:
-    version: "1"
     altitude_ft: 24000
     ktas: 289
     mass_kg: 17670
@@ -121,7 +119,6 @@ points:
     cooling_schedule: assumed_normal
     source: ATR 2022 maximum cruise altitude, speed and mass only. Other settings assumed.
   descent:
-    version: "1"
     altitude_ft: 15000
     ktas: 230
     mass_kg: 17670

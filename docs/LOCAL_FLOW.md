@@ -29,7 +29,7 @@ Samples must be monotone, reach the stated edge speed and resolve the approach t
 
 An optional `smooth_tau_wall_Pa` represents shear on the smooth datum. The existing equilibrium rough-wall method uses $C_f=\tau_w/q_e$ and the supplied $\delta_{99}$ when this input is present. Set `applicability` to document the scope of a supplied shear or a nonzero streamwise `dp_ds_Pa_m` value. A positive gradient denotes rising pressure downstream. Gradient is reported as a diagnostic. Its effect can enter through a matched upstream profile and shear. A direct pressure-gradient correction to the historical drag correlations remains open. The profile does not imply a one-seventh-power fit for TN 695 methods. Use the [method limits](METHODS.md) when assigning data to features.
 
-The reduced solver snapshot holds the station pressure, thickness and optional `smooth_wall` state. The raw profile and station attribution are retained in the flow-plan snapshot. The released v0.4.0 wheel can replay original inputs and new snapshots without supplied wall data. Use the current source for snapshots containing `smooth_wall`.
+The reduced solver snapshot holds the station pressure, thickness and optional `smooth_wall` state. The raw profile and station attribution are retained in the flow-plan snapshot. Replay these snapshots with the current source. The v0.4.0 wheel cannot read schema 0.2.
 
 ## Results for the supplied inputs
 

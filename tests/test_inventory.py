@@ -1,5 +1,4 @@
 import csv
-import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -41,7 +40,7 @@ class InventoryTests(unittest.TestCase):
             manual.append(dict(id=f"door_{side}.seal", effect=f"door_{side}.seal_leakage",
                                zone="fuselage", action="unresolved", owner="systems",
                                geometry=dict(type="unmodeled", reason="Need seal pressure")))
-        expected = evaluate(Case(schema_version="0.1", case=case.case, baseline=case.baseline,
+        expected = evaluate(Case(schema_version="0.2", case=case.case, baseline=case.baseline,
                                  features=manual))
         for row in expected["rows"]:
             for field in ("id", "zone", "station", "status", "owner", "count", "basis",
@@ -98,7 +97,7 @@ class InventoryTests(unittest.TestCase):
         self.plan.stations["wing"].speed_ratio = .9
         self.plan.stations["wing"].drag_projection = .8
         case = self.plan.build("cruise", "nominal")
-        state = json.loads(case.study.operating_point)
+        state = case.study.operating_point.resolved(case.baseline.S_ref_m2)
         self.assertAlmostEqual(state["mach"], .478126115)
         self.assertAlmostEqual(state["lift_N"], 17670*9.80665)
         self.assertAlmostEqual(state["CL"], 17670*9.80665/(54.5*6284.26786062))

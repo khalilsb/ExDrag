@@ -33,9 +33,19 @@
     "drag_area_m2": 0.001570706472673174,
     "force_N": 9.870740204687834
   },
-  "input_sha256": "9d94623067b60446378ec17814cf82dbc6f2d58f4fe488826a30d24d035e7832",
+  "flight_state": {
+    "CL": 0.5059481761288168,
+    "Re_ref": null,
+    "lift_N": 173283.5055,
+    "mach": 0.47812611500052665,
+    "mu_Pa_s": 1.5502281054624335e-05,
+    "q_Pa": 6284.267860619388,
+    "rho_kg_m3": 0.5686067816520142,
+    "speed_m_s": 148.67444444444445
+  },
+  "input_sha256": "f064d7905b72cf7c6f40d766102dbd117ffa70949e95cc49bb7498a563bed8ac",
   "missing_effects": [],
-  "package_version": "0.4.0",
+  "package_version": "0.5.0.dev0",
   "q_inf_Pa": 6284.26786062,
   "rows": [
     {
@@ -309,7 +319,7 @@
       "zone": "propulsion"
     }
   ],
-  "schema_version": "0.1",
+  "schema_version": "0.2",
   "screening": {
     "counts": 0.2882030225088393,
     "delta_cd": 2.8820302250883927e-05,
@@ -333,11 +343,32 @@
     ],
     "flow_reference": "FREESTREAM-PROXY-01",
     "geometry_revision": "Fig10d",
-    "operating_point": "ISA FL240, 289 KTAS, 95 percent of 18600 kg",
+    "operating_point": {
+      "altitude_ft": 24000.0,
+      "cooling_schedule": null,
+      "elevator_deg": null,
+      "isa_offset_K": 0.0,
+      "ktas": 289.0,
+      "lift_over_weight": 1.0,
+      "mass_kg": 17670.0,
+      "power_per_prop_W": null,
+      "prop_rpm": null,
+      "reference_length_m": null,
+      "source": "ATR 2022 maximum cruise altitude, speed and mass, 95 percent of 18600 kg",
+      "trim_reference": null
+    },
     "purpose": "Compare transverse lap treatments at fixed geometry and local flow",
     "scope_reference": "ATR42-TEACHING-SUBSET-01"
   },
   "supplied": null,
+  "undeclared_conditions": [
+    "reference_length_m",
+    "elevator_deg",
+    "trim_reference",
+    "power_per_prop_W",
+    "prop_rpm",
+    "cooling_schedule"
+  ],
   "unresolved": [
     "door_group.seal",
     "windows.recess",

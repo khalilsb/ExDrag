@@ -57,8 +57,12 @@ def evaluate(case: Case | dict) -> dict:
             return None
         return normalize(fsum(r["force_N"] for r in group), c.q_inf_Pa, b.S_ref_m2)
 
+    point = m.study.operating_point if m.study else None
     return dict(**identity(m), schema_version=m.schema_version,
-                study=m.study.model_dump() if m.study else None, missing_effects=absent, baseline=b.id, case=c.id, S_ref_m2=b.S_ref_m2,
+                study=m.study.model_dump() if m.study else None,
+                flight_state=point.derived(b.S_ref_m2) if point else None,
+                undeclared_conditions=point.undeclared() if point else [],
+                missing_effects=absent, baseline=b.id, case=c.id, S_ref_m2=b.S_ref_m2,
                 q_inf_Pa=c.q_inf_Pa, rows=rows, unresolved=missing,
                 boundary_layers={key: asdict(layer) for key, station in c.local_flow.items()
                                  if (layer := station.plate_result()) is not None},

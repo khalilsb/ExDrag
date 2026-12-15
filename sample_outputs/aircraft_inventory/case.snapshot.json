@@ -229,7 +229,7 @@
   "expected": {},
   "features": [],
   "method_cards": {},
-  "schema_version": "0.1",
+  "schema_version": "0.2",
   "study": {
     "applicability": "Example configuration only",
     "configuration": "Demo twin turboprop, clean cruise",
@@ -245,7 +245,20 @@
     ],
     "flow_reference": "Analytic stations PLATE-DEMO-01",
     "geometry_revision": "DEMO-OML-01",
-    "operating_point": "Synthetic cruise at 90 m/s, prescribed cooling flow",
+    "operating_point": {
+      "altitude_ft": 6772.624,
+      "cooling_schedule": "Prescribed synthetic cooling flow",
+      "elevator_deg": null,
+      "isa_offset_K": 0.0,
+      "ktas": 174.946004,
+      "lift_over_weight": null,
+      "mass_kg": null,
+      "power_per_prop_W": null,
+      "prop_rpm": null,
+      "reference_length_m": null,
+      "source": "Synthetic cruise at 90 m/s. Altitude chosen for a density of 1.0 kg/m\u00b3.",
+      "trim_reference": null
+    },
     "purpose": "Demonstrate partial coverage and baseline ownership",
     "scope_reference": "DEMO-SURVEY-01"
   }

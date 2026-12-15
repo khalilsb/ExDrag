@@ -270,7 +270,7 @@
     }
   ],
   "method_cards": {},
-  "schema_version": "0.1",
+  "schema_version": "0.2",
   "study": {
     "applicability": "Partial illustrative inventory only. No surveyed ATR detail or measured drag.",
     "configuration": "ATR 42-600 scale example, clean configuration",
@@ -288,7 +288,20 @@
     ],
     "flow_reference": "FREESTREAM-PROXY-01",
     "geometry_revision": "A",
-    "operating_point": "ISA FL240, 289 KTAS, 95 percent of 18600 kg",
+    "operating_point": {
+      "altitude_ft": 24000.0,
+      "cooling_schedule": null,
+      "elevator_deg": null,
+      "isa_offset_K": 0.0,
+      "ktas": 289.0,
+      "lift_over_weight": 1.0,
+      "mass_kg": 17670.0,
+      "power_per_prop_W": null,
+      "prop_rpm": null,
+      "reference_length_m": null,
+      "source": "ATR 2022 maximum cruise altitude, speed and mass, 95 percent of 18600 kg",
+      "trim_reference": null
+    },
     "purpose": "Compare transverse lap treatments at fixed geometry and local flow",
     "scope_reference": "ATR42-TEACHING-SUBSET-01"
   }

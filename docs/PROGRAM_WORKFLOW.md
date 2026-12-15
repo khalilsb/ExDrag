@@ -29,7 +29,7 @@ Copy the approved keys into `study.expected_effects` and set `scope_reference` t
 
 ## 3. Manage the operating points
 
-Use one case per configuration and operating point. Record the atmosphere, speed, Mach, target lift, incidence, sideslip, weight/CG if relevant, control state, power per propeller, transition scenario, heat rejection, door schedule and flow source. Use a referenced condition table for values beyond the structured case fields. Define separate points for powered climb, cruise and low-power descent. Check changes in propeller loading and cooling between electric and hybrid operation.
+Use one case per configuration and operating point. Record the atmosphere, speed, Mach, target lift, incidence, sideslip, weight/CG if relevant, control state, power per propeller, transition scenario, heat rejection, door schedule and flow source. Enter altitude, airspeed, mass, trim, power and cooling in the typed [operating point](CASE_FORMAT.md#operating-point). Use a referenced condition table for values beyond it, such as incidence, sideslip and CG. Define separate points for powered climb, cruise and low-power descent. Check changes in propeller loading and cooling between electric and hybrid operation.
 
 Keep aircraft inputs separate from the reusable package. One possible folder convention is `<aircraft>/<configuration>/<study-revision>/<point>/<run-id>/`. Use a fresh output path for each review. Retain the exact wheel or source revision, dependency versions, original case, survey and external evidence alongside the run. The manifest covers only the generated files.
 
@@ -58,7 +58,7 @@ python -m exdrag --verify results/cruise-review-01
 
 Omit `-o` for a console review. An export requires a fresh folder. Inspect `comparison.json` for the two input identities, expected lists, missing and unresolved items, baseline evidence, blockers and signed totals. The `effects.csv` table displays both owners, methods, quantities, evidence and individual deltas. Verification checks the export manifest. From Python, `verify_comparison(folder, runs=(before, after))` also repeats the comparison against the original bundles.
 
-The comparator verifies both input manifests and reads their saved ledger values. It requires study records, identical configuration and operating point descriptions, the same flow reference and resolved station inputs, positive freestream pressure, equal area and transition datum, and matching solver and catalog identities. Record symmetry explicitly in the configuration. Reviewers must establish that free-text metadata on older runs describes matched physical conditions. The comparison cannot infer omitted power or trim states.
+The comparator verifies both input manifests and reads their saved ledger values. It requires study records, an identical configuration and typed operating point, the same flow reference and resolved station inputs, positive freestream pressure, equal area and transition datum, and matching solver and catalog identities. Record symmetry explicitly in the configuration. A mismatch is rejected before export and names each differing field with both values. Fields undeclared in both runs are listed as `undeclared_conditions`. Reviewers must establish that those states matched.
 
 | Output | Interpretation |
 |---|---|

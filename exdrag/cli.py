@@ -48,6 +48,8 @@ def main(argv=None):
         for row in result["rows"]:
             if row["change"] not in ("unchanged", "unresolved", "included", "covered"):
                 print(f"{row['effect']:<32} {row['change']:<24} {display(row['delta_counts'])} counts")
+        if result["undeclared_conditions"]:
+            print("Not checked, undeclared in both runs - " + ", ".join(result["undeclared_conditions"]))
         for reason in result["blockers"]:
             print(f"Aggregate withheld - {reason}")
         for key, label in (("matched_effect_delta", "Matched additions"),

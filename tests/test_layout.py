@@ -80,13 +80,13 @@ class Matching(unittest.TestCase):
             ("baseline", "S_ref_m2", 60.0, "baseline S_ref_m2"),
             ("baseline", "id", "other", "baseline id"),
             ("case", "V_inf_m_s", 1.0, "freestream or local flow: V_inf_m_s"),
-            ("study", "operating_point", "other", "study operating_point"),
+            ("study", "flow_reference", "other", "study flow_reference"),
         ):
             with self.subTest(field=field):
                 other = self.b.model_copy(deep=True)
                 setattr(getattr(other, part), field, value)
                 with self.assertRaisesRegex(ValueError, message):
-                    require_matched(self.a, other, ("operating_point",))
+                    require_matched(self.a, other, ("operating_point", "flow_reference"))
 
     def test_narrower_rules_are_explicit(self):
         self.b.baseline.id = "other"
