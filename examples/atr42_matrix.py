@@ -9,7 +9,7 @@ from pydantic import Field
 from exdrag import Case, evaluate, load_case, write_results
 from exdrag.io import UniqueLoader
 from exdrag.schema import Positive, Record
-from exdrag.conditions import Point
+from exdrag.conditions import OperatingPoint, Point
 from exdrag.studies.common import compare
 
 CASES = Path(__file__).resolve().parents[1] / "cases"
@@ -41,7 +41,8 @@ def make_case(base, config, phase, variant):
     dims = config.scenarios[variant]
     flow = point.flow()
     model = base.model_copy(deep=True)
-    model.study.operating_point = f"{phase} ISA {point.altitude_ft:g} ft {point.ktas:g} KTAS. {point.source}"
+    # The matrix declares altitude and speed only. Mass, trim and power stay undeclared.
+    model.study.operating_point = OperatingPoint(**point.model_dump())
     model.study.geometry_revision = f"matrix-{variant}"
     model.study.purpose = "Screen ring thickness and cowl roughness at one flight condition"
     model.case.id = f"atr42.{phase}.{variant}"

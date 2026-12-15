@@ -32,9 +32,12 @@ python -m exdrag cases/aircraft_inventory.yaml -o sample_outputs/aircraft_invent
 python -m exdrag --verify sample_outputs/aircraft_inventory
 python -m exdrag --catalog > sample_outputs/empirical_catalog.json
 python -m examples.sweep
+python -m exdrag.studies inventory cases/atr42_inventory.yaml -o results/frozen-matrix
 python -c "import shutil; shutil.copyfile('results/lap_sensitivity.csv','sample_outputs/lap_sensitivity.csv')"
 python -m pip wheel --no-deps --wheel-dir dist .
 ```
+
+Copy `matrix.csv` from `results/frozen-matrix` to `sample_outputs/atr42_inventory/` only after comparing its values with the archived file and recording the reason.
 
 Inspect generated changes against the previous version. Clear stale wheels from the release staging area by selecting only the intended version when packaging. Include the current wheel, sources, cases, docs, tests and example outputs. Exclude build caches, virtual environments, user results and controlled datasets.
 

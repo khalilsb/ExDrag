@@ -2,6 +2,8 @@
 
 ## Unreleased · v0.5 development
 
+- Replaced the free-text `study.operating_point` with a typed [flight condition](docs/CASE_FORMAT.md#operating-point) shared by cases and plans. It covers altitude, airspeed, ISA temperature offset, mass, lift, trim, propeller state and cooling schedule. Cases whose freestream disagrees with the declared condition are rejected. Comparisons name each differing physical field and ignore the `source` note. Reports list undeclared fields. A zero-airspeed ground state is accepted.
+- **Format change.** The case schema is 0.2 and the inventory plan version is 2. Earlier cases, plans and saved runs are not read. The source version is 0.5.0.dev0. Reference bundles were regenerated. Their ledgers are byte-identical and no drag value changed.
 - Arranged the package in [enforced layers](docs/ARCHITECTURE.md). Plan, local-flow, ranking and sweep code moved into `exdrag.studies`. `exdrag.study` still works. The development-only paths `exdrag.inventory`, `exdrag.local_flow` and `exdrag.sensitivity` became `exdrag.studies.plan`, `.local_flow` and `.ranking`.
 - Replaced three matched-condition checks with `exdrag.matching`. Error messages now name the first differing field. Local methods register once with their thickness requirement.
 - Study reports take their heading from the plan configuration, with no aircraft names in the library. Only the study `index.html` pages and the manifests that hash them changed. All numerical files are byte-identical.

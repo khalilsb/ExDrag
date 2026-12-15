@@ -1,6 +1,6 @@
 # Illustrative data model for the first lap example in the plan.
 # No aircraft measurements or production release implied.
-schema_version: "0.1"
+schema_version: "0.2"
 baseline:
   id: synthetic_smooth
   S_ref_m2: 60.0

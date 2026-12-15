@@ -1,5 +1,5 @@
 # Synthetic engineering demonstration only. No program geometry or flight data.
-schema_version: "0.1"
+schema_version: "0.2"
 baseline:
   id: smooth_oml_demo
   S_ref_m2: 60.0

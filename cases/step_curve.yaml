@@ -1,5 +1,5 @@
 # Arithmetic fixture only. Curve values are invented to exercise interpolation.
-schema_version: "0.1"
+schema_version: "0.2"
 baseline: {id: flat_plate, S_ref_m2: 60.0, transition: fully_turbulent}
 case:
   id: step_interpolation

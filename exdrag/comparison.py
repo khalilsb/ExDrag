@@ -158,7 +158,7 @@ def compare_saved(before, after, *, bridge=None):
             terms.extend(sign*r["counts"] for r in report["rows"]
                          if r["action"] == "add" and r["counts"] is not None)
         reconstructed = normalize(fsum(terms)*q*area/1e4, q, area)
-    return dict(version="1", before=_identity(left), after=_identity(right),
+    return dict(version="2", undeclared_conditions=left["undeclared_conditions"], before=_identity(left), after=_identity(right),
                 S_ref_m2=area, q_inf_Pa=q, rows=rows, blockers=blockers,
                 matched_effect_delta=matched, fixed_scope_delta=matched if not blockers and not bridge else None,
                 bridge=bridge.model_dump() if bridge else None, reconstructed_delta=reconstructed)

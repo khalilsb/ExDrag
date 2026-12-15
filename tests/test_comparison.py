@@ -9,9 +9,12 @@ import unittest
 from exdrag import (Case, compare_saved, evaluate, load_case, verify_comparison,
                     write_comparison, write_results)
 from exdrag.cli import main
+from exdrag.conditions import OperatingPoint
 from exdrag.studies.plan import load_inventory
 
 ROOT = Path(__file__).resolve().parents[1]
+# Standard density is 1.0 kg/m³ here, so 100 m/s gives 5000 Pa.
+POINT = OperatingPoint(altitude_ft=6772.624, ktas=194.384449, source="Synthetic cruise")
 
 
 class SavedComparisons(unittest.TestCase):
@@ -20,9 +23,9 @@ class SavedComparisons(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.base = Case.model_validate(dict(
-            schema_version="0.1",
+            schema_version="0.2",
             study=dict(configuration="Full aircraft", geometry_revision="A",
-                       operating_point="Cruise", flow_reference="FLOW-1",
+                       operating_point=POINT.model_dump(), flow_reference="FLOW-1",
                        scope_reference="Rev1", expected_effects=["mount"]),
             case=dict(id="before", q_inf_Pa=5000, V_inf_m_s=100),
             baseline=dict(id="smooth", S_ref_m2=50, transition="fully_turbulent"),
@@ -119,7 +122,7 @@ class SavedComparisons(unittest.TestCase):
         self.assertIsNone(result["fixed_scope_delta"])
 
     def test_unmatched_and_reclassified(self):
-        for obj, key, value in (("case", "q_inf_Pa", 4999), ("baseline", "S_ref_m2", 49),
+        for obj, key, value in (("case", "q_inf_Pa", 4999.9), ("baseline", "S_ref_m2", 49),
                                 ("baseline", "transition", "unknown"),
                                 ("study", "configuration", "Half model"),
                                 ("study", "flow_reference", "other")):
@@ -149,7 +152,7 @@ class SavedComparisons(unittest.TestCase):
         with redirect_stderr(StringIO()) as captured, self.assertRaises(SystemExit) as caught:
             main(["--compare", str(before), str(after), "-o", str(out)])
         self.assertEqual(caught.exception.code, 2)
-        self.assertIn("operating_point", captured.getvalue())
+        self.assertIn("operating_point: power_per_prop_W (1100000.0 / 1100001.0)", captured.getvalue())
         self.assertFalse(out.exists())
 
     def test_archived_joint_profiles_strict_csv_and_fresh_destination(self):

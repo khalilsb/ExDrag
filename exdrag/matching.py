@@ -20,5 +20,9 @@ def require_matched(a: Case, b: Case, study_fields, *, baseline=tuple(Baseline.m
             if field != "id" and getattr(a.case, field) != getattr(b.case, field):
                 raise ValueError(f"Different freestream or local flow: {field}")
     for field in study_fields:
-        if getattr(a.study, field) != getattr(b.study, field):
+        if field == "operating_point":
+            changed = a.study.operating_point.differences(b.study.operating_point)
+            if changed:
+                raise ValueError(f"Different study operating_point: {', '.join(changed)}")
+        elif getattr(a.study, field) != getattr(b.study, field):
             raise ValueError(f"Different study {field}")

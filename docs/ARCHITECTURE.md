@@ -41,8 +41,8 @@ The package is arranged in layers. A module imports from its own layer or a lowe
 
 These need a design decision or a format change before the related [milestone](../ROADMAP.md#program-milestones).
 
-- The operating point inside a case is text. A typed flight condition is the next planned change.
-- The case reader accepts one schema version. A later format change needs a reader for archived versions and a documented migration.
+- The case reader accepts only the current schema version. Before controlled program data exist, a format change regenerates the examples. After that, it needs a reader for archived versions and a documented migration.
+- Operating points are symmetric. Incidence, sideslip, CG, flap setting and unequal propeller power have no fields.
 - Serial and modification applicability is free text.
 - The empirical catalog is packaged. Controlled program data needs a separate, identified source that enters the provenance record.
 - The three flow variants are fixed by the flow study format.

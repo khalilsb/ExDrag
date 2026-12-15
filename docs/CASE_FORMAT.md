@@ -6,7 +6,7 @@
 
 The source-only [v0.5 inventory format](ATR42_INVENTORY.md) is a study plan. Use `python -m examples.atr42_inventory` or `exdrag-study inventory plan.yaml -o folder` to compile it. The resulting snapshots work with the standard case CLI.
 
-The reader accepts UTF-8 YAML and JSON. Use quoted `schema_version: "0.1"` for this release. The case format and package version have separate identities. Use SI units and angles in degrees. Duplicate mapping keys and unexpected fields cause validation errors. Quote text that YAML might interpret as a date, number or boolean.
+The reader accepts UTF-8 YAML and JSON. Use quoted `schema_version: "0.2"`. Version 0.1 files are rejected. Replace the old `operating_point` text with the [typed record](#operating-point) and rerun. The case format and package version have separate identities. Use SI units and angles in degrees. Duplicate mapping keys and unexpected fields cause validation errors. Quote text that YAML might interpret as a date, number or boolean.
 
 | Field | Meaning |
 |---|---|
@@ -17,6 +17,33 @@ The reader accepts UTF-8 YAML and JSON. Use quoted `schema_version: "0.1"` for t
 | `method_cards` and `expected` | Legacy example annotations. The calculation uses the packaged coefficient records and the selected geometry. |
 
 Use letters or digits at the start of IDs. Subsequent characters may include underscores, periods and hyphens. Use revision-specific output paths that are legal on the target OS. Keep the survey and evidence references accessible to future reviewers.
+
+## Operating point
+
+`study.operating_point` declares the flight condition. Plans use the same record for each phase.
+
+| Field | Meaning |
+|---|---|
+| `altitude_ft`, `ktas`, `source` | Required. Pressure altitude up to 11 km, true airspeed and the origin of the values. Zero airspeed declares a ground state, for example a static cooling run. Comparisons ignore `source`. |
+| `isa_offset_K` | Temperature offset from standard at that pressure altitude. Defaults to 0. |
+| `mass_kg`, `lift_over_weight` | Together give lift and $C_L$ on the reference area |
+| `reference_length_m` | Gives the study Reynolds number |
+| `elevator_deg`, `trim_reference` | Declared trim state |
+| `power_per_prop_W`, `prop_rpm` | Symmetric propeller state |
+| `cooling_schedule` | Name of the cooling configuration |
+
+```yaml
+operating_point:
+  source: Cruise condition table, revision B
+  altitude_ft: 24000
+  ktas: 289
+  mass_kg: 17670
+  lift_over_weight: 1
+```
+
+`case.q_inf_Pa` and `V_inf_m_s` must agree with this condition within 0.01%. Trim, power and cooling constrain matching only. They do not change the drag methods.
+
+Fields after `isa_offset_K` are optional in a case. An omitted field stays null and appears in `undeclared_conditions` in the report. Inventory plans require every field. The report's `flight_state` gives SI speed, pressure, density, viscosity, Mach, lift, $C_L$ and Reynolds number, with null where an input is undeclared.
 
 ## Feature ownership
 

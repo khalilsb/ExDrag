@@ -4,7 +4,7 @@ This is a Python regional-aircraft excrescence drag tool. Read START_HERE.md, RE
 
 ## Current checkpoint
 
-The solver and frozen reference cases are v0.4.0. The first v0.5 development increment is examples/atr42_matrix.py with cases/atr42_matrix.yaml and tests/test_matrix.py. It adds three ISA points and three paired sensitivity scenarios. The reference results are in sample_outputs/atr42_matrix. The solver wheel predates these source-only studies. Run the examples from the repository root.
+The drag methods and reference values are v0.4.0. Source reports 0.5.0.dev0 and reads case schema 0.2 only, with a typed `study.operating_point`. The first v0.5 development increment is examples/atr42_matrix.py with cases/atr42_matrix.yaml and tests/test_matrix.py. It adds three ISA points and three paired sensitivity scenarios. The reference results are in sample_outputs/atr42_matrix. The solver wheel predates these source-only studies. Run the examples from the repository root.
 
 Use the project virtual environment. On Windows, substitute .venv\Scripts\python.exe for python. See START_HERE.md for setup.
 

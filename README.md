@@ -2,7 +2,7 @@
 
 **Development workspace** · [Start here](START_HERE.md) · [Nine-case study](sample_outputs/atr42_matrix/index.html) · [Codex project guidance](AGENTS.md)
 
-**Aircraft excrescence drag buildup · v0.4.0 · Python 3.10+**
+**Aircraft excrescence drag buildup · v0.5 development · Python 3.10+**
 
 The [v0.5 development study](docs/ATR42_INVENTORY.md) expands the ATR-scale example to 70 physical keys with reusable assemblies, six groups of manufacturing limits and three matched ISA conditions. Run it from the source checkout.
 
@@ -11,7 +11,7 @@ python -m examples.atr42_inventory
 python -m examples.atr42_inventory --verify results/atr42_inventory
 ```
 
-Open `results/atr42_inventory/index.html` for the nine scenarios and per-effect comparisons. Nominal cruise evaluates 0.756008 counts with 50 open effects. This synthetic inventory is separate from the original 0.505392-count study. The solver methods and released wheel remain at v0.4.0.
+Open `results/atr42_inventory/index.html` for the nine scenarios and per-effect comparisons. Nominal cruise evaluates 0.756008 counts with 50 open effects. This synthetic inventory is separate from the original 0.505392-count study. The drag methods are unchanged from v0.4.0. The case format is now 0.2, which the released v0.4.0 wheel cannot read.
 
 Run `python -m examples.atr42_sensitivity` for the [one-group-at-a-time study](docs/ATR42_INVENTORY.md#rank-manufacturing-tolerances). Open `results/atr42_sensitivity/index.html` to compare all six ranges within each phase and trace each result to its case. The largest sampled ranges come from cowl finish and fuselage ring thickness.
 
@@ -41,7 +41,7 @@ python -m exdrag cases/example_case.yaml --strict -o results/lap
 python -m exdrag --verify results/lap
 ```
 
-The release wheel installs with `python -m pip install dist/exdrag-0.4.0-py3-none-any.whl`. Both installation paths use Pydantic 2.8–2.x and PyYAML 6.x. The wheel contains the calculation library and empirical data. The source bundle also contains cases, examples, tests and guides.
+The v0.4.0 release wheel installs with `python -m pip install dist/exdrag-0.4.0-py3-none-any.whl`. It reads only the earlier 0.1 case format, so use the source install for the cases in this checkout. Both installation paths use Pydantic 2.8–2.x and PyYAML 6.x. The wheel contains the calculation library and empirical data. The source bundle also contains cases, examples, tests and guides.
 
 The 0.6 mm aft-facing lap should give **3.222796 N**, **0.0006445593 m²** and **0.107427 counts**. Open `results/lap/summary.html` in a browser. One count equals $10^{-4}$ of drag coefficient on the specified reference area.
 

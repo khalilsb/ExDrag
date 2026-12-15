@@ -1,10 +1,15 @@
 # Public size and cruise datum only. All local geometry, station data and counts are illustrative.
 # See docs/ATR42.md. Each row describes one item. The ledger applies count once.
-schema_version: "0.1"
+schema_version: "0.2"
 study:
   configuration: ATR 42-600 scale example, clean configuration
   geometry_revision: A
-  operating_point: ISA FL240, 289 KTAS, 95 percent of 18600 kg
+  operating_point:
+    source: ATR 2022 maximum cruise altitude, speed and mass, 95 percent of 18600 kg
+    altitude_ft: 24000
+    ktas: 289
+    mass_kg: 17670
+    lift_over_weight: 1
   flow_reference: FREESTREAM-PROXY-01
   scope_reference: ATR42-TEACHING-SUBSET-01
   applicability: Partial illustrative inventory only. No surveyed ATR detail or measured drag.

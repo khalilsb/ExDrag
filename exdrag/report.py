@@ -36,8 +36,22 @@ footer{margin-top:28px}tr{break-inside:avoid}@media print{body{padding:0;font-si
                  f' &nbsp; · &nbsp; q<sub>∞</sub> {report["q_inf_Pa"]:g} Pa')
     study = report.get("study")
     if study:
-        parts.append('<p>' + ' · '.join(escape(study[key]) for key in
-                     ('configuration', 'geometry_revision', 'operating_point')) + '</p>')
+        point, state = study["operating_point"], report["flight_state"]
+        parts.append(f'<p>{escape(study["configuration"])} · {escape(study["geometry_revision"])}</p>')
+        offset = f' {point["isa_offset_K"]:+g} K' if point["isa_offset_K"] else ''
+        line = [f'{point["altitude_ft"]:,.0f} ft ISA{offset}', f'{point["ktas"]:g} KTAS', f'Mach {state["mach"]:.3f}']
+        for value, text in ((state["CL"], "C<sub>L</sub> {:.3f}"), (point["elevator_deg"], "Elevator {:g}°"),
+                            (point["power_per_prop_W"], "{:,.0f} W per propeller"),
+                            (point["prop_rpm"], "{:,.0f} rpm")):
+            if value is not None:
+                line.append(text.format(value))
+        for key in ("trim_reference", "cooling_schedule"):
+            if point[key]:
+                line.append(escape(point[key]))
+        parts.append('<p>' + ' · '.join(line) + f'<small>{escape(point["source"])}</small></p>')
+        if report["undeclared_conditions"]:
+            parts.append('<small>Undeclared flight conditions — '
+                         + escape(', '.join(report["undeclared_conditions"])) + '</small>')
     if report.get("missing_effects"):
         parts.append('<aside>Incomplete scope. Missing expected effects — '
                      + escape(', '.join(report["missing_effects"])) + '</aside>')

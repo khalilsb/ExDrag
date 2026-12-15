@@ -1,9 +1,13 @@
 # Illustrative dimensions. Use component-local effect IDs.
-schema_version: "0.1"
+schema_version: "0.2"
 study:
   configuration: Demo twin turboprop, clean cruise
   geometry_revision: DEMO-OML-01
-  operating_point: Synthetic cruise at 90 m/s, prescribed cooling flow
+  operating_point:
+    source: Synthetic cruise at 90 m/s. Altitude chosen for a density of 1.0 kg/m³.
+    altitude_ft: 6772.624
+    ktas: 174.946004
+    cooling_schedule: Prescribed synthetic cooling flow
   flow_reference: Analytic stations PLATE-DEMO-01
   scope_reference: DEMO-SURVEY-01
   applicability: Example configuration only

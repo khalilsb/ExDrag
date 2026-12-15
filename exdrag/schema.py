@@ -5,6 +5,7 @@ from typing import Annotated, Literal, Union
 from pydantic import Field, model_serializer, model_validator
 
 from .boundary_layer import flat_plate
+from .conditions import OperatingPoint
 from .records import Direction, Fraction, Key, Nonnegative, Positive, Record
 
 
@@ -284,7 +285,7 @@ class Study(Record):
     """Optional configuration and evidence references for a controlled comparison."""
     configuration: str
     geometry_revision: str
-    operating_point: str
+    operating_point: OperatingPoint
     flow_reference: str
     scope_reference: str
     expected_effects: list[Key] = Field(min_length=1)
@@ -299,7 +300,7 @@ class Study(Record):
 
 
 class Case(Record):
-    schema_version: Literal["0.1"]
+    schema_version: Literal["0.2"]
     study: Study | None = None
     baseline: Baseline
     case: Condition
@@ -311,6 +312,18 @@ class Case(Record):
 
     def inventory(self):
         return [*self.features, *(f for component in self.components for f in component.expanded())]
+
+    @model_validator(mode="after")
+    def verify_flight_condition(self):
+        """The freestream used by the methods must be the one the study declares."""
+        if self.study is not None:
+            flow = self.study.operating_point.flow()
+            for field, key in (("q_inf_Pa", "q"), ("V_inf_m_s", "speed")):
+                value = getattr(self.case, field)
+                if value is not None and not isclose(value, flow[key], rel_tol=1e-4):
+                    raise ValueError(f"case.{field} {value:g} disagrees with study.operating_point "
+                                     f"({flow[key]:g})")
+        return self
 
     @model_validator(mode="after")
     def verify_ownership(self):
