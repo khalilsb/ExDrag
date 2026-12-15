@@ -40,7 +40,7 @@ class InventoryTests(unittest.TestCase):
             manual.append(dict(id=f"door_{side}.seal", effect=f"door_{side}.seal_leakage",
                                zone="fuselage", action="unresolved", owner="systems",
                                geometry=dict(type="unmodeled", reason="Need seal pressure")))
-        expected = evaluate(Case(schema_version="0.2", case=case.case, baseline=case.baseline,
+        expected = evaluate(Case(schema_version="0.3", case=case.case, baseline=case.baseline,
                                  features=manual))
         for row in expected["rows"]:
             for field in ("id", "zone", "station", "status", "owner", "count", "basis",

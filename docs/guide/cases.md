@@ -7,7 +7,7 @@ A case is one configuration at one operating point: a smooth baseline, a freestr
 ## Minimal case
 
 ```yaml
-schema_version: "0.2"           # quoted. Version 0.1 files are rejected.
+schema_version: "0.3"           # quoted. Earlier versions are rejected.
 baseline:
   id: synthetic_smooth
   S_ref_m2: 60.0
@@ -39,7 +39,7 @@ This is [`example_case.yaml`](../../cases/example_case.yaml) without its annotat
 
 | Field | Meaning |
 |---|---|
-| `schema_version` | `"0.2"` |
+| `schema_version` | `"0.3"` |
 | `baseline` | Smooth reference: `id`, positive `S_ref_m2`, `transition` and `embedded_effects` |
 | `case` | `id`, nonnegative `q_inf_Pa`, optional `V_inf_m_s` (required for cooling) and named `local_flow` stations |
 | `study` | Optional. Makes the case comparable: `configuration`, `geometry_revision`, `operating_point`, `flow_reference`, `scope_reference`, unique `expected_effects`, and optional `applicability` and `purpose` |
@@ -146,6 +146,7 @@ Each `geometry.type` and its method are listed in [methods](../theory/methods.md
 | `width_m`, `depth_m` | Groove opening in the flow direction, and depth into the skin |
 | `frontal_area_m2` | Projected area of one head (TN 695) |
 | `area_m2` | Affected wetted patch, or full strip area for transition |
+| `clean_xc`, `trips` | Clean transition as a chord fraction. Each trip has `xc` and `span`, the band `[start, end]` it disturbs as fractions of the strip width. |
 | `delta_drag_area_m2` | Signed installed force increment divided by $q_\infty$ |
 | `V_exit_x_m_s`, `exit_normal_x`, `p_exit_minus_ambient_Pa` | Cooling exit velocity component, outward normal component and signed static pressure difference |
 
@@ -155,6 +156,14 @@ geometry: {type: sheet_joint, sketch: d, matched_profile: true,
 ```
 
 Set `matched_profile` only after checking the section against Hoerner Fig. 10. Use the positive sheet thickness. See [sources](../theory/sources.md) for the printed values.
+
+A transition strip lists every trip on it. Overlapping footprints count once ([union](../theory/methods.md#surfaces-and-transition)):
+
+```yaml
+geometry: {type: transition_strip, area_m2: 10.0, clean_xc: 0.6, delta_cf: 0.002,
+           trips: [{xc: 0.2, span: [0.0, 0.5]}, {xc: 0.3, span: [0.4, 1.0]}],
+           source: Observed wedges}     # lost fraction 0.35, so 42 N at q_e 6000 Pa
+```
 
 ## Outputs and replay
 

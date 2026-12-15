@@ -1234,13 +1234,11 @@
           "title": "Clean Xc",
           "type": "number"
         },
-        "trips_xc": {
+        "trips": {
           "items": {
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "type": "number"
+            "$ref": "#/$defs/Trip"
           },
-          "title": "Trips Xc",
+          "title": "Trips",
           "type": "array"
         },
         "delta_cf": {
@@ -1257,7 +1255,7 @@
         "type",
         "area_m2",
         "clean_xc",
-        "trips_xc",
+        "trips",
         "delta_cf",
         "source"
       ],
@@ -1405,6 +1403,35 @@
       "title": "TabulatedStep",
       "type": "object"
     },
+    "Trip": {
+      "additionalProperties": false,
+      "description": "One disturbance. Its footprint runs from xc to clean transition across its span band.",
+      "properties": {
+        "xc": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Xc",
+          "type": "number"
+        },
+        "span": {
+          "items": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "type": "number"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Span",
+          "type": "array"
+        }
+      },
+      "required": [
+        "xc",
+        "span"
+      ],
+      "title": "Trip",
+      "type": "object"
+    },
     "Unmodeled": {
       "additionalProperties": false,
       "properties": {
@@ -1468,7 +1495,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "const": "0.2",
+      "const": "0.3",
       "title": "Schema Version",
       "type": "string"
     },

@@ -8,7 +8,7 @@ A study compiles one plan into many ordinary cases, evaluates them, and saves a 
 flowchart LR
     P["Inventory plan<br/>assemblies · points<br/>tolerances · scenarios"] --> B["build(phase, scenario)"]
     F["Flow study<br/>(optional)"] --> B
-    B --> C["Ordinary cases<br/>schema 0.2"]
+    B --> C["Ordinary cases<br/>schema 0.3"]
     C --> E["evaluate"]
     E --> D["Matched differences<br/>by physical effect"]
     D --> R["Rankings and<br/>reconciliation"]

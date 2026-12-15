@@ -49,9 +49,9 @@
     "rho_kg_m3": 0.5686067816520142,
     "speed_m_s": 148.67444444444445
   },
-  "input_sha256": "a428de6cf475507f97979bb515e54eb545495478d6453db9a5bed4575d3f970f",
+  "input_sha256": "a54afdf666936c775ce3b98d37173367ebdd48baaba1988650a365af07228a83",
   "missing_effects": [],
-  "package_version": "0.5.0",
+  "package_version": "0.6.0.dev0",
   "q_inf_Pa": 6284.26786062,
   "rows": [
     {
@@ -345,7 +345,7 @@
       "zone": "propulsion"
     }
   ],
-  "schema_version": "0.2",
+  "schema_version": "0.3",
   "screening": {
     "counts": 0.2357781168168043,
     "delta_cd": 2.357781168168043e-05,

@@ -22,7 +22,7 @@ Choose the aerodynamic baseline first. Record its identifier and revision, mesh 
 |---|---|---|
 | Panel or antenna geometry | Mesh image, CAD revision, test article, installed A/B balance | List resolved details in `embedded_effects` with an `included` row |
 | Paint or composite finish | Wall law, surface preparation, metrology, transition observations | One differential finish correction per patch |
-| Lost laminar flow | Clean and disturbed transition lines by surface and span | One disturbed footprint per strip. No loss in an already tripped baseline. |
+| Lost laminar flow | Clean and disturbed transition lines by surface and span | One row per strip listing every trip and its span band. Overlapping footprints count once. No loss in an already tripped baseline. |
 | Propeller installation | Powered baseline, local flow, engine deck, thrust axis | Local loading only on newly modeled features. Check scrubbing terms booked elsewhere. |
 | Cooling | Lip, spillage, core, exit, plane forces, heat load, fan power | External geometry and stream force assigned separately. Each duct once. |
 | Trim and mission | Matched lift, power, controls, force and moment hand-off | Name which solver trims and which consumes each increment |

@@ -18,6 +18,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | Prescribed local flow and supplied profiles | Released in 0.5. See the [local-flow example](../examples/atr42-local-flow.md). |
 | Typed flight condition (schema 0.2), with attitude, CG, flap and power per propeller | Released in 0.5. See [operating point](../guide/cases.md#operating-point). |
 | CFD profile reduction: edge, thickness, quality, and mesh checks on the station and on the drag | Released in 0.5. See [extracted CFD profiles](../theory/flow.md#extracted-cfd-profiles). |
+| Partially overlapping transition footprints (schema 0.3) | In 0.6 development. See [transition strip](../theory/methods.md#surfaces-and-transition). Known perturbations conserve transition area. |
 | Critical-onset comparison for rough walls | Released in 0.5. See the [onset regime](../theory/flow.md#rough-wall). The priced closure is unchanged until coupon data decide the onset. |
 | `exdrag-study` command and layered package | Released in 0.5 |
 
@@ -28,7 +29,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | P0 · Source quality | Independently repeat the [Hoerner readings](../theory/sources.md) and reconcile them with TM 1299. Find a matched test for the cruise groove at $e/\delta = 0.30$. Record transforms, pressure basis, geometry and reading precision. | Two independent readings agree within a documented tolerance. A held-back series reports force and count errors. |
 | P1 · Flow interface, remainder | Confirm the provisional [standard CFD output](../guide/cfd-output.md) on one FUN3D case, then read it into extracted lines. | One real solution reduced at inboard, propwash and outboard stations, repeated on two meshes |
 | P1 · Seals and cooling | Matched-lift hinge and side-gap data, leakage paths, coupled heat-exchanger maps, interfaces to propulsion and thermal | Exterior force, stream force, recovery, mass and heat reconcile at two flow settings, with no duplicate ram drag, fan power or core loss |
-| P1 · Manufacturing | Import measured seams and texture surveys. Link features to drawing revision and inspection station. Partially overlapping transition footprints. | Rebuild one as-built wing strip from a controlled survey. Known perturbations conserve transition area. |
+| P1 · Manufacturing | Import measured seams and texture surveys. Link features to drawing revision and inspection station. | Rebuild one as-built wing strip from a controlled survey. |
 | P1 · Archived formats | A reader for archived case schemas once controlled program data exist | Every archived bundle replays after a format change |
 | P2 · Uncertainty and performance | Separate metrology, operating-point and model uncertainty. Shared tooling and finish batches. Export approved increments to performance. | Seeded samples reproduce and converge. Mission energy reconciles with independent phase calculations. |
 

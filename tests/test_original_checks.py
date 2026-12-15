@@ -33,12 +33,25 @@ def cooling_N(mdot_kg_s, V_inf, V_out_x, delta_p_Pa, exit_area_m2, normal_x=1.0)
     return mdot_kg_s * (V_inf - V_out_x) - delta_p_Pa * exit_area_m2 * normal_x
 
 
-def strip_loss_N(q_edge_Pa, delta_cf, strip_area_m2, clean_xc, trips_xc):
-    """One uniform rectangular strip. A fully turbulent datum has clean_xc=0."""
-    fronts = [clean_xc, *trips_xc]
-    if not all(0 <= x <= 1 for x in fronts):
-        raise ValueError("Transition locations must be chord fractions")
-    return q_edge_Pa * delta_cf * strip_area_m2 * (clean_xc - min(fronts))
+def strip_loss_N(q_edge_Pa, delta_cf, strip_area_m2, clean_xc, trips):
+    """One uniform rectangular strip. A fully turbulent datum has clean_xc=0.
+
+    Each trip is (xc, span_start, span_end). Its footprint is the rectangle from xc to clean
+    transition across its span band. The union area comes from inclusion-exclusion: the footprints
+    in any subset overlap over their common span band, aft of their latest trip.
+    """
+    if not all(0 <= v <= 1 for t in trips for v in t) or not 0 <= clean_xc <= 1:
+        raise ValueError("Transition locations and spans must be fractions")
+    if any(a >= b for _, a, b in trips):
+        raise ValueError("Empty span")
+    union = 0.0
+    for mask in range(1, 1 << len(trips)):
+        chosen = [t for k, t in enumerate(trips) if mask >> k & 1]
+        width = min(b for _, _, b in chosen) - max(a for _, a, _ in chosen)
+        depth = clean_xc - max(x for x, _, _ in chosen)
+        if width > 0 and depth > 0:
+            union += (-1) ** (len(chosen) + 1) * width * depth
+    return q_edge_Pa * delta_cf * strip_area_m2 * union
 
 
 class ReferenceChecks(unittest.TestCase):
@@ -65,8 +78,10 @@ class ReferenceChecks(unittest.TestCase):
                                           5000, 60), expected)
 
     def test_strip_overlap(self):
-        self.assertAlmostEqual(strip_loss_N(6000, .002, 10, .6, [.2, .35]), 48)
-        self.assertEqual(strip_loss_N(6000, .002, 10, 0, [.2]), 0)
+        self.assertAlmostEqual(strip_loss_N(6000, .002, 10, .6, [(.2, 0, 1), (.35, 0, 1)]), 48)
+        self.assertEqual(strip_loss_N(6000, .002, 10, 0, [(.2, 0, 1)]), 0)
+        # Two half-width wedges overlapping on [0.4, 0.5]: 0.5*0.4 + 0.6*0.3 - 0.1*0.3 = 0.35.
+        self.assertAlmostEqual(strip_loss_N(1, 1, 1, .6, [(.2, 0, .5), (.3, .4, 1)]), .35)
 
     def test_ideal_duct(self):
         self.assertEqual(cooling_N(2, 100, 100, 0, .025), 0)

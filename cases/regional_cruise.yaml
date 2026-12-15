@@ -1,5 +1,5 @@
 # Synthetic engineering demonstration only. No program geometry or flight data.
-schema_version: "0.2"
+schema_version: "0.3"
 baseline:
   id: smooth_oml_demo
   S_ref_m2: 60.0
@@ -81,7 +81,8 @@ features:
     owner: exdrag
     action: add
     station: wing_nose
-    geometry: {type: transition_strip, area_m2: 10.0, clean_xc: 0.6, trips_xc: [0.2, 0.35],
+    geometry: {type: transition_strip, area_m2: 10.0, clean_xc: 0.6,
+               trips: [{xc: 0.2, span: [0.0, 1.0]}, {xc: 0.35, span: [0.0, 1.0]}],
                delta_cf: 0.002, source: Hypothetical forced trips on one full-chord strip}
   - id: cooling_lip
     zone: thermal

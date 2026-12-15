@@ -1,5 +1,5 @@
 # Illustrative dimensions. Use component-local effect IDs.
-schema_version: "0.2"
+schema_version: "0.3"
 study:
   configuration: Demo twin turboprop, clean cruise
   geometry_revision: DEMO-OML-01

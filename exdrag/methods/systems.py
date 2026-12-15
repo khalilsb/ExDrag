@@ -13,11 +13,26 @@ def transition(g, s, baseline):
     require(baseline.transition != "fully_turbulent" or g.clean_xc == 0,
             "Clean transition contradicts fully turbulent baseline")
     require(s.state in {"attached_turbulent", "laminar"}, "Invalid strip flow")
-    first = min([g.clean_xc] + g.trips_xc)
-    area = (g.clean_xc - first) * g.area_m2
-    return coefficient("transition_strip_v1", g.source,
-                       "Uniform rectangular strip. Only the earliest trip changes the area.",
-                       "edge/lost_laminar", s.q_edge_Pa, area, g.delta_cf, s)
+    lost = lost_laminar_fraction(g.clean_xc, g.trips)
+    return coefficient("transition_strip_v2", g.source,
+                       f"Lost laminar fraction {lost:.6g}. Union of trip footprints on a uniform "
+                       "rectangular strip, each from its trip to clean transition across its span band.",
+                       "edge/lost_laminar", s.q_edge_Pa, lost * g.area_m2, g.delta_cf, s)
+
+
+def lost_laminar_fraction(clean_xc, trips):
+    """Area of the union of trip footprints, as a fraction of the strip.
+
+    Between consecutive span breakpoints every trip either covers the whole segment or none of it,
+    so the earliest covering trip sets the disturbed front exactly. Trips aft of clean transition
+    cost nothing.
+    """
+    edges = sorted({0.0, 1.0, *(y for t in trips for y in t.span)})
+    lost = 0.0
+    for a, b in zip(edges, edges[1:]):
+        front = min([clean_xc] + [t.xc for t in trips if t.span[0] <= a and t.span[1] >= b])
+        lost += (b - a) * (clean_xc - front)
+    return lost
 
 
 def cooling(g, condition):

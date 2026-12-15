@@ -270,7 +270,7 @@
     }
   ],
   "method_cards": {},
-  "schema_version": "0.2",
+  "schema_version": "0.3",
   "study": {
     "applicability": "Partial illustrative inventory only. No surveyed ATR detail or measured drag.",
     "configuration": "ATR 42-600 scale example, clean configuration",

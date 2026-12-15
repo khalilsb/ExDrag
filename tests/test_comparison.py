@@ -23,7 +23,7 @@ class SavedComparisons(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.base = Case.model_validate(dict(
-            schema_version="0.2",
+            schema_version="0.3",
             study=dict(configuration="Full aircraft", geometry_revision="A",
                        operating_point=POINT.model_dump(), flow_reference="FLOW-1",
                        scope_reference="Rev1", expected_effects=["mount"]),

@@ -229,7 +229,7 @@
   "expected": {},
   "features": [],
   "method_cards": {},
-  "schema_version": "0.2",
+  "schema_version": "0.3",
   "study": {
     "applicability": "Example configuration only",
     "configuration": "Demo twin turboprop, clean cruise",

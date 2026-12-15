@@ -25,7 +25,7 @@ with $q$ and $A$ on the source's own basis, and $p$ the station's `drag_projecti
 | `cavity_curve` | `cavity_curve_v1` | $q_e$ | $\pi D^2/4$ | supplied $C(d/D)$ | user data |
 | `finish_patch` | `finish_delta_v1` | $q_e$ | wetted area | $C_{f} - C_{f,0}$ | user data |
 | `rough_wall` | `rough_wall_v1` | $q_e$ | wetted area | $C_f(k_s) - C_f(k_{s,0})$ | [flow](flow.md#rough-wall) |
-| `transition_strip` | `transition_strip_v1` | $q_e$ | lost laminar area | $\Delta C_f$ | user data |
+| `transition_strip` | `transition_strip_v2` | $q_e$ | lost laminar area | $\Delta C_f$ | user data |
 | `cooling_stream` | `cooling_stream_v1` | — | — | control volume | Brelje et al. |
 | `installed_area` | `installed_area_v1` | $q_\infty$ | — | supplied $\Delta f$ | user data |
 | `unmodeled` | — | — | — | — | pending or external |
@@ -100,14 +100,16 @@ D_1 = q_e\,A_{wet}\,\left(C_{f} - C_{f,0}\right) p .
 
 **Rough wall.** The same form, with both friction coefficients from the rough-wall closure in [flow and atmosphere](flow.md#rough-wall).
 
-**Transition strip.** A full-width, uniform rectangular strip with clean transition at $x_c$ and trips at $x_{t,k}$, all as chord fractions. The earliest disturbance sets the lost laminar fraction:
+**Transition strip.** A uniform rectangular strip with clean transition at $x_c$, as a chord fraction. Trip $k$ sits at $x_{t,k}$ and disturbs the span band $[\eta_{0,k}, \eta_{1,k}]$, a fraction of the strip width. Its footprint is the rectangle from $x_{t,k}$ to $x_c$ across that band. The lost laminar fraction is the area of the union of the footprints. At each span station the earliest covering trip sets the disturbed front:
 
 ```math
-x_1 = \min\left(x_c,\ x_{t,1},\ x_{t,2},\ \ldots\right), \qquad
-D_1 = q_e\,(x_c - x_1)\,A_{strip}\,\Delta C_f\,p .
+x_1(\eta) = \min\left(x_c,\ \min_{k:\ \eta_{0,k} \le \eta \le \eta_{1,k}} x_{t,k}\right), \qquad
+D_1 = q_e\,A_{strip}\,\Delta C_f\,p \int_0^1 \left(x_c - x_1(\eta)\right) d\eta .
 ```
 
-The baseline transition must be known. A fully turbulent baseline requires $x_c = 0$. Put all trips on one strip in one row. Partial-width wedges need their own strips.
+The integral is exact: between consecutive band edges the covering set is constant. Overlapping footprints count once, a trip behind another footprint adds nothing, and a trip aft of $x_c$ costs nothing. With every band at $[0, 1]$ this is the earliest trip, as in `transition_strip_v1`.
+
+The baseline transition must be known. A fully turbulent baseline requires $x_c = 0$. Put all trips on one strip in one row. Under the uniform-strip assumption a span fraction is an area fraction. The band is supplied: ExDrag applies no wedge spreading angle, so include any spread of a turbulent wedge in the band, or split a tapered strip into strips of nearly uniform chord.
 
 ## Systems
 
