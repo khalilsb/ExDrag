@@ -48,6 +48,7 @@ def calculate(model: Case, feature: Feature) -> Estimate:
     else:
         require(feature.station is not None, "Missing station")
         station = c.local_flow[feature.station]
+        require(station.unresolved_reason is None, f"Station {feature.station}: {station.unresolved_reason}")
         if isinstance(g, Strip):
             result = transition(g, station.resolved(), model.baseline)
         else:

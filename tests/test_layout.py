@@ -15,7 +15,7 @@ PLAN = Path(__file__).resolve().parents[1] / "cases" / "atr42_inventory.yaml"
 
 # A module may import from its own layer or a lower one at import time.
 LAYERS = (
-    {"records", "version", "boundary_layer", "roughness", "empirical"},
+    {"records", "version", "boundary_layer", "roughness", "profiles", "empirical"},
     {"conditions", "schema", "provenance"},
     {"methods", "accounting", "matching"},
     {"artifacts", "report", "io", "comparison"},

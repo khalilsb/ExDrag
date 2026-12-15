@@ -17,6 +17,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | Manufacturing sensitivity ranking | Done. See the [inventory example](../examples/atr42-inventory.md#tolerance-ranking). |
 | Prescribed local flow and supplied profiles | Done. See the [local-flow example](../examples/atr42-local-flow.md). |
 | Typed flight condition (schema 0.2) | Done. See [operating point](../guide/cases.md#operating-point). |
+| CFD profile reduction: edge, thickness, quality and mesh checks | Done. See [extracted CFD profiles](../theory/flow.md#extracted-cfd-profiles). |
 | `exdrag-study` command and layered package | Done |
 
 ## Priorities
@@ -25,7 +26,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 |---|---|---|
 | P0 · Source quality | Independently repeat the [Hoerner readings](../theory/sources.md) and reconcile them with TM 1299. Find a matched test for the cruise groove at $e/\delta = 0.30$. Record transforms, pressure basis, geometry and reading precision. | Two independent readings agree within a documented tolerance. A held-back series reports force and count errors. |
 | P0 · Flight conditions, remainder | Incidence, sideslip, CG, flap setting and asymmetric power | A mismatched field is rejected before export and named |
-| P1 · Flow interface | Import CFD wall fields and upstream profiles with units, surface IDs, interpolation error and edge-detection quality. Keep the plate fallback explicit. | Recover known profiles, reject separated or ambiguous stations, repeat on two meshes. Compare inboard, propwash and outboard stations. |
+| P1 · Flow interface, remainder | Read the program's CFD output files into extracted lines. Compare the resulting force on two meshes. | One real solution reduced at inboard, propwash and outboard stations, repeated on two meshes |
 | P1 · Seals and cooling | Matched-lift hinge and side-gap data, leakage paths, coupled heat-exchanger maps, interfaces to propulsion and thermal | Exterior force, stream force, recovery, mass and heat reconcile at two flow settings, with no duplicate ram drag, fan power or core loss |
 | P1 · Manufacturing | Import measured seams and texture surveys. Link features to drawing revision and inspection station. Partially overlapping transition footprints. | Rebuild one as-built wing strip from a controlled survey. Known perturbations conserve transition area. |
 | P1 · Archived formats | A reader for archived case schemas once controlled program data exist | Every archived bundle replays after a format change |

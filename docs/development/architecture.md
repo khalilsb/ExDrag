@@ -13,7 +13,7 @@ flowchart TB
     L3["3 · Saved runs<br/>io · artifacts · report · comparison"]
     L2["2 · Solver<br/>methods/ · accounting · matching"]
     L1["1 · Inputs<br/>schema · conditions · provenance"]
-    L0["0 · Foundations<br/>records · boundary_layer · roughness · empirical · version"]
+    L0["0 · Foundations<br/>records · boundary_layer · profiles · roughness · empirical · version"]
     L5 --> L4 --> L3 --> L2 --> L1 --> L0
 ```
 
@@ -24,7 +24,7 @@ flowchart TB
 | 3 · Saved runs | Load inputs, write and verify bundles, compare two runs |
 | 2 · Solver | Force per feature, the ledger and the matched-case rule |
 | 1 · Inputs | Case format, flight state, input and catalog identity |
-| 0 · Foundations | Strict record base, boundary-layer and roughness relations, source data |
+| 0 · Foundations | Strict record base, boundary-layer, profile-reduction and roughness relations, source data |
 
 `empirical.groove_reference` imports an interpolation helper from `methods` when called. It is a reference reading, outside the ledger.
 
@@ -33,7 +33,7 @@ flowchart TB
 | Module | Role |
 |---|---|
 | `plan` | Versioned inventory plan. Expands assemblies, applies tolerances, compiles each phase and scenario to a case. |
-| `local_flow` | Prescribed stations and supplied velocity profiles by phase |
+| `local_flow` | Prescribed stations, supplied velocity profiles and extracted CFD lines by phase |
 | `ranking` | Isolated limits, ranges and combined-scenario reconciliation |
 | `sweep` | One dimension of one feature |
 | `common` | Matched differences by effect |
@@ -74,4 +74,4 @@ These need a design decision or format change before the related [milestone](roa
 - Serial and modification applicability is free text.
 - The empirical catalog is packaged. Controlled program data needs a separate, identified source recorded in provenance.
 - The three flow variants are fixed by the flow-study format.
-- Local flow comes from proxies or hand-entered profiles. A CFD profile importer is planned (see the [roadmap](roadmap.md)).
+- Extracted CFD lines are read from YAML or JSON in solver units. There is no reader for solver output files yet, and the two-mesh check compares the station, not the resulting force (see the [roadmap](roadmap.md)).

@@ -41,12 +41,15 @@ class Station(Record):
     drag_projection: Fraction = 1.0
     flat_plate: PlateInput | None = None
     smooth_wall: WallInput | None = None
+    # Why a supplied flow state could not be used. Every method on the station is then unresolved.
+    unresolved_reason: str | None = None
 
     @model_serializer(mode="wrap")
     def serialize_station(self, handler):
         data = handler(self)
-        if self.smooth_wall is None:
-            data.pop("smooth_wall", None)
+        for optional in ("smooth_wall", "unresolved_reason"):
+            if getattr(self, optional) is None:
+                data.pop(optional, None)
         return data
 
     def plate_result(self):
@@ -59,6 +62,9 @@ class Station(Record):
 
     @model_validator(mode="after")
     def validate_plate(self):
+        if self.unresolved_reason is not None and (self.state != "unknown" or self.thickness_m
+                                                   or self.flat_plate or self.smooth_wall):
+            raise ValueError("An unresolved station has state unknown and no flow inputs")
         if self.smooth_wall is not None:
             wall = self.smooth_wall
             if (self.flat_plate or self.state != "attached_turbulent"

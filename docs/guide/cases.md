@@ -119,6 +119,7 @@ The ownership rules are in [force accounting](../theory/accounting.md#ownership-
 | `flat_plate` | Instead of a thickness: `x_m`, `Ue_m_s`, `rho_kg_m3`, `mu_Pa_s` |
 | `smooth_wall` | A supplied smooth-wall state on a `delta99` station: `Ue_m_s`, `rho_kg_m3`, `mu_Pa_s`, `tau_wall_Pa`, `source` |
 | `drag_projection` | Fraction 0–1 of the local force along the freestream, default 1 |
+| `unresolved_reason` | Set by a flow study when a supplied flow state is rejected. Requires `state: unknown` and no flow inputs. Every method on the station is then unresolved with this reason. |
 
 Give either a measured thickness or a flat plate, not both. Plate and smooth-wall inputs must reproduce `q_edge_Pa` to 0.1%.
 
