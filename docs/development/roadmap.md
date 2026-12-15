@@ -6,7 +6,7 @@ At every design review the program needs three answers. Which physical features 
 
 The priorities below set exit criteria. Dates, acceptance tolerances and ownership belong to the program.
 
-## Status · 0.5.0
+## Status · 0.6.0
 
 | Capability | State |
 |---|---|
@@ -18,12 +18,12 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | Prescribed local flow and supplied profiles | Released in 0.5. See the [local-flow example](../examples/atr42-local-flow.md). |
 | Typed flight condition (schema 0.2), with attitude, CG, flap and power per propeller | Released in 0.5. See [operating point](../guide/cases.md#operating-point). |
 | CFD profile reduction: edge, thickness, quality, and mesh checks on the station and on the drag | Released in 0.5. See [extracted CFD profiles](../theory/flow.md#extracted-cfd-profiles). |
-| Bodies on walls: effective pressure below and above the layer, Hoerner's square plate, supplied coefficients | In 0.6 development. See [wall body](../theory/methods.md#bodies-on-walls). Plane-wall drag only; installed antenna and probe data are still needed. |
-| Partially overlapping transition footprints (schema 0.3) | In 0.6 development. See [transition strip](../theory/methods.md#surfaces-and-transition). Known perturbations conserve transition area. |
+| Bodies on walls: effective pressure below and above the layer, Hoerner's square plate, supplied coefficients | Released in 0.6. See [wall body](../theory/methods.md#bodies-on-walls). Plane-wall drag only; installed antenna and probe data are still needed. |
+| Partially overlapping transition footprints (schema 0.3) | Released in 0.6. See [transition strip](../theory/methods.md#surfaces-and-transition). Known perturbations conserve transition area. |
 | Critical-onset comparison for rough walls | Released in 0.5. See the [onset regime](../theory/flow.md#rough-wall). The priced closure is unchanged until coupon data decide the onset. |
 | `exdrag-study` command and layered package | Released in 0.5 |
-| As-built rebuild from measured readings, linked to drawing revision and inspection station | In 0.6 development. See [as-built studies](../guide/studies.md#as-built-studies). The link is checked only where the plan has a tolerance for the key. The example readings are synthetic. |
-| Seeded uncertainty: metrology, operating point and model, separated by kind, with convergence | In 0.6 development. See [uncertainty studies](../guide/studies.md#uncertainty-studies). The distributions in the example are synthetic. The performance export is not started. |
+| As-built rebuild from measured readings, linked to drawing revision and inspection station | Released in 0.6. See [as-built studies](../guide/studies.md#as-built-studies). The link is checked only where the plan has a tolerance for the key. The example readings are synthetic. |
+| Seeded uncertainty: metrology, operating point and model, separated by kind, with convergence | Released in 0.6. See [uncertainty studies](../guide/studies.md#uncertainty-studies). The distributions in the example are synthetic. The performance export is not started. |
 
 ## Priorities
 

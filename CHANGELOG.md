@@ -1,8 +1,8 @@
 # Release history
 
-## Unreleased · v0.6 development
+## Unreleased
 
-Version 0.6.0.dev0.
+## 0.6.0 · As-built and uncertainty studies, wall bodies, transition footprints
 
 **Format change.** Case schema 0.3. Earlier cases and saved runs are not read. The inventory plan version is unchanged. The seven reference bundles and `sample_outputs/atr42_matrix/matrix.csv` were regenerated for the new schema. No drag value changed: the only ledger difference is the method ID and note of the `regional_cruise` strip, whose force and area are byte-identical.
 
@@ -10,6 +10,7 @@ Version 0.6.0.dev0.
 
 - Set `schema_version: "0.3"`.
 - In each `transition_strip`, replace `trips_xc: [a, b]` with `trips: [{xc: a, span: [0.0, 1.0]}, {xc: b, span: [0.0, 1.0]}]`. Full-width trips give the 0.5 result.
+- Verify 0.5 run folders with 0.5.0 before upgrading. Reruns under 0.6.0 carry new package and input identities.
 
 ### Added
 
