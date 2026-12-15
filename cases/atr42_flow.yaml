@@ -25,7 +25,7 @@ surface:
       state: attached_turbulent
       surface: Horizontal stabilizer
       source: Synthetic profile and shear values for format and replay checks
-      operating_point_sha256: d5acf8439e92f985cca570d1b872084086e5609f02fb053e903efb7763d97a5f
+      operating_point_sha256: 4f3b60591b6d09c9fcff036f5ab2337fae3d333f904368d9c92f8c7ad1584e3e
       Ue_m_s: 141.24
       rho_kg_m3: 0.5686067816520142
       mu_Pa_s: 0.000015502281054564335

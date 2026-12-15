@@ -70,6 +70,14 @@ class LocalFlowTests(unittest.TestCase):
         self.assertAlmostEqual(finish["force_N"], tail.q_edge_Pa*(actual.cf-wall.tau_wall_Pa/tail.q_edge_Pa))
         self.assertNotIn("smooth_wall", baseline.case.local_flow["wing"].model_dump())
 
+    def test_profile_binding_ignores_the_source_note(self):
+        point, area = self.inventory.points["cruise"], self.inventory.baseline.S_ref_m2
+        before = operating_point_digest(point, area)
+        self.assertEqual(operating_point_digest(point.model_copy(update={"source": "Renamed table"}), area),
+                         before)
+        self.assertNotEqual(operating_point_digest(point.model_copy(update={"ktas": 290}), area), before)
+        self.assertNotEqual(operating_point_digest(point, area + 1), before)
+
     def test_wrong_condition_and_unknown_stations_rejected(self):
         self.inventory.points["cruise"].power_per_prop_W += 1
         with self.assertRaisesRegex(ValueError, "different operating point"):

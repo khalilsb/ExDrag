@@ -14,8 +14,11 @@ Hash = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 
 
 def operating_point_digest(point, area_m2):
-    """Bind a profile to declared flight inputs and normalization area."""
-    return digest(serialize(dict(point=point.model_dump(), S_ref_m2=area_m2)))
+    """Bind a profile to the physical flight condition and normalization area.
+
+    The free-text source is left out, as in matching, so a renamed reference keeps the binding.
+    """
+    return digest(serialize(dict(point=point.model_dump(exclude={"source"}), S_ref_m2=area_m2)))
 
 
 class PrescribedStation(FlowProxy):
