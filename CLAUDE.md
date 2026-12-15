@@ -18,6 +18,7 @@ ExDrag is a Python engineering library and CLI. Engineers compare its results ac
 | Source data | `exdrag/data/empirical.json`, `empirical.py` | Catalog version, provenance, regression tests, packaged wheel |
 | Summation and coverage | `accounting.py` | Totals, exclusions, partial results, zero-speed force and component keys |
 | Exports and traceability | `io.py`, `provenance.py`, `report.py`, `cli.py` | CSV, JSON, HTML, manifest, strict exit and replay |
+| Batch studies | `exdrag/studies/`, `inventory.py`, `sensitivity.py`, `local_flow.py` | Study manifests, nested replay, `exdrag-study --verify` and the example runners |
 
 ## Invariants
 

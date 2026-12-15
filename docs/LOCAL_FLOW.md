@@ -7,7 +7,7 @@ python -m examples.atr42_flow
 python -m examples.atr42_flow --verify results/atr42_flow
 ```
 
-Open `results/atr42_flow/index.html`. For a new study use `--inventory`, `--flow` and `--output` to select a manufacturing plan, a flow plan and a fresh destination. The default uses the [ATR inventory](../cases/atr42_inventory.yaml) and the [illustrative flow plan](../cases/atr42_flow.yaml). A study contains 45 cases per flow assumption, the two input snapshots, station and effect tables, and a manifest. Verification checks the files and replays the cases and rankings.
+Open `results/atr42_flow/index.html`. For a new study use `--inventory`, `--flow` and `--output` to select a manufacturing plan, a flow plan and a fresh destination. The equivalent installed command is `exdrag-study flow plan.yaml flow.yaml -o fresh/folder`. The default uses the [ATR inventory](../cases/atr42_inventory.yaml) and the [illustrative flow plan](../cases/atr42_flow.yaml). A study contains 45 cases per flow assumption, the two input snapshots, station and effect tables, and a manifest. Verification checks the files and replays the cases and rankings.
 
 ## Flow assumptions
 

@@ -12,6 +12,7 @@ dependencies = ["PyYAML>=6,<7", "pydantic>=2.8,<3"]
 
 [project.scripts]
 exdrag = "exdrag.cli:main"
+exdrag-study = "exdrag.studies.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["exdrag*"]

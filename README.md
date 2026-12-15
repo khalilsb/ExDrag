@@ -17,6 +17,15 @@ Run `python -m examples.atr42_sensitivity` for the [one-group-at-a-time study](d
 
 Run `python -m examples.atr42_flow` for the [local-flow study](docs/LOCAL_FLOW.md). Its separate report compares the freestream reference, station-specific surface flow and prescribed slipstream conditions across climb, cruise and descent.
 
+The example runners supply the ATR inputs and default destinations. For another plan, the installed `exdrag-study` command takes explicit inputs and a destination. It also runs as `python -m exdrag.studies`.
+
+```sh
+exdrag-study inventory path/to/plan.yaml -o results/review-a
+exdrag-study sensitivity path/to/plan.yaml -o results/review-b
+exdrag-study flow path/to/plan.yaml path/to/flow.yaml -o results/review-c
+exdrag-study flow --verify results/review-c
+```
+
 ExDrag estimates incremental streamwise force, drag area, aircraft $\Delta C_D$ and drag counts against a named baseline. Use it to rank manufacturing changes, check the effect of lost laminar flow and reconcile installation penalties with CFD, test data and the performance model. Each contribution carries its method, pressure and area convention, owner and disposition.
 
 The current methods support screening and sensitivity analysis. The ATR 42-600 example combines a published reference area and cruise point with illustrative installation details. The other examples use synthetic inputs. Independent aircraft validation and the remaining chart extraction are open tasks in the [roadmap](ROADMAP.md).

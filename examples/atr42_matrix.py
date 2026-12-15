@@ -10,7 +10,7 @@ from exdrag import Case, evaluate, load_case, write_results
 from exdrag.io import UniqueLoader
 from exdrag.schema import Positive, Record
 from exdrag.conditions import Point
-from examples.atr42 import compare
+from exdrag.studies.common import compare
 
 CASES = Path(__file__).resolve().parents[1] / "cases"
 Name = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,30}$")]

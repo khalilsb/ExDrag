@@ -28,6 +28,8 @@ The [manufacturing sensitivity tests](../tests/test_sensitivity.py) bring the Wi
 
 The [local-flow tests](../tests/test_local_flow.py) bring the suite to 88 passing tests. They check analytic profile integrals, wall-state pressure consistency, rejection of ambiguous profiles and mismatched conditions, local pressure scaling, published coverage and replay. The 135-case illustrative flow study verified in full. The original seven archived runs replayed with their saved values and hashes. The synthetic wall profile and slipstream inputs exercise interfaces and sensitivity only.
 
+The study engines moved from the examples into `exdrag.studies` without numerical change. The inventory, sensitivity, local-flow, nine-point matrix and joint studies regenerated from the previous commit and from the new source were byte-identical across 1,249 files. A wheel built from the new source ran the flow study outside the checkout, reproduced the same files and verified the saved inventory and sensitivity studies. The [command-line tests](../tests/test_studies_cli.py) bring the suite to 92 passing tests. They cover run, verify, a tampered file, rejected arguments and the names the example runners still export.
+
 ## Version 0.4 checks
 
 The new [source tests](../tests/test_hoerner.py) cover pixel calibration, duplicate markers, pressure basis, fixed test ratios, geometric bounds, legacy behavior, CSV consistency and projection. [ATR tests](../tests/test_atr42.py) cover operating point, joint changes, missing effects and inconsistent revisions. See the [reading limitations](HOERNER.md) before applying the numbers.
