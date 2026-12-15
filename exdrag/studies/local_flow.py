@@ -259,7 +259,8 @@ class FlowStudy(Record):
                 diagnostics.append(dict(variant=variant, phase=phase, station=key, surface=entry.surface,
                                         region=region, model=model, source=entry.source,
                                         Ue_m_s=speed, speed_ratio=None if speed is None else speed/flow["speed"],
-                                        q_edge_Pa=station.q_edge_Pa, q_edge_over_q_inf=station.q_edge_Pa/flow["q"],
+                                        q_edge_Pa=None if model == "rejected" else station.q_edge_Pa,
+                                        q_edge_over_q_inf=None if model == "rejected" else station.q_edge_Pa/flow["q"],
                                         projection=station.drag_projection, thickness_m=resolved.thickness_m,
                                         thickness_definition=resolved.thickness_definition,
                                         dp_ds_Pa_m=gradient, applicability=applicability, **stats, **notes))

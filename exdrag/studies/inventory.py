@@ -22,7 +22,8 @@ def summarize(plan):
             changes = list(compare(nominal, case))
             for row in changes:
                 if row["effect"] in varied and row["delta_counts"] is None:
-                    raise ValueError(f"{case.case.id}: unpriced tolerance target {row['effect']}")
+                    raise ValueError(f"{case.case.id}: unpriced tolerance target {row['effect']}. "
+                                     f"{row['reason']}")
             rows = result["rows"]
             total = result["evaluated_subtotal"]
             summary = dict(

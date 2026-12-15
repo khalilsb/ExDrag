@@ -89,21 +89,30 @@ class Compressible(unittest.TestCase):
                 self.assertEqual(r.edge_method, "reconstructed_compressible")
                 self.assertAlmostEqual(r.delta99_m/EDGE99, 1, places=4)
                 self.assertAlmostEqual(r.Ue_m_s, UE, places=6)
-                # At delta99 the speed is 0.99 Ue, so viscous heating still lifts T slightly.
-                T99 = 240 + recovery*(1 - .99**2)*UE*UE/(2*CP)
-                self.assertAlmostEqual(r.rho_e_kg_m3/(30000/(R_AIR*T99)), 1, places=6)
+                # The edge density is the inviscid outer value, not the slightly heated one at delta99.
+                self.assertAlmostEqual(r.rho_e_kg_m3/(30000/(R_AIR*240)), 1, places=9)
 
     def test_local_static_enthalpy_would_misplace_the_edge(self):
-        # The Appendix D form with local h puts U_I^2 = (1 - r) Ue^2 + r u^2 on this profile.
+        # Appendix D read literally: U_I^2 = 2 (max h_o - h(y)) - V^2 with the profile's own h.
+        # On this profile that is U_I^2 = (1 - r) Ue^2 + r u^2, which closes at x = u/Ue below.
+        from exdrag.profiles import _edge
         rec = .89
+        y = grid(400)
+        u, T = thermal(y, [UE]*len(y), [240.0]*len(y), recovery=rec)
+        h0 = max(CP*t + .5*ui*ui for t, ui in zip(T, u))
+        literal = [(2*(h0 - CP*t))**.5 for t in T]
+        delta, _ = _edge(y, [a/b for a, b in zip(u, literal)])
         x = ((.99**2*(1 - rec))/(1 - .99**2*rec))**.5
-        self.assertAlmostEqual(x**7/.99**7, .593, places=3)
+        self.assertAlmostEqual(delta/EDGE99, x**7/.99**7, places=4)
+        self.assertAlmostEqual(delta/EDGE99, .593, places=3)
 
     def test_hot_wall(self):
         y = grid(400)
         u, T = thermal(y, [UE]*len(y), [240.0]*len(y), recovery=.89, wall_excess=60.0)
         r = self.reduce(y, u, T, [30000.0]*len(y))
         self.assertAlmostEqual(r.delta99_m/EDGE99, 1, places=4)
+        # A hot wall leaves the edge state inviscid: q_e is the outer dynamic pressure.
+        self.assertAlmostEqual(r.q_e_Pa/(.5*30000/(R_AIR*240)*UE*UE), 1, places=9)
         plain = reduce_profile(y, u, p=[30000.0]*len(y), rho=[r.rho_e_kg_m3])
         # Lower density near the wall thickens the displacement layer.
         self.assertGreater(r.delta_star_m, plain.delta_star_m)

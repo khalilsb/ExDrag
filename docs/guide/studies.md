@@ -126,7 +126,7 @@ tail:
 | `fallback` | Optional plate proxy (`plate_x_m` or `historical_edge_m`, `speed_ratio`) used if the line is rejected |
 | `drag_projection`, `dp_ds_Pa_m`, `applicability` | As for a profile. A wall shear also requires `applicability`. |
 
-Give `p` whenever you have it. Without it only the outer-velocity edge is possible, the station reports `edge_method: outer_only`, and the agreement check is skipped. A rejected line without a fallback makes every effect on the station unresolved, with the reason in its ledger note. A sensitivity study then refuses to rank a tolerance group on that station. `stations.csv` lists the edge method, edge disagreement, interpolation error, mesh ID, mesh difference and any rejection for every station.
+Give `p` whenever you have it. Without it only the outer-velocity edge is possible, the station reports `edge_method: outer_only`, and the agreement check is skipped. A rejected line without a fallback makes every effect on the station unresolved, with the reason in its ledger note. If a tolerance group acts on one of those effects, the whole sensitivity or flow study stops with that reason, because the group cannot be ranked. Add a `fallback` or remove the group to run it. `stations.csv` lists the edge method, edge disagreement, interpolation error, mesh ID, mesh difference and any rejection for every station.
 
 ## Outputs
 

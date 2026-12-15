@@ -115,22 +115,22 @@ A line extracted from a CFD solution rarely ends at a clean plateau. Over a curv
 U_I(y) = \sqrt{\frac{2}{\rho}\Big(P_{o,ref} - P(y)\Big) - v(y)^2}, \qquad P_{o,ref} = \max_y P_o .
 ```
 
-**Compressible reconstruction** (ExDrag closure). Take the sample $r$ of maximum total pressure, $P_t = P\,(1 + \tfrac{\gamma-1}{2}M^2)^{\gamma/(\gamma-1)}$, and expand isentropically from it:
+**Compressible reconstruction** (ExDrag closure). Take the sample $r$ of maximum total pressure, $`P_t = P\,(1 + \tfrac{\gamma-1}{2}M^2)^{\gamma/(\gamma-1)}`$, and expand isentropically from it:
 
 ```math
 U_I(y)^2 = 2\left(h_{o,r} - h_r\left(\frac{P(y)}{P_r}\right)^{(\gamma-1)/\gamma}\right) - v(y)^2, \qquad
 h = \frac{\gamma}{\gamma-1}\frac{P}{\rho}, \quad h_o = h + \tfrac12(u^2+v^2).
 ```
 
-This reduces to Bernoulli at low Mach number and, like Eq. 11, depends only on $P$ and $v$ inside the layer. Griffin et al. (Appendix D) use the local static enthalpy instead, $U_I^2 = 2(h_{o,ref} - h(y)) - v^2$. Viscous heating raises $h$ inside the layer, so on an adiabatic wall with recovery factor 0.89 that form puts the edge at $0.59\,\delta_{99}$. The paper does not specify the reference state for either compressible form.
+This reduces to Bernoulli at low Mach number and, like Eq. 11, depends only on $P$ and $v$ inside the layer. Griffin et al. (Appendix D) write $U_I^2 = 2(h_{o,ref} - h(y)) - v^2$ with $h$ "the sensible enthalpy", listed with $P(y)$ and $V(y)$ as profile inputs, and state no isentropic relation. Read literally, with the profile's own $h(y)$, viscous heating raises $h$ inside the layer, and on an adiabatic wall with recovery factor 0.89 that form puts the edge at $`0.59\,\delta_{99}`$. The paper does not specify the reference state for either compressible form.
 
 **Edge.** Searching from the wall outward (Griffin et al., Eq. 9):
 
 ```math
-\frac{u}{U_I}\bigg|_{y=\delta_{99}} = 0.99, \qquad U_e = U_I(\delta_{99}), \qquad \rho_e = \rho(\delta_{99}), \qquad q_e = \tfrac12\rho_e U_e^2 .
+\frac{u}{U_I}\bigg|_{y=\delta_{99}} = 0.99, \qquad U_e = U_I(\delta_{99}), \qquad \rho_e = \rho_I(\delta_{99}), \qquad q_e = \tfrac12\rho_e U_e^2 .
 ```
 
-Taking $U_e$ from $U_I$, which the paper allows, keeps ExDrag's meaning of `delta99`: $u = 0.99\,U_e$ at the edge. In a uniform outer flow this gives the familiar $\delta_{99} = 0.99^7\,\delta_e$ of a one-seventh profile.
+The edge state is inviscid. $\rho_I$ is the constant density in the incompressible case, and $\rho_r (P/P_r)^{1/\gamma}$ in the compressible one, so a thermal layer thicker than the velocity layer does not bias $q_e$. Taking $U_e$ from $U_I$, which the paper allows, keeps ExDrag's meaning of `delta99`: $`u = 0.99\,U_e`$ at the edge. In a uniform outer flow this gives the familiar $`\delta_{99} = 0.99^7\,\delta_e`$ of a one-seventh profile.
 
 **Integral thicknesses** (ExDrag choice; the paper defines none). Density weighted and truncated at the edge, with $f = \rho u/(\rho_e U_e)$:
 
@@ -148,14 +148,14 @@ They are evaluated exactly for piecewise-linear $u$ and $\rho$. Truncation drops
 | No edge | $u/U_I$ never reaches 0.99 | Rejected |
 | Ambiguous edge | $u/U_I$ falls below 0.98 after the edge. Without pressure: $u$ overshoots the top speed by over 1%. | Rejected |
 | Under-resolved | Fewer than 10 samples inside the layer | Rejected |
-| Short profile | Profile top below $1.2\,\delta_{99}$ | Rejected |
+| Short profile | Profile top below $`1.2\,\delta_{99}`$ | Rejected |
 | Edge agreement | $\lvert\delta_{outer} - \delta_{99}\rvert/\delta_{99}$, with $\delta_{outer}$ the 0.99 crossing of the top speed | Rejected above the user's `max_edge_disagreement` |
 | Mesh dependence | Largest relative change in $\delta_{99}$, $\theta$ and $C_f$ from fine to coarse mesh | Rejected above the user's `max_mesh_difference` |
 | Interpolation | Largest relative change in $\delta_{99}$, $\delta^*$, $\theta$ at half resolution, divided by $2^2-1$ | Reported |
 
-Without static pressure only the outer-velocity edge is available. The station reports `edge_method: outer_only`, and the agreement check is not made. On the curved-flow figure above that edge lands at $3.1\,\delta_{99}$.
+Without static pressure only the outer-velocity edge is available. The station reports `edge_method: outer_only`, and the agreement check is not made. On the curved-flow figure above that edge lands at $`3.1\,\delta_{99}`$.
 
-The 10-sample, $1.2\,\delta_{99}$ and 0.98 limits are ExDrag screening guards, set in `exdrag/profiles.py`. A rejected station falls back to a named flat plate, or every method on it is unresolved with the reason in the ledger note.
+The 10-sample, $`1.2\,\delta_{99}`$ and 0.98 limits are ExDrag screening guards, set in `exdrag/profiles.py`. A rejected station falls back to a named flat plate, or every method on it is unresolved with the reason in the ledger note.
 
 ## Rough wall
 
@@ -192,6 +192,7 @@ The screen requires attached turbulent flow and $0 \le k_s/\delta_{99} \le 0.02$
 - The plate and roughness models are incompressible and zero-pressure-gradient. A nonzero $dp/ds$ on a supplied profile is recorded with an applicability statement but not used. Only the extracted-profile edge and thicknesses account for compressibility and outer-flow gradients.
 - Separated, strongly curved or laminar regions need their own analysis. A thickness-based method refuses any state other than attached turbulent.
 - Station proxies in studies scale freestream speed by a fixed ratio. They are planning assumptions, not local-flow predictions.
+- The reconstruction assumes total pressure is uniform outside the layer. In a propeller slipstream or behind a shock it is not, and the maximum-total-pressure reference can sit in the slipstream core rather than at the local edge. Check such stations against the outer-velocity edge and a second mesh.
 
 ## References
 

@@ -7,9 +7,10 @@ the wall outward, in the local wall frame: u tangential, v wall-normal.
 
 ExDrag choices, not prescribed by the paper:
 - Compressible data use an isentropic expansion from the sample of maximum total pressure. The
-  paper's Appendix D form uses the local static enthalpy, which viscous heating raises inside the
-  layer, and on an adiabatic wall with recovery factor 0.89 it places the edge at 0.59 delta99.
-- The edge speed is the reconstructed velocity at the edge, so u = 0.99 Ue there.
+  paper's Appendix D form, read with the profile's own static enthalpy, is raised by viscous heating
+  inside the layer, and on an adiabatic wall with recovery factor 0.89 places the edge at 0.59 delta99.
+- Total pressure is assumed uniform outside the layer, which a slipstream or shock violates.
+- The edge speed and density are the reconstructed inviscid values at the edge, so u = 0.99 Ue there.
 - Displacement and momentum thickness are density weighted and truncated at delta99.
 """
 from dataclasses import dataclass
@@ -40,24 +41,30 @@ class Reduction:
 
 
 def inviscid_velocity(u, p, v, rho, gamma=None):
-    """Reconstructed inviscid tangential velocity U_I at each sample, from P and V only.
+    """Reconstructed inviscid tangential velocity U_I at each sample. See inviscid_state."""
+    return inviscid_state(u, p, v, rho, gamma)[0]
+
+
+def inviscid_state(u, p, v, rho, gamma=None):
+    """Reconstructed inviscid tangential velocity U_I and density at each sample, from P and V only.
 
     Incompressible (gamma None, constant rho), Griffin et al. Eq. 11 with P_o,ref = max P_o:
         U_I^2 = (2/rho)(P_o,ref - P) - V^2,  P_o = P + rho (u^2 + v^2)/2.
     Compressible perfect gas, reference sample r of maximum total pressure, isentropic from r:
         U_I^2 = 2 (h_o,r - h_r (P/P_r)^((gamma-1)/gamma)) - V^2,  h = gamma/(gamma-1) P/rho.
-    A negative radicand gives zero.
+    The inviscid density is constant, or rho_r (P/P_r)^(1/gamma). A negative radicand gives zero.
     """
     if gamma is None:
         total = [pi + .5*rho[0]*(ui*ui + vi*vi) for ui, vi, pi in zip(u, v, p)]
         ref = max(total)
-        return [sqrt(max(0.0, 2/rho[0]*(ref - pi) - vi*vi)) for vi, pi in zip(v, p)]
+        return [sqrt(max(0.0, 2/rho[0]*(ref - pi) - vi*vi)) for vi, pi in zip(v, p)], [rho[0]]
     k = gamma/(gamma - 1)
     total = [pi*(1 + (ui*ui + vi*vi)/(2*k*pi/ri))**k for ui, vi, pi, ri in zip(u, v, p, rho)]
     r = total.index(max(total))
     h_ref = k*p[r]/rho[r]
     h0_ref = h_ref + .5*(u[r]**2 + v[r]**2)
-    return [sqrt(max(0.0, 2*(h0_ref - h_ref*(pi/p[r])**(1/k)) - vi*vi)) for vi, pi in zip(v, p)]
+    return ([sqrt(max(0.0, 2*(h0_ref - h_ref*(pi/p[r])**(1/k)) - vi*vi)) for vi, pi in zip(v, p)],
+            [rho[r]*(pi/p[r])**(1/gamma) for pi in p])
 
 
 def _edge(y, ratio):
@@ -106,8 +113,9 @@ def _reduce(y, u, v, p, rho, gamma, tau_wall):
             return Reduction("outer_only", delta99_m=delta,
                              rejection="Ambiguous edge: no outer plateau. Supply static pressure.")
         Ue, method = top, "outer_only"
+        rho_e = _at(y, rho, i, delta) if len(rho) > 1 else rho[0]
     else:
-        ui = inviscid_velocity(u, p, v, rho, gamma)
+        ui, rho_i = inviscid_state(u, p, v, rho, gamma)
         ratio = [a/b if b > 0 else 0.0 for a, b in zip(u, ui)]
         found = _edge(y, ratio)
         method = "reconstructed" if gamma is None else "reconstructed_compressible"
@@ -117,7 +125,8 @@ def _reduce(y, u, v, p, rho, gamma, tau_wall):
         if any(r < THRESHOLD - REBOUND for r in ratio[i + 1:]):
             return Reduction(method, delta99_m=delta, rejection="Ambiguous edge: u/U_I falls back below 0.98")
         Ue = _at(y, ui, i, delta)
-    rho_e = _at(y, rho, i, delta) if len(rho) > 1 else rho[0]
+        # The edge state is inviscid: velocity and density both come from the reconstruction.
+        rho_e = _at(y, rho_i, i, delta) if len(rho_i) > 1 else rho_i[0]
     displacement, momentum = _integrals(y, u, rho, i, delta, Ue, rho_e)
     q = .5*rho_e*Ue*Ue
     return Reduction(method, delta, Ue, rho_e, q, displacement, momentum, displacement/momentum,

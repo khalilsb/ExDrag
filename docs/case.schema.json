@@ -716,7 +716,7 @@
     },
     "OperatingPoint": {
       "additionalProperties": false,
-      "description": "Symmetric, prescribed aircraft state for matched comparisons. No trim or power solver.\n\nA null field is undeclared. It is reported and never assumed.",
+      "description": "Symmetric, prescribed aircraft state for matched comparisons. No trim or power solver.\n\nA null field is undeclared. It is reported and never assumed. Zero airspeed is a ground state.",
       "properties": {
         "altitude_ft": {
           "maximum": 36089.238845144355,
@@ -725,7 +725,7 @@
           "type": "number"
         },
         "ktas": {
-          "exclusiveMinimum": 0.0,
+          "minimum": 0.0,
           "title": "Ktas",
           "type": "number"
         },
@@ -1112,6 +1112,18 @@
             }
           ],
           "default": null
+        },
+        "unresolved_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unresolved Reason"
         }
       },
       "required": [

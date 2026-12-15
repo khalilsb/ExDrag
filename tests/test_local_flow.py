@@ -172,6 +172,8 @@ class ExtractedProfileTests(unittest.TestCase):
         station, tail, sheet = self.compile(fine=self.bent(reverse=True))
         self.assertEqual(station.state, "unknown")
         self.assertEqual(sheet["model"], "rejected")
+        # The station's placeholder pressure is never reported as a flow state.
+        self.assertEqual((sheet["q_edge_Pa"], sheet["q_edge_over_q_inf"], sheet["speed_ratio"]), (None, None, None))
         self.assertRegex(sheet["rejection"], "^Separated")
         self.assertTrue(tail and all(r["status"] == "unresolved" for r in tail))
         self.assertTrue(all("Extracted profile rejected. Separated" in r["note"] for r in tail))
@@ -211,7 +213,7 @@ class ExtractedProfileTests(unittest.TestCase):
         inventory, _ = self.study.compile(self.inventory, "surface")
         inventory.points = {"cruise": inventory.points["cruise"]}
         inventory.phase_stations = {"cruise": inventory.phase_stations["cruise"]}
-        with self.assertRaisesRegex(ValueError, "unpriced tolerance target tail_L"):
+        with self.assertRaisesRegex(ValueError, "unpriced tolerance target tail_L.*Extracted profile rejected. Separated"):
             analyze(inventory, list(summarize(expand_plan(inventory))))
 
     def test_record_requires_scales_and_paired_limits(self):
