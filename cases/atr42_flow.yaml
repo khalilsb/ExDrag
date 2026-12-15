@@ -1,4 +1,4 @@
-# Synthetic hypotheses, not measured ATR conditions. Read docs/LOCAL_FLOW.md.
+# Synthetic hypotheses, not measured ATR conditions. Read docs/examples/atr42-local-flow.md.
 version: "1"
 reference: ATR42-ILLUSTRATIVE-FLOW-A
 assignments:

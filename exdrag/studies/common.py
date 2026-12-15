@@ -1,7 +1,9 @@
 """Matched per-effect comparison shared by the study runners. CSV output lives in exdrag.artifacts."""
 from ..accounting import evaluate
-from ..artifacts import write_csv  # noqa: F401  (re-exported for the study runners)
+from ..artifacts import write_csv
 from ..matching import require_matched
+
+__all__ = ["compare", "write_csv"]  # write_csv is re-exported for the study runners
 
 
 def compare(a, b):

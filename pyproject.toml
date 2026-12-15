@@ -10,6 +10,9 @@ description = "Traceable incremental aircraft drag estimates in SI units"
 requires-python = ">=3.10"
 dependencies = ["PyYAML>=6,<7", "pydantic>=2.8,<3"]
 
+[project.optional-dependencies]
+dev = ["pyflakes>=3"]
+
 [project.scripts]
 exdrag = "exdrag.cli:main"
 exdrag-study = "exdrag.studies.cli:main"

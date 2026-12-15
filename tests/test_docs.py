@@ -1,0 +1,91 @@
+"""Documentation integrity: relative links and anchors resolve, and figures match the code."""
+import re
+import tempfile
+import unittest
+from pathlib import Path
+
+from examples.figures import FIGURES, build
+
+ROOT = Path(__file__).resolve().parents[1]
+SKIP = {".venv", "results", "dist", "build", ".git", "node_modules"}
+LINK = re.compile(r"\]\(([^)\s]+)\)")
+FENCE = re.compile(r"^(```|~~~)")
+
+
+def markdown_files():
+    for path in sorted(ROOT.rglob("*.md")):
+        parts = set(path.relative_to(ROOT).parts)
+        if not parts & SKIP and not any(p.endswith(".egg-info") for p in parts):
+            yield path
+
+
+def prose(path):
+    """Lines outside fenced code blocks."""
+    inside = False
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if FENCE.match(line.strip()):
+            inside = not inside
+        elif not inside:
+            yield line
+
+
+def slug(heading):
+    """GitHub heading anchor: lowercase, punctuation dropped, spaces to hyphens."""
+    text = re.sub(r"[^\w\- ]", "", heading.strip().lower())
+    return text.replace(" ", "-")
+
+
+def anchors(path):
+    seen = {}
+    found = set()
+    for line in prose(path):
+        if line.startswith("#"):
+            base = slug(line.lstrip("#"))
+            count = seen.get(base, 0)
+            found.add(base if count == 0 else f"{base}-{count}")
+            seen[base] = count + 1
+    return found
+
+
+class Links(unittest.TestCase):
+    def test_relative_links_and_anchors_resolve(self):
+        broken = []
+        for page in markdown_files():
+            for line in prose(page):
+                for target in LINK.findall(line):
+                    if re.match(r"^[a-z][a-z0-9+.-]*:", target):
+                        continue
+                    file, _, anchor = target.partition("#")
+                    dest = (page.parent / file).resolve() if file else page
+                    name = page.relative_to(ROOT).as_posix()
+                    if not dest.exists():
+                        broken.append(f"{name}: {target}")
+                    elif anchor and dest.suffix == ".md" and anchor not in anchors(dest):
+                        broken.append(f"{name}: {target} (no such heading)")
+        self.assertEqual(broken, [])
+
+    def test_every_doc_page_is_indexed(self):
+        index = (ROOT / "docs" / "README.md").read_text(encoding="utf-8")
+        pages = [p.relative_to(ROOT / "docs").as_posix() for p in (ROOT / "docs").rglob("*.md")
+                 if p.name != "README.md"]
+        self.assertEqual([p for p in pages if f"({p})" not in index], [])
+
+
+class Figures(unittest.TestCase):
+    def test_committed_figures_match_a_fresh_build(self):
+        committed = ROOT / "docs" / "figures"
+        with tempfile.TemporaryDirectory() as tmp:
+            build(Path(tmp))
+            for name in FIGURES:
+                fresh = (Path(tmp) / name).read_bytes()
+                self.assertEqual((committed / name).read_bytes(), fresh,
+                                 f"{name} is stale. Run python -m examples.figures and review it.")
+        self.assertEqual(sorted(p.name for p in committed.glob("*.svg")), sorted(FIGURES))
+
+    def test_every_figure_is_used(self):
+        text = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "docs").rglob("*.md"))
+        self.assertEqual([n for n in FIGURES if f"figures/{n}" not in text], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

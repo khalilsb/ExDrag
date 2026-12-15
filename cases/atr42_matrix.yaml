@@ -1,4 +1,4 @@
-# Demonstration only. See docs/ATR42.md for the published cruise datum.
+# Demonstration only. See docs/examples/atr42-joints.md for the published cruise datum.
 version: "1"
 points:
   climb:   {altitude_ft: 10000, ktas: 200, source: Illustrative climb}

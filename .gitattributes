@@ -6,3 +6,5 @@ sample_outputs/** -text
 *.yaml text eol=lf
 *.toml text eol=lf
 *.json text eol=lf
+*.svg text eol=lf
+*.yml text eol=lf

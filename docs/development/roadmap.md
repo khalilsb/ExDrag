@@ -1,0 +1,46 @@
+# Roadmap
+
+[Docs](../README.md) · [Validation](validation.md) · [Architecture](architecture.md)
+
+At every design review the program needs three answers. Which physical features changed? What changed in the drag model? How much of the reported difference does the evidence support?
+
+The priorities below set exit criteria. Dates, acceptance tolerances and ownership belong to the program.
+
+## Status · 0.5 development
+
+| Capability | State |
+|---|---|
+| Single cases, supplied curves, cooling streams, sweeps | Released in 0.4 |
+| Scope, ownership, input and catalog identity, run integrity | Released in 0.4 |
+| Inventory plans with phases, scenarios and tolerances | Done. See [studies](../guide/studies.md). |
+| Saved-run comparison by physical effect, with baseline bridge | Done. See [program workflow](../guide/program-workflow.md#compare-saved-runs). |
+| Manufacturing sensitivity ranking | Done. See the [inventory example](../examples/atr42-inventory.md#tolerance-ranking). |
+| Prescribed local flow and supplied profiles | Done. See the [local-flow example](../examples/atr42-local-flow.md). |
+| Typed flight condition (schema 0.2) | Done. See [operating point](../guide/cases.md#operating-point). |
+| `exdrag-study` command and layered package | Done |
+
+## Priorities
+
+| Priority | Deliverable | Completion evidence |
+|---|---|---|
+| P0 · Source quality | Independently repeat the [Hoerner readings](../theory/sources.md) and reconcile them with TM 1299. Find a matched test for the cruise groove at $e/\delta = 0.30$. Record transforms, pressure basis, geometry and reading precision. | Two independent readings agree within a documented tolerance. A held-back series reports force and count errors. |
+| P0 · Flight conditions, remainder | Incidence, sideslip, CG, flap setting and asymmetric power | A mismatched field is rejected before export and named |
+| P1 · Flow interface | Import CFD wall fields and upstream profiles with units, surface IDs, interpolation error and edge-detection quality. Keep the plate fallback explicit. | Recover known profiles, reject separated or ambiguous stations, repeat on two meshes. Compare inboard, propwash and outboard stations. |
+| P1 · Seals and cooling | Matched-lift hinge and side-gap data, leakage paths, coupled heat-exchanger maps, interfaces to propulsion and thermal | Exterior force, stream force, recovery, mass and heat reconcile at two flow settings, with no duplicate ram drag, fan power or core loss |
+| P1 · Manufacturing | Import measured seams and texture surveys. Link features to drawing revision and inspection station. Partially overlapping transition footprints. | Rebuild one as-built wing strip from a controlled survey. Known perturbations conserve transition area. |
+| P1 · Archived formats | A reader for archived case schemas once controlled program data exist | Every archived bundle replays after a format change |
+| P2 · Uncertainty and performance | Separate metrology, operating-point and model uncertainty. Shared tooling and finish batches. Export approved increments to performance. | Seeded samples reproduce and converge. Mission energy reconciles with independent phase calculations. |
+
+## Program milestones
+
+| Decision | Deliverable and lead | Exit review |
+|---|---|---|
+| Concept and PDR | Aerodynamics: scoped drag budget, baseline bridge, uncertainty scenarios, open items | Every in-scope feature traces to a method, an external owner or a named open issue. One reproducible concept snapshot. |
+| CDR and manufacturing release | Aerodynamics and manufacturing: joint tolerances and finish zones. Thermal and propulsion agree force boundaries. | Nominal and limiting tolerances reviewed at the controlling conditions. Choices still depending on test are stated. |
+| First article and ground test | Quality and flight sciences: serial surveys, rig data, seal state and hardware linked to each case | The as-flown inventory is rebuilt and differences from the drawing configuration explained |
+| Flight test and performance release | Flight sciences: matched reductions, independent validation points, residuals, model versions | Bias and uncertainty reviewed by condition. The performance hand-off reproduces. The previous release is kept. |
+| Entry into service | Product support: repairs, finish aging, seal wear, modifications by applicability | Pre- and post-change totals reproduce. Inspection triggers documented. |
+
+## Dependencies
+
+Source recovery and the flow interface can proceed in parallel. Use measured uncertainties before publishing fleet percentiles. Defer automated tolerance optimization until the method, transition behavior and cost assumptions have review evidence.

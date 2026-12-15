@@ -1,0 +1,88 @@
+# Validation status
+
+[Docs](../README.md) · [Roadmap](roadmap.md) · [Review record](../guide/review-record.md) · [Changelog](../../CHANGELOG.md)
+
+**Current use.** ExDrag supports preliminary comparisons at stated conditions. The checks below establish software behavior and reproducibility within the models. No independent aircraft-level error bound exists yet. A passing test suite, a verified folder or a strict run answers a different question from aerodynamic validation.
+
+## What is checked
+
+| Area | Evidence | Tests |
+|---|---|---|
+| Reference arithmetic | Nine independent formulas from the planning kit | [`test_original_checks.py`](../../tests/test_original_checks.py) |
+| Methods | Native bases, interpolation, sign, multiplicity, pressure thrust, zero speed, missing inputs | [`test_engine.py`](../../tests/test_engine.py) |
+| Plates, roughness, components, curves | Plate relations, roughness limits, geometry expansion | [`test_v02.py`](../../tests/test_v02.py) |
+| Revisions and integrity | Omitted keys, comparison-only coverage, stale result, edited file, archive reuse, changed thickness convention | [`test_lifecycle.py`](../../tests/test_lifecycle.py) |
+| Hoerner readings | Pixel calibration, duplicate markers, pressure basis, fixed ratios, bounds, CSV consistency | [`test_hoerner.py`](../../tests/test_hoerner.py) |
+| ATR joint case | Operating point, joint changes, missing effects, inconsistent revisions | [`test_atr42.py`](../../tests/test_atr42.py) |
+| Saved comparisons | Matching, classification, transfer with a bridge, rejected runs | [`test_comparison.py`](../../tests/test_comparison.py) |
+| Inventory plans | Manual expansion, shared quantities, local pressure, count, mismatched conditions, replay | [`test_inventory.py`](../../tests/test_inventory.py), [`test_matrix.py`](../../tests/test_matrix.py) |
+| Sensitivity | Fig. 10c arithmetic, unequal and zero steps, ties, isolation, interaction, reconciliation | [`test_sensitivity.py`](../../tests/test_sensitivity.py) |
+| Local flow | Analytic profile integrals, wall-state consistency, ambiguous profiles, pressure scaling, replay | [`test_local_flow.py`](../../tests/test_local_flow.py) |
+| Flight conditions | ISA offset against the gas law, inconsistent freestream, named mismatches, undeclared states, ground state, frozen pre-format-change matrix | [`test_conditions.py`](../../tests/test_conditions.py) |
+| Package structure | Layer imports, one method per geometry | [`test_layout.py`](../../tests/test_layout.py) |
+| Commands | Run, verify, tampered file, bad arguments | [`test_studies_cli.py`](../../tests/test_studies_cli.py) |
+| Documentation | Relative links resolve. Figures match a fresh build. | [`test_docs.py`](../../tests/test_docs.py) |
+
+**Reference results.** The lap is 0.107427 counts by hand and by code. The archived sharp-to-rounded joint comparison reproduces −0.269614 counts. Nominal to low cruise on the inventory gives −0.181755 counts over 11 changed rows. The synthetic 0.5-count CFD transfer reconstructs to zero.
+
+## Refactor and format record
+
+Every structural change is proven numerically unchanged against the previous commit by regenerating all studies and reference cases from both trees and diffing the outputs.
+
+| Change | Outputs compared | Result |
+|---|---|---|
+| Study engines moved into `exdrag.studies` | 1,249 files | Byte-identical. A wheel outside the checkout reproduced them. |
+| Shared artifact writer | 1,297 files | Byte-identical |
+| Package layers | 1,298 files | 14 differ: study HTML pages, whose headings now come from the plan, and their manifests |
+| Typed flight condition (schema 0.2) | 7 bundles, 189 study cases | Every ledger byte-identical. Every study value equal apart from hashes and versions. |
+
+## Release record
+
+| Version | Platform | Result |
+|---|---|---|
+| 0.5.0.dev | Windows, Python 3.13, Pydantic 2.10, PyYAML 6.0 | Full suite passes. Example runs and `--verify` pass. |
+| 0.4.0 | Linux, Python 3.12, Pydantic 2.13, PyYAML 6.0 | 53 tests from source and wheel. Seven run folders replayed byte for byte. Wheel SHA-256 `e529eb68d23bea1e866b2f1c192076ecd6ca3682633a20fd89a87ce03bfeb77f`. |
+| 0.3.0 | Linux, Python 3.12 | 44 tests from source and wheel. Four bundles replayed byte for byte. |
+
+Python 3.10 and 3.11 are supported by declaration and by a syntax review; CI runs the oldest and newest supported versions.
+
+## Findings from the v0.2 review
+
+| Finding | Resolution |
+|---|---|
+| A changed case could be paired with an earlier result | The writer recomputes before publishing. Input and catalog hashes are in the result. |
+| Deleting an unpriced feature removed its warning | Independently reviewed `expected_effects` expose missing rows. `--strict` returns 2. |
+| TN 695 treated $\delta_{99}$ and the power-law edge alike | A `delta99` thickness is converted for the one-seventh profile. Unknown names are unresolved. |
+| Files written independently could mix revisions | Outputs are staged and verified. The manifest is written last. |
+| Sparse catalog readings | Five historical coefficients, plus four opt-in Fig. 10 labels since 0.4. Expand only after source and holdout checks. |
+| No propeller wake, pressure-gradient magnification, separation or interaction | Use matched local profiles or a measured installed increment |
+
+## Aerodynamic validation backlog
+
+| Method | Independent check | Report |
+|---|---|---|
+| Steps and fasteners | Rebuild TN 695 geometry, pitch, position, lift and transition. Use Hoerner Figs. 12–19. Fig. 23 as a calculation check. | Coefficient, source uncertainty, scope, bias by shape and station |
+| Slots and cavities | Verify TM 1299 Figs. 14 and 17 from a legible scan. Match pressure basis and width/δ. Hold out points around the peak. | Error by depth ratio, held-out region, unsupported range |
+| Finish | Coated coupons at representative Reynolds number and temperature against clean references | Friction change, metrology filter, $k_s$ uncertainty, texture residuals |
+| Transition | Clean and disturbed fronts at several chord and span stations, matched lift, sweep and turbulence | Location error, area, friction, section-drag residual |
+| Cooling | Closed datum, matched operating baseline and two or more flows, under power | Mass closure, recovery, stream and external force, pressure thrust, net change |
+| Airplane | Freeze the prediction before data reduction. Keep conditions outside calibration. | Matched-lift residual by condition, thrust and air-data uncertainty, limits on use |
+
+## Evidence for a method or release decision
+
+1. Set the decision, envelope and tolerable error in N or counts before looking at residuals.
+2. Record source edition, page, sketch, units, pressure and area bases, embedded losses, Reynolds convention, flow state and distribution rights. Keep raw readings and a second reading where chart quality matters.
+3. Freeze calibration and holdout groups by geometry or condition, with no leakage between neighbouring points of one trace.
+4. At matched conditions form residuals and their statistics:
+
+   $$
+   r_i = D_{pred,i} - D_{ref,i}, \qquad
+   \bar r = \frac1n \sum_i r_i, \qquad
+   r_{max} = \max_i \lvert r_i \rvert ,
+   $$
+
+   reported with $n$, scatter and reference uncertainty, on a common reference area. Keep absolute error near zero drag.
+
+5. Document outliers, unsupported cases, domain, reviewer and decision. Keep the previous coefficients and rerun affected configurations after a change. Without enough evidence, state the narrower supported use.
+
+Correlated manufacturing offsets, shared calibration bias and coupled cooling loads move several items together. Carry them as scenarios until distributions and covariance are defensible. A drawing-limit stack has no implied fleet percentile.

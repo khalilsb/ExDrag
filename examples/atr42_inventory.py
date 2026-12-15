@@ -12,6 +12,10 @@ INPUT = Path(__file__).resolve().parents[1] / "cases" / "atr42_inventory.yaml"
 OUTPUT = Path("results/atr42_inventory")
 verify_study = engine.verify
 
+# The engine names stay importable from here for earlier scripts.
+__all__ = ["INPUT", "OUTPUT", "run", "verify_study", "write_csv", "STUDY_FILES", "publish", "render",
+           "summarize", "verified_batch"]
+
 
 def run(out=OUTPUT, path=INPUT):
     return engine.run(out, path)
