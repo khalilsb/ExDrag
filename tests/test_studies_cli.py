@@ -10,6 +10,7 @@ from exdrag.studies.cli import main
 ROOT = Path(__file__).resolve().parents[1]
 INPUT = ROOT / "cases" / "atr42_inventory.yaml"
 FLOW = ROOT / "cases" / "atr42_flow.yaml"
+SPEC = ROOT / "cases" / "atr42_uncertainty.yaml"
 
 
 def call(*argv):
@@ -47,6 +48,8 @@ class StudyCommandLine(unittest.TestCase):
             (("inventory", "-o", out), "Supply the input files"),
             (("inventory", INPUT), "Supply the input files"),
             (("flow", INPUT, "-o", out), "Supply the input files"),
+            (("uncertainty", INPUT, "-o", out), "Supply the input files"),
+            (("uncertainty", "--verify", self.root), "uncertainty.manifest.json"),
             (("inventory", self.root / "absent.yaml", "-o", out), "absent.yaml"),
             (("sensitivity", "--verify", self.root), "sensitivity.manifest.json"),
         ):
@@ -57,7 +60,7 @@ class StudyCommandLine(unittest.TestCase):
         self.assertFalse(out.exists())
         code, _, err = call()
         self.assertEqual(code, 2)
-        self.assertIn("{inventory,sensitivity,flow}", err)
+        self.assertIn("{inventory,sensitivity,flow,uncertainty}", err)
 
     def test_flow_refuses_existing_destination(self):
         code, _, err = call("flow", INPUT, FLOW, "-o", self.root)
@@ -65,8 +68,8 @@ class StudyCommandLine(unittest.TestCase):
         self.assertIn("exists", err)
 
     def test_example_runners_keep_their_names(self):
-        from examples import atr42, atr42_flow, atr42_inventory, atr42_sensitivity
-        from exdrag.studies import common, flow, inventory, sensitivity
+        from examples import atr42, atr42_flow, atr42_inventory, atr42_sensitivity, atr42_uncertainty
+        from exdrag.studies import common, flow, inventory, sensitivity, uncertainty
         self.assertIs(atr42.compare, common.compare)
         self.assertIs(atr42_inventory.write_csv, common.write_csv)
         for name in ("summarize", "publish", "render", "verified_batch", "STUDY_FILES"):
@@ -75,6 +78,8 @@ class StudyCommandLine(unittest.TestCase):
         self.assertIs(atr42_sensitivity.verify, sensitivity.verify)
         self.assertIs(atr42_flow.verify, flow.verify)
         self.assertEqual(atr42_flow.FLOW, FLOW)
+        self.assertIs(atr42_uncertainty.verify, uncertainty.verify)
+        self.assertEqual(atr42_uncertainty.SPEC, SPEC)
         self.assertEqual(atr42_inventory.INPUT, INPUT)
 
 

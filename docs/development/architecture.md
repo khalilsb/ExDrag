@@ -37,7 +37,8 @@ flowchart TB
 | `ranking` | Isolated limits, ranges and combined-scenario reconciliation |
 | `sweep` | One dimension of one feature |
 | `common` | Matched differences by effect |
-| `inventory`, `sensitivity`, `flow` | Runners, each with `run(out, ...)` and `verify(out)` |
+| `uncertainty` | Uncertainty statements, seeded draws per source, separation by kind |
+| `inventory`, `sensitivity`, `flow`, `uncertainty` | Runners, each with `run(out, ...)` and `verify(out)` |
 | `cli` | `exdrag-study` |
 
 ## Where a change belongs

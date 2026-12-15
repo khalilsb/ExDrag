@@ -1,0 +1,41 @@
+# Synthetic uncertainty statements for the ATR-scale inventory. Every distribution is illustrative,
+# not a measured gauge capability, flight-test scatter or method validation. Read docs/guide/studies.md.
+version: "1"
+id: atr42_uncertainty
+applicability: Illustrative distributions only. Not measured metrology, air data or method error.
+seed: 20261215
+samples: 400
+phases: [cruise]
+sources:
+  ring_gauge:
+    kind: metrology
+    effects: [body.rings]
+    dimension: signed_height_mm
+    distribution: {shape: uniform, low: 0.75, high: 0.85}
+    source: Synthetic gauge repeatability of 0.05 mm on the surveyed step
+  cowl_texture:
+    kind: metrology
+    effects: [cowl_L.finish, cowl_R.finish]
+    dimension: ks_um
+    distribution: {shape: triangular, low: 8, mode: 10, high: 14}
+    source: Synthetic profilometer-to-ks conversion spread
+  airspeed:
+    kind: operating_point
+    field: ktas
+    distribution: {shape: uniform, low: -3, high: 3}
+    source: Synthetic air-data tolerance
+  temperature:
+    kind: operating_point
+    field: isa_offset_K
+    distribution: {shape: triangular, low: -2, mode: 0, high: 2}
+    source: Synthetic temperature tolerance
+  joint_method:
+    kind: model
+    method: hoerner_fig10_c_v1
+    distribution: {shape: triangular, low: 0.7, mode: 1.0, high: 1.5}
+    source: Synthetic spread for a historical chart coefficient
+  rough_wall_method:
+    kind: model
+    method: rough_wall_v1
+    distribution: {shape: uniform, low: 0.8, high: 1.2}
+    source: Synthetic spread for the equivalent-sand-grain closure
