@@ -1,6 +1,8 @@
 # Release history
 
-## Unreleased
+## Unreleased · v0.7 development
+
+Version 0.7.0.dev0.
 
 ## 0.6.0 · As-built and uncertainty studies, wall bodies, transition footprints
 
