@@ -22,6 +22,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | Partially overlapping transition footprints (schema 0.3) | In 0.6 development. See [transition strip](../theory/methods.md#surfaces-and-transition). Known perturbations conserve transition area. |
 | Critical-onset comparison for rough walls | Released in 0.5. See the [onset regime](../theory/flow.md#rough-wall). The priced closure is unchanged until coupon data decide the onset. |
 | `exdrag-study` command and layered package | Released in 0.5 |
+| As-built rebuild from measured readings, linked to drawing revision and inspection station | In 0.6 development. See [as-built studies](../guide/studies.md#as-built-studies). The link is checked only where the plan has a tolerance for the key. The example readings are synthetic. |
 | Seeded uncertainty: metrology, operating point and model, separated by kind, with convergence | In 0.6 development. See [uncertainty studies](../guide/studies.md#uncertainty-studies). The distributions in the example are synthetic. The performance export is not started. |
 
 ## Priorities
@@ -31,7 +32,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | P0 · Source quality | Independently repeat the [Hoerner readings](../theory/sources.md) and reconcile them with TM 1299. Find a matched test for the cruise groove at $e/\delta = 0.30$. Record transforms, pressure basis, geometry and reading precision. | Two independent readings agree within a documented tolerance. A held-back series reports force and count errors. |
 | P1 · Flow interface, remainder | Confirm the provisional [standard CFD output](../guide/cfd-output.md) on one FUN3D case, then read it into extracted lines. | One real solution reduced at inboard, propwash and outboard stations, repeated on two meshes |
 | P1 · Seals and cooling | Matched-lift hinge and side-gap data, leakage paths, coupled heat-exchanger maps, interfaces to propulsion and thermal | Exterior force, stream force, recovery, mass and heat reconcile at two flow settings, with no duplicate ram drag, fan power or core loss |
-| P1 · Manufacturing | Import measured seams and texture surveys. Link features to drawing revision and inspection station. | Rebuild one as-built wing strip from a controlled survey. |
+| P1 · Manufacturing, remainder | Read controlled inspection exports directly. Measured waviness and seam gaps once methods exist for them. | Rebuild one as-built wing strip from a controlled survey. |
 | P1 · Archived formats | A reader for archived case schemas once controlled program data exist | Every archived bundle replays after a format change |
 | P2 · Uncertainty and performance, remainder | Measured distributions in place of the synthetic example. Shared tooling and finish batches. Export approved increments to performance. | Mission energy reconciles with independent phase calculations. |
 

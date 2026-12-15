@@ -48,6 +48,12 @@ class Assembly(Record):
                 yield feature.qualified(instance, self.zone)
 
 
+def dimension_field(dimension):
+    """Geometry field and plan-unit scale of a stated dimension: signed_height_mm gives ("signed_height_m", 1e3)."""
+    quantity, unit = dimension.rsplit("_", 1)
+    return quantity + "_m", 1e6 if unit == "um" else 1e3
+
+
 class Tolerance(Record):
     """Absolute dimensions for one shared change, keyed by primary physical effect."""
     effects: list[Key] = Field(min_length=1)
@@ -68,9 +74,7 @@ class Tolerance(Record):
         return self
 
     def apply(self, rows, level, assigned):
-        quantity, unit = self.dimension.rsplit("_", 1)
-        field = quantity + "_m"
-        scale = 1e6 if unit == "um" else 1e3
+        field, scale = dimension_field(self.dimension)
         for effect in self.effects:
             if (effect, field) in assigned:
                 raise ValueError(f"Duplicate tolerance for {effect}.{field}")

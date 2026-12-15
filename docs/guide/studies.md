@@ -2,7 +2,7 @@
 
 [Docs](../README.md) · [Case format](cases.md) · [Worked example](../examples/atr42-inventory.md)
 
-A study compiles one plan into many ordinary cases, evaluates them, and saves a verifiable batch. Use studies to compare phases, manufacturing limits and local-flow assumptions at matched conditions, and to propagate declared uncertainty.
+A study compiles one plan into many ordinary cases, evaluates them, and saves a verifiable batch. Use studies to compare phases, manufacturing limits and local-flow assumptions at matched conditions, to propagate declared uncertainty, and to rebuild a measured article.
 
 ```mermaid
 flowchart LR
@@ -23,6 +23,7 @@ flowchart LR
 | Sensitivity | `exdrag-study sensitivity plan.yaml -o out` | phases × (scenarios + 2 per tolerance group) |
 | Local flow | `exdrag-study flow plan.yaml flow.yaml -o out` | 3 flow variants × the sensitivity cases, or 4 when an extracted line has a coarse mesh |
 | Uncertainty | `exdrag-study uncertainty plan.yaml spec.yaml -o out` | phases × (one set per source kind + `all`) × `samples` |
+| As built | `exdrag-study as-built plan.yaml measurements.yaml -o out` | phases × (drawing + as built) |
 
 `exdrag-study <study> --verify out`, with no plan or `-o`, checks every hash, recompiles the saved plan, replays each case and reproduces the tables. `python -m exdrag.studies` is the same command. The `examples.atr42_*` runners call these with the ATR-scale inputs.
 
@@ -171,6 +172,34 @@ Using $\operatorname{var}(A)$ rather than $\sum_k \sigma^2_k$ cancels the chance
 
 **Statistics.** For the in-scope samples of each set, in counts: mean, shift from nominal, standard deviation, variance, standard error of the mean $`s/\sqrt{n}`$, and `split_half` (mean of the second half minus the first). A converged set has `split_half` within about twice the standard error; a larger value calls for more samples. The 5% and 95% points are given only for 200 or more samples, so that each tail holds at least ten draws; the median always. Mean and spread of force in newtons are given beside the counts, because an operating-point draw also changes $q_\infty$.
 
+## As-built studies
+
+An as-built study replaces drawing values in the plan's nominal scenario with measured readings and compares the rebuilt article with the drawing, effect by effect, at each phase. See [`atr42_wing_measurements.yaml`](../../cases/atr42_wing_measurements.yaml) and the [worked example](../examples/atr42-as-built.md). The measurement file is separate from the scope survey: the survey decides which effects exist, the measurements give their size.
+
+| Field | Meaning |
+|---|---|
+| `version` | `"1"` |
+| `id`, `article`, `date`, `applicability` | The measurement record, the article measured, and where the readings may be used |
+| `records` | Named records, one per effect and dimension, below |
+
+| Record field | Meaning |
+|---|---|
+| `effect` | A primary `add` effect key in the plan |
+| `dimension` | `signed_height_mm`, `height_mm`, `length_mm`, `ks_um`, or `texture` |
+| `readings` | Raw readings in plan units. For `texture`, each is `{rms_um, skewness}`. |
+| `reduction` | `mean`, `median` or `largest_magnitude`. Required. |
+| `drawing_revision`, `inspection_station`, `instrument` | Where and how the readings were taken |
+
+**Rebuild.** Each record is reduced to one value, which replaces the drawing value of that effect. The evidence of the row records the measurement ID, record, drawing revision, station, statistic and number of readings. Unmeasured rows keep their drawing values; `effects.csv` marks each row `measured` or `drawing`. The drawing and as-built cases are ordinary cases and each replays with `exdrag --verify`.
+
+**Texture.** Each reading is converted to $k_s$ by the [Flack–Schultz](../theory/flow.md#rough-wall) fully rough correlation, then reduced. The rebuilt row carries the reduced $k_s$, and the rough-wall closure applies as for any measured $k_s$.
+
+**Tolerance link.** If a plan tolerance covers the effect and dimension, the record must name the same drawing revision and inspection station, or the study stops. Every reading is classified against the limits. Readings outside them are priced and counted, not refused. Where no plan tolerance covers the effect and dimension, the drawing revision and station are recorded in the row evidence but checked against nothing, and the readings have no limits.
+
+**Pricing by reading.** Force is not linear in a dimension, so the force at the reduced value differs from the mean of the forces priced at each reading. `aggregation.csv` gives both and their difference, `residual_counts`, for every record and phase. The as-built total uses the reduced value.
+
+**Refusals.** The study stops for a record on an effect that is not a primary addition or has no such dimension, a signed height of the opposite sign to the drawing, two records on one target, a reduced value its method cannot price, or a single reading its method cannot price. Each message names the record and effect.
+
 ## Outputs
 
 | Study | Files |
@@ -179,5 +208,6 @@ Using $\operatorname{var}(A)$ rather than $\sum_k \sigma^2_k$ cancels the chance
 | Sensitivity | `index.html`, `rankings.csv`, `reconciliation.csv`, `sensitivity.json`, `plan.snapshot.json`, a nested inventory batch in `runs/`, `sensitivity.manifest.json` |
 | Local flow | `index.html`, `rankings.csv`, `nominal.csv`, `effects.csv`, `stations.csv`, `comparison.json`, both snapshots, one inventory batch per variant, `flow.manifest.json`. With a coarse mesh also `meshes.csv` and `mesh_totals.csv`. |
 | Uncertainty | `index.html`, `summary.csv` (one row per phase and set, plus `interaction`), `samples.csv` (every draw and its result), `uncertainty.json`, both snapshots, `uncertainty.manifest.json` |
+| As built | `index.html`, `summary.csv` (drawing and as-built counts by phase), `effects.csv` (matched differences, `measured` or `drawing`), `records.csv` (with the row's `count` beside the number of readings), `readings.csv` (each reading against its limits), `aggregation.csv` (pricing by reading), `as_built.json`, both snapshots, a drawing and an as-built case folder per phase, `as_built.manifest.json` |
 
 A study refuses to publish if any comparison has missing scope, undeclared keys, inconsistent baseline ownership, changed eligibility, an unpriced tolerance target, or an unmatched condition. Repair the plan before rerunning. Use a fresh destination for each controlled review.

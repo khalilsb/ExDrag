@@ -38,7 +38,8 @@ flowchart TB
 | `sweep` | One dimension of one feature |
 | `common` | Matched differences by effect |
 | `uncertainty` | Uncertainty statements, seeded draws per source, separation by kind |
-| `inventory`, `sensitivity`, `flow`, `uncertainty` | Runners, each with `run(out, ...)` and `verify(out)` |
+| `as_built` | Measurement records, reduction, tolerance link, pricing by reading |
+| `inventory`, `sensitivity`, `flow`, `uncertainty`, `as_built` | Runners, each with `run(out, ...)` and `verify(out)` |
 | `cli` | `exdrag-study` |
 
 ## Where a change belongs
