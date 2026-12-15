@@ -90,7 +90,7 @@ Speeds must not decrease and must end exactly at $U_e$. The second sample must l
 
 ### Supplying an extracted CFD line
 
-Use `kind: extracted` for a wall-normal line taken straight from a solution, in the solver's units. ExDrag finds the edge, checks the line and builds the station. The method and checks are in [flow and atmosphere](../theory/flow.md#extracted-cfd-profiles).
+Use `kind: extracted` for a wall-normal line taken straight from a solution, in the solver's units. ExDrag finds the edge, checks the line and builds the station. The method and checks are in [flow and atmosphere](../theory/flow.md#extracted-cfd-profiles). [Standard CFD output](cfd-output.md) sets out what to export from FUN3D.
 
 ```yaml
 tail:

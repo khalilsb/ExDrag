@@ -5,6 +5,7 @@
 | **Guide** | [Getting started](guide/getting-started.md) | Install, run a case, read the output |
 | | [Case format](guide/cases.md) | Write a case: fields, units, ownership, outputs |
 | | [Studies](guide/studies.md) | Run inventory plans, tolerance rankings and local-flow variants |
+| | [Standard CFD output](guide/cfd-output.md) | Set up the FUN3D export for a bare-airframe case |
 | | [Program workflow](guide/program-workflow.md) | Use ExDrag through design, test and service |
 | | [Review record](guide/review-record.md) | Record a drag decision and its evidence |
 | **Theory** | [Force accounting](theory/accounting.md) | Follow how features become counts, coverage and comparisons |
