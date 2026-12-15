@@ -22,6 +22,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | Partially overlapping transition footprints (schema 0.3) | In 0.6 development. See [transition strip](../theory/methods.md#surfaces-and-transition). Known perturbations conserve transition area. |
 | Critical-onset comparison for rough walls | Released in 0.5. See the [onset regime](../theory/flow.md#rough-wall). The priced closure is unchanged until coupon data decide the onset. |
 | `exdrag-study` command and layered package | Released in 0.5 |
+| Seeded uncertainty: metrology, operating point and model, separated by kind, with convergence | In 0.6 development. See [uncertainty studies](../guide/studies.md#uncertainty-studies). The distributions in the example are synthetic. The performance export is not started. |
 
 ## Priorities
 
@@ -32,7 +33,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | P1 · Seals and cooling | Matched-lift hinge and side-gap data, leakage paths, coupled heat-exchanger maps, interfaces to propulsion and thermal | Exterior force, stream force, recovery, mass and heat reconcile at two flow settings, with no duplicate ram drag, fan power or core loss |
 | P1 · Manufacturing | Import measured seams and texture surveys. Link features to drawing revision and inspection station. | Rebuild one as-built wing strip from a controlled survey. |
 | P1 · Archived formats | A reader for archived case schemas once controlled program data exist | Every archived bundle replays after a format change |
-| P2 · Uncertainty and performance | Separate metrology, operating-point and model uncertainty. Shared tooling and finish batches. Export approved increments to performance. | Seeded samples reproduce and converge. Mission energy reconciles with independent phase calculations. |
+| P2 · Uncertainty and performance, remainder | Measured distributions in place of the synthetic example. Shared tooling and finish batches. Export approved increments to performance. | Mission energy reconciles with independent phase calculations. |
 
 ## Program milestones
 

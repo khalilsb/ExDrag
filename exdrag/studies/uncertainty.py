@@ -1,0 +1,371 @@
+"""Propagate declared metrology, operating-point and model uncertainty through an inventory plan by seeded sampling.
+
+Every source states a bounded distribution and where it comes from. Nothing is assumed: plan tolerance limits
+carry no probability and are not sampled here. Each kind of source is sampled alone and then all together, on the
+same draws, so the spread from each kind and their interaction can be told apart.
+"""
+from hashlib import sha256
+from html import escape
+from math import fsum, isclose, sqrt
+from random import Random
+from statistics import quantiles, variance
+from typing import Annotated, Literal
+
+from pydantic import Field, model_validator
+
+from ..accounting import evaluate, normalize
+from ..artifacts import check_manifest, write_csv, write_manifest
+from ..conditions import OperatingPoint
+from ..io import load_data
+from ..provenance import serialize
+from ..records import Key, Positive, Record
+from .plan import Name, load_inventory
+
+KINDS = ("metrology", "operating_point", "model")
+TABLES = ("summary", "samples")
+FILES = ("inventory.snapshot.json", "uncertainty.snapshot.json", "uncertainty.json", "index.html",
+         *(f"{table}.csv" for table in TABLES))
+SCALE = dict(mm=1e3, um=1e6)
+RESERVED = {"phase", "set", "sample", "in_scope", "force_N", "counts"}
+# Below this many in-scope samples a 5% tail holds fewer than ten draws, so no tail percentile is reported.
+TAIL_SAMPLES = 200
+
+
+class Distribution(Record):
+    """Bounded only, so no draw needs truncation and no geometry can leave its declared range by chance."""
+    shape: Literal["uniform", "triangular"]
+    low: float
+    high: float
+    mode: float | None = None
+
+    @model_validator(mode="after")
+    def bounded(self):
+        if self.low > self.high:
+            raise ValueError("Require low <= high")
+        if (self.mode is None) != (self.shape == "uniform"):
+            raise ValueError("A triangular distribution needs a mode; a uniform one takes none")
+        if self.mode is not None and not self.low <= self.mode <= self.high:
+            raise ValueError("Require low <= mode <= high")
+        return self
+
+    def draws(self, rng, n):
+        if self.shape == "uniform":
+            return [rng.uniform(self.low, self.high) for _ in range(n)]
+        return [rng.triangular(self.low, self.high, self.mode) for _ in range(n)]
+
+
+class Metrology(Record):
+    """Uncertainty of a stated dimension, in plan units. One draw applies to every listed effect."""
+    kind: Literal["metrology"]
+    effects: list[Key] = Field(min_length=1)
+    dimension: Literal["signed_height_mm", "height_mm", "length_mm", "ks_um"]
+    distribution: Distribution
+    source: str
+
+    @model_validator(mode="after")
+    def physical(self):
+        d = self.distribution
+        if self.dimension == "signed_height_mm" and not d.low * d.high > 0:
+            raise ValueError("A signed height may not reach or cross zero")
+        if self.dimension in ("height_mm", "length_mm") and d.low <= 0:
+            raise ValueError(f"{self.dimension} must stay positive")
+        if self.dimension == "ks_um" and d.low < 0:
+            raise ValueError("Roughness may not be negative")
+        return self
+
+    def target(self):
+        quantity, unit = self.dimension.rsplit("_", 1)
+        return quantity + "_m", SCALE[unit]
+
+
+class OperatingPointSource(Record):
+    """An offset, in the field's own units, added to every sampled phase. Only these fields reach a method."""
+    kind: Literal["operating_point"]
+    field: Literal["altitude_ft", "ktas", "isa_offset_K"]
+    distribution: Distribution
+    source: str
+
+
+class Model(Record):
+    """A factor on every row priced by one method. Exact for methods of the form q A C."""
+    kind: Literal["model"]
+    method: Key
+    distribution: Distribution
+    source: str
+
+    @model_validator(mode="after")
+    def nonnegative(self):
+        if self.distribution.low < 0:
+            raise ValueError("A model factor may not be negative")
+        return self
+
+
+Source = Annotated[Metrology | OperatingPointSource | Model, Field(discriminator="kind")]
+
+
+class UncertaintyStudy(Record):
+    version: Literal["1"]
+    id: Name
+    seed: Annotated[int, Field(ge=0)]
+    samples: Annotated[int, Field(ge=10)]
+    phases: list[Name] = Field(min_length=1)
+    sources: dict[Name, Source] = Field(min_length=1)
+    max_standard_error_counts: Positive | None = None
+    applicability: str
+
+    @model_validator(mode="after")
+    def one_source_per_target(self):
+        if RESERVED & self.sources.keys():
+            raise ValueError(f"Source names may not be {', '.join(sorted(RESERVED))}")
+        seen = set()
+        for name, s in self.sources.items():
+            if s.kind == "metrology":
+                keys = [("metrology", effect, s.dimension) for effect in s.effects]
+            elif s.kind == "operating_point":
+                keys = [("operating_point", s.field)]
+            else:
+                keys = [("model", s.method)]
+            if seen & set(keys) or len(set(keys)) != len(keys):
+                raise ValueError(f"{name} repeats a target of another source")
+            seen.update(keys)
+        if len(set(self.phases)) != len(self.phases):
+            raise ValueError("Duplicate phase")
+        return self
+
+    def kinds(self):
+        return [k for k in KINDS if any(s.kind == k for s in self.sources.values())]
+
+    def draws(self):
+        """One stream per source, seeded from the study seed and the source name, never from hash()."""
+        result = {}
+        for name, s in self.sources.items():
+            digest = sha256(f"{self.seed}:{name}".encode()).digest()
+            result[name] = s.distribution.draws(Random(int.from_bytes(digest[:8], "big")), self.samples)
+        return result
+
+
+def load_uncertainty(path):
+    return UncertaintyStudy.model_validate(load_data(path))
+
+
+def _scope(result):
+    return (tuple((r["effect"], r["status"]) for r in result["rows"]), tuple(result["missing_effects"]))
+
+
+def _total(result, factors):
+    """Evaluated subtotal with each method's rows scaled by its factor, as accounting.evaluate sums them."""
+    active = [r for r in result["rows"] if r["action"] == "add" and r["force_N"] is not None]
+    if not active:
+        return None
+    force = fsum(r["force_N"] * factors.get(r["method"], 1.0) for r in active)
+    return normalize(force, result["q_inf_Pa"], result["S_ref_m2"])
+
+
+def _case(plan, phase, study, values):
+    """The nominal case of one phase with the drawn metrology and operating-point values applied."""
+    point = plan.points[phase]
+    offsets = {s.field: values[n] for n, s in study.sources.items() if s.kind == "operating_point" and n in values}
+    if offsets:
+        data = point.model_dump()
+        data.update({field: data[field] + offset for field, offset in offsets.items()})
+        point = OperatingPoint.model_validate(data)
+    case = plan.model_copy(update={"points": {**plan.points, phase: point}}).build(phase, "nominal")
+    primary = {f.effect: f for f in case.features if f.action != "comparison"}
+    for name, s in study.sources.items():
+        if s.kind != "metrology" or name not in values:
+            continue
+        field, scale = s.target()
+        for effect in s.effects:
+            setattr(primary[effect].geometry, field, values[name] / scale)
+    return case
+
+
+def _check_targets(plan, study, nominal):
+    """Every source must act on something the plan prices, from inside its own stated range."""
+    case = plan.build(study.phases[0], "nominal")
+    primary = {f.effect: f for f in case.features if f.action != "comparison"}
+    for name, s in study.sources.items():
+        if s.kind == "metrology":
+            field, scale = s.target()
+            for effect in s.effects:
+                row = primary.get(effect)
+                if row is None or row.action != "add":
+                    raise ValueError(f"{name}: {effect} is not a primary addition in the plan")
+                value = getattr(row.geometry, field, None)
+                if value is None:
+                    raise ValueError(f"{name}: {effect} has no {field}")
+                for phase, result in nominal.items():
+                    if not any(r["effect"] == effect and r["force_N"] is not None for r in result["rows"]):
+                        raise ValueError(f"{name}: {effect} is not priced at nominal {phase}")
+                d = s.distribution
+                if not (d.low <= value * scale <= d.high or isclose(value * scale, d.low)
+                        or isclose(value * scale, d.high)):
+                    raise ValueError(f"{name}: the plan's {effect} {s.dimension} {value * scale:g} "
+                                     f"lies outside the stated range")
+        elif s.kind == "model":
+            if not any(r["method"] == s.method and r["force_N"] is not None
+                       for result in nominal.values() for r in result["rows"]):
+                raise ValueError(f"{name}: method {s.method} prices no row in the sampled phases")
+
+
+def _stats(phase, kind, nominal, totals, out_of_scope):
+    counts = [t["counts"] for t in totals]
+    forces = [t["force_N"] for t in totals]
+    n = len(counts)
+    row = dict(phase=phase, set=kind, samples=n + out_of_scope, in_scope=n, out_of_scope=out_of_scope,
+               nominal_counts=nominal["counts"], nominal_force_N=nominal["force_N"])
+    if n < 2:
+        return dict(row, mean_counts=None, mean_shift_counts=None, sd_counts=None, variance_counts2=None,
+                    se_mean_counts=None, split_half_counts=None, p05_counts=None, p50_counts=None,
+                    p95_counts=None, mean_force_N=None, sd_force_N=None)
+    mean = fsum(counts) / n
+    half = n // 2
+    cuts = quantiles(counts, n=20, method="inclusive")
+    tails = n >= TAIL_SAMPLES
+    return dict(row, mean_counts=mean, mean_shift_counts=mean - nominal["counts"], sd_counts=sqrt(variance(counts)),
+                variance_counts2=variance(counts), se_mean_counts=sqrt(variance(counts) / n),
+                split_half_counts=fsum(counts[half:]) / (n - half) - fsum(counts[:half]) / half,
+                p05_counts=cuts[0] if tails else None, p50_counts=cuts[9], p95_counts=cuts[18] if tails else None,
+                mean_force_N=fsum(forces) / n, sd_force_N=sqrt(variance(forces)))
+
+
+def _interaction(nominal, paired, kinds):
+    """What the kinds do not add up to, sample by sample on shared draws.
+
+    The additive prediction of sample i is the nominal plus each kind's own change on the same draws. Comparing
+    variances of the joint and additive samples, rather than subtracting the kinds' variances, cancels the chance
+    covariance between independent kinds, which at finite n can be as large as the interaction itself.
+    """
+    if any(paired[k] is None for k in [*kinds, "all"]):
+        return dict(mean_shift_counts=None, variance_counts2=None)
+    joint = paired["all"]
+    additive = [nominal + fsum(paired[k][i] - nominal for k in kinds) for i in range(len(joint))]
+    return dict(mean_shift_counts=(fsum(joint) - fsum(additive)) / len(joint),
+                variance_counts2=variance(joint) - variance(additive))
+
+
+def _results(plan, study):
+    for phase in study.phases:
+        if phase not in plan.points:
+            raise ValueError(f"Unknown phase {phase}")
+    nominal = {phase: evaluate(plan.build(phase, "nominal")) for phase in study.phases}
+    _check_targets(plan, study, nominal)
+    draws = study.draws()
+    names = list(study.sources)
+    summary, samples = [], []
+    for phase in study.phases:
+        base = nominal[phase]
+        reference = _total(base, {})
+        scope = _scope(base)
+        paired = {}
+        for kind in [*study.kinds(), "all"]:
+            active = [n for n in names if kind == "all" or study.sources[n].kind == kind]
+            case_changing = [n for n in active if study.sources[n].kind != "model"]
+            totals, out = [], 0
+            for i in range(study.samples):
+                values = {n: draws[n][i] for n in active}
+                factors = {study.sources[n].method: values[n] for n in active if study.sources[n].kind == "model"}
+                result = evaluate(_case(plan, phase, study, values)) if case_changing else base
+                in_scope = _scope(result) == scope
+                total = _total(result, factors) if in_scope else None
+                if in_scope:
+                    totals.append(total)
+                else:
+                    out += 1
+                samples.append(dict(phase=phase, set=kind, sample=i, in_scope=in_scope,
+                                    force_N=None if total is None else total["force_N"],
+                                    counts=None if total is None else total["counts"],
+                                    **{n: values.get(n) for n in names}))
+            stats = _stats(phase, kind, reference, totals, out)
+            summary.append(stats)
+            paired[kind] = [t["counts"] for t in totals] if out == 0 else None
+        summary.append(dict(phase=phase, set="interaction", **_interaction(reference["counts"], paired, study.kinds())))
+    limit = study.max_standard_error_counts
+    if limit is not None:
+        for row in summary:
+            if row["set"] == "all" and (row["se_mean_counts"] is None or row["se_mean_counts"] > limit):
+                raise ValueError(f"Not converged: {row['phase']} standard error of the mean "
+                                 f"{row['se_mean_counts']} counts exceeds the limit {limit:g}")
+    columns = list(summary[0])
+    summary = [{c: row.get(c) for c in columns} for row in summary]
+    return dict(version="1", summary=summary, samples=samples)
+
+
+def _number(value, digits=6, sign=False):
+    return "—" if value is None else f"{value:+.{digits}f}" if sign else f"{value:.{digits}f}"
+
+
+def render(result, plan, study):
+    def table(head, rows):
+        return ('<div class="scroll"><table><thead><tr>' + "".join(f"<th>{h}</th>" for h in head)
+                + "</tr></thead><tbody>" + "".join("<tr>" + "".join(f"<td>{v}</td>" for v in r) + "</tr>"
+                                                   for r in rows) + "</tbody></table></div>")
+
+    def described(s):
+        d = s.distribution
+        mode = "" if d.mode is None else f", mode {d.mode:g}"
+        if s.kind == "metrology":
+            target = f"{', '.join(s.effects)} · {s.dimension}"
+        elif s.kind == "operating_point":
+            target = f"{s.field} offset"
+        else:
+            target = f"{s.method} factor"
+        return [escape(s.kind.replace("_", " ")), escape(target), f"{d.shape} {d.low:g} to {d.high:g}{mode}",
+                escape(s.source)]
+
+    sources = [[escape(n), *described(s)] for n, s in study.sources.items()]
+    rows = []
+    for r in result["summary"]:
+        if r["set"] == "interaction":
+            rows.append([r["phase"], "interaction", "", "", _number(r["mean_shift_counts"], sign=True), "", "",
+                         _number(r["variance_counts2"], 9, True), "", ""])
+            continue
+        rows.append([r["phase"], r["set"].replace("_", " "), f'{r["in_scope"]} / {r["samples"]}',
+                     _number(r["nominal_counts"]), _number(r["mean_shift_counts"], sign=True), _number(r["sd_counts"]),
+                     _number(r["se_mean_counts"]), _number(r["variance_counts2"], 9), _number(r["p05_counts"]),
+                     _number(r["p95_counts"])])
+    return """<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ExDrag | Uncertainty</title><style>
+body{font:16px/1.55 system-ui;color:#173547;background:#f8fafb;max-width:1100px;margin:4% auto;padding:0 3%}
+h1,h2{line-height:1.2}a{color:#00685c}.scroll{overflow:auto}table{width:100%;border-collapse:collapse}
+th,td{padding:9px 12px;border-bottom:1px solid #dce6ec;text-align:left;white-space:nowrap}
+th{background:#173547;color:white}aside{padding:12px;background:#fff4df;border-left:4px solid #b67425}
+</style><h1>Uncertainty</h1>
+""" + f"<p>{escape(plan.configuration)} · {escape(plan.geometry_revision)} · seed {study.seed} · " \
+        f"{study.samples} samples per set</p><aside>{escape(study.applicability)}</aside>" + """
+<p><a href="summary.csv">Summary</a> · <a href="samples.csv">Every sample</a> · <a href="uncertainty.json">Full results</a></p>
+<h2>Sources</h2>""" + table(["Name", "Kind", "Target", "Distribution", "Source"], sources) + """
+<h2>Drag counts by source kind</h2>
+<p>Each kind is sampled alone, then all together, on the same draws. Counts are on each sample's own
+freestream pressure; <a href="summary.csv">the summary</a> also gives force. Interaction compares all
+together with the nominal plus each kind's own change on the same draw: the difference in mean and in variance.
+Tail percentiles need at least """ + str(TAIL_SAMPLES) + """
+in-scope samples. A sample that changes coverage is out of scope and is never averaged.</p>""" + table(
+        ["Phase", "Set", "In scope", "Nominal", "Mean shift", "SD", "SE of mean", "Variance", "P5", "P95"], rows) \
+        + "</html>"
+
+
+def run(out, inventory_path, study_path):
+    plan, study = load_inventory(inventory_path), load_uncertainty(study_path)
+    result = _results(plan, study)
+    out.mkdir(parents=True, exist_ok=False)
+    for filename, model in (("inventory.snapshot.json", plan), ("uncertainty.snapshot.json", study)):
+        (out / filename).write_text(model.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    for table in TABLES:
+        write_csv(out / f"{table}.csv", result[table])
+    (out / "uncertainty.json").write_bytes(serialize(result))
+    (out / "index.html").write_bytes(render(result, plan, study).encode())
+    write_manifest(out / "uncertainty.manifest.json", out, FILES)
+    return result
+
+
+def verify(out):
+    """Check hashes, then resample from the saved seed and require the same results. Returns the sample count."""
+    check_manifest(out, load_data(out / "uncertainty.manifest.json"), FILES, "uncertainty")
+    plan = load_inventory(out / "inventory.snapshot.json")
+    study = load_uncertainty(out / "uncertainty.snapshot.json")
+    result = _results(plan, study)
+    if load_data(out / "uncertainty.json") != result:
+        raise ValueError("Uncertainty replay mismatch")
+    return len(result["samples"])

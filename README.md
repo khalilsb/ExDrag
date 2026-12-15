@@ -37,6 +37,7 @@ The 0.6 mm aft-facing lap gives **3.222796 N**, **0.0006445593 m²** and **0.107
 | Run every phase and scenario of an inventory plan | `exdrag-study inventory plan.yaml -o folder` |
 | Rank manufacturing tolerances one at a time | `exdrag-study sensitivity plan.yaml -o folder` |
 | Repeat the ranking under prescribed local flow | `exdrag-study flow plan.yaml flow.yaml -o folder` |
+| Sample stated uncertainty by source kind | `exdrag-study uncertainty plan.yaml spec.yaml -o folder` |
 | Use from Python | `from exdrag import load_case, evaluate, write_results` |
 
 ## Documentation

@@ -1,10 +1,10 @@
-"""Command line for batch studies: exdrag-study {inventory,sensitivity,flow}."""
+"""Command line for batch studies: exdrag-study {inventory,sensitivity,flow,uncertainty}."""
 import argparse
 from pathlib import Path
 
 import yaml
 
-from . import flow, inventory, sensitivity
+from . import flow, inventory, sensitivity, uncertainty
 
 ERRORS = (OSError, ValueError, KeyError, ArithmeticError, yaml.YAMLError)
 
@@ -16,6 +16,7 @@ def _parser():
         ("inventory", "Evaluate every phase and scenario of an inventory plan", ("plan",)),
         ("sensitivity", "Rank one-group-at-a-time tolerance changes", ("plan",)),
         ("flow", "Compare tolerance rankings under prescribed local-flow variants", ("plan", "flow")),
+        ("uncertainty", "Sample declared metrology, operating-point and model uncertainty", ("plan", "spec")),
     ):
         sub = commands.add_parser(name, help=help_text, description=help_text)
         for item in inputs:
@@ -28,7 +29,7 @@ def _parser():
 def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
-    inputs = [args.plan] + ([args.flow] if args.study == "flow" else [])
+    inputs = [args.plan] + ([args.flow] if args.study == "flow" else [args.spec] if args.study == "uncertainty" else [])
     try:
         if args.verify:
             if any(inputs) or args.output:
@@ -37,8 +38,10 @@ def main(argv=None):
                 print(f"Verified {inventory.verify(args.verify)} inventory cases in {args.verify}")
             elif args.study == "sensitivity":
                 print(f"Verified {sensitivity.verify(args.verify)} cases and their sensitivity results")
-            else:
+            elif args.study == "flow":
                 print(f"Verified {flow.verify(args.verify)} local-flow study cases")
+            else:
+                print(f"Verified {uncertainty.verify(args.verify)} uncertainty samples")
             return 0
         if not all(inputs) or args.output is None:
             parser.error("Supply the input files and -o OUTPUT, or --verify FOLDER")
@@ -48,9 +51,12 @@ def main(argv=None):
         elif args.study == "sensitivity":
             result = sensitivity.run(args.output, args.plan)
             print(f"Saved {len(result['rankings'])} tolerance rankings in {args.output}")
-        else:
+        elif args.study == "flow":
             result = flow.run(args.output, args.plan, args.flow)
             print(f"Saved {len(result['rankings'])} tolerance rankings and local-flow diagnostics in {args.output}")
+        else:
+            result = uncertainty.run(args.output, args.plan, args.spec)
+            print(f"Saved {len(result['samples'])} uncertainty samples in {args.output}")
     except ERRORS as exc:
         parser.error(str(exc))
     return 0

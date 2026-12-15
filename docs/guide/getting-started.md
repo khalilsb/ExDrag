@@ -55,6 +55,7 @@ Each subtotal covers only its own declared scope. Different examples cannot be c
 | `python -m examples.atr42_inventory` | 9: three phases, three scenarios | `results/atr42_inventory/index.html` |
 | `python -m examples.atr42_sensitivity` | 45: adds isolated tolerance limits | `results/atr42_sensitivity/index.html` |
 | `python -m examples.atr42_flow` | 135: three flow assumptions | `results/atr42_flow/index.html` |
+| `python -m examples.atr42_uncertainty` | 1,600 cruise samples: three source kinds and all together | `results/atr42_uncertainty/index.html` |
 | `python -m examples.atr42` | 3 joint profiles at cruise | `results/atr42/comparison.csv` |
 | `python -m examples.hoerner` | Source chart review | `results/hoerner/Hoerner_Review.html` |
 

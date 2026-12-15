@@ -4,7 +4,7 @@
 |---|---|---|
 | **Guide** | [Getting started](guide/getting-started.md) | Install, run a case, read the output |
 | | [Case format](guide/cases.md) | Write a case: fields, units, ownership, outputs |
-| | [Studies](guide/studies.md) | Run inventory plans, tolerance rankings and local-flow variants |
+| | [Studies](guide/studies.md) | Run inventory plans, tolerance rankings, local-flow variants and uncertainty sampling |
 | | [Standard CFD output](guide/cfd-output.md) | Set up the FUN3D export for a bare-airframe case |
 | | [Program workflow](guide/program-workflow.md) | Use ExDrag through design, test and service |
 | | [Review record](guide/review-record.md) | Record a drag decision and its evidence |
@@ -15,6 +15,7 @@
 | **Worked examples** | [ATR 42 joints](examples/atr42-joints.md) | Follow one aircraft-scale case by hand |
 | | [ATR 42 inventory](examples/atr42-inventory.md) | Review a 70-effect plan and its tolerance ranking |
 | | [ATR 42 local flow](examples/atr42-local-flow.md) | See how local flow assumptions move the ranking |
+| | [ATR 42 uncertainty](examples/atr42-uncertainty.md) | See how stated uncertainty spreads the counts, by source kind |
 | **Development** | [Architecture](development/architecture.md) | Find where a change belongs in the code |
 | | [Validation](development/validation.md) | See what has been checked and what remains open |
 | | [Roadmap](development/roadmap.md) | Plan capability against program milestones |
