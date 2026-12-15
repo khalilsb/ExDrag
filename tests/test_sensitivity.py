@@ -7,8 +7,10 @@ import unittest
 
 from exdrag.inventory import load_inventory, Tolerance
 from exdrag.sensitivity import analyze, expand_plan
-from examples.atr42_inventory import INPUT, summarize
-from examples.atr42_sensitivity import run, verify
+from exdrag.studies.inventory import summarize
+from exdrag.studies.sensitivity import run, verify
+
+INPUT = Path(__file__).resolve().parents[1] / "cases" / "atr42_inventory.yaml"
 
 
 def cruise_plan(*groups):

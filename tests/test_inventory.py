@@ -6,8 +6,10 @@ import unittest
 
 from exdrag import Case, evaluate, load_case, verify_results
 from exdrag.inventory import Inventory, load_inventory
-from examples.atr42 import compare
-from examples.atr42_inventory import INPUT, run, summarize, verify_study
+from exdrag.studies.common import compare
+from exdrag.studies.inventory import run, summarize, verify as verify_study
+
+INPUT = Path(__file__).resolve().parents[1] / "cases" / "atr42_inventory.yaml"
 
 
 def keyed(result):
@@ -170,7 +172,7 @@ class InventoryTests(unittest.TestCase):
     def test_full_matrix_and_integrity(self):
         with TemporaryDirectory() as d:
             out = Path(d)
-            rows = run(out)
+            rows = run(out, INPUT)
             self.assertEqual(len(rows), 9)
             self.assertEqual(verify_study(out), 9)
             html = (out/"index.html").read_text(encoding="utf-8")

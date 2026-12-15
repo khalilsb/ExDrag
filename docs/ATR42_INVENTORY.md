@@ -1,6 +1,6 @@
 # ATR 42 scale inventory · v0.5 development
 
-[Study input](../cases/atr42_inventory.yaml) · [Runner](../examples/atr42_inventory.py) · [Reference datum](ATR42.md) · [Survey](../cases/Feature_Survey.csv)
+[Study input](../cases/atr42_inventory.yaml) · [Runner](../examples/atr42_inventory.py) · [Engine](../exdrag/studies/inventory.py) · [Reference datum](ATR42.md) · [Survey](../cases/Feature_Survey.csv)
 
 This synthetic clean, gear-retracted demonstrator covers the 39 survey categories at group level. All local installations, side assignments, counts, drawing names, manufacturing limits, station locations and power schedules are assumptions. The [original reference notes](ATR42.md) identify the published area and cruise datum. No aircraft inspection or production tolerance is implied.
 
@@ -16,7 +16,7 @@ python -m exdrag --verify results/atr42_inventory/atr42_inventory.cruise.nominal
 
 Open `results/atr42_inventory/index.html`. Select a scenario for the per-case report. Use `matrix.csv` for full operating states, partial subtotals and coverage, and `effects.csv` for matched physical keys, owners, methods, changes and reasons for exclusions. Blank estimates and deltas mean unavailable or externally owned. Each case has the usual [six-file bundle](CASE_FORMAT.md). The study manifest binds the additional outputs and nested manifests. Study verification checks those hashes, recompiles the saved inventory and compares each verified report with a new evaluation. Save the manifest hash separately for a controlled review.
 
-The default destination is replaceable. For a separate revision use `python -m examples.atr42_inventory path/to/plan.yaml -o results/review-a` with a fresh path. Use `inventory.snapshot.json` as input to rerun the normalized plan. Keep original commented YAML and its revision with review evidence.
+The default destination is replaceable. For a separate revision use `python -m examples.atr42_inventory path/to/plan.yaml -o results/review-a` or `exdrag-study inventory path/to/plan.yaml -o results/review-a` with a fresh path. Use `inventory.snapshot.json` as input to rerun the normalized plan. Keep original commented YAML and its revision with review evidence.
 
 ## Scope and physical keys
 
@@ -56,7 +56,7 @@ python -m examples.atr42_sensitivity
 python -m examples.atr42_sensitivity --verify results/atr42_sensitivity
 ```
 
-Open `results/atr42_sensitivity/index.html`. Select a phase, expand a group to see its physical keys and inspection station, or follow a signed change to the case report. A custom plan can be supplied with `python -m examples.atr42_sensitivity path/to/plan.yaml -o results/review-b`. Use a fresh destination for a controlled review.
+Open `results/atr42_sensitivity/index.html`. Select a phase, expand a group to see its physical keys and inspection station, or follow a signed change to the case report. A custom plan can be supplied with `python -m examples.atr42_sensitivity path/to/plan.yaml -o results/review-b` or `exdrag-study sensitivity path/to/plan.yaml -o results/review-b`. Use a fresh destination for a controlled review.
 
 The runner keeps the three original scenarios and adds low and high cases for each of six groups. This gives 15 cases per phase, 45 in all. Each isolated case moves every installation named by one tolerance, including both sides when specified. All other dimensions remain nominal. The existing matched-condition and scope checks apply before publication.
 

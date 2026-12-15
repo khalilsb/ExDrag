@@ -9,8 +9,10 @@ from exdrag.inventory import load_inventory
 from exdrag.local_flow import ProfileStation, load_flow_study, operating_point_digest
 from exdrag.roughness import rough_wall
 from exdrag.schema import Station
-from examples.atr42_flow import FLOW, run, verify
-from examples.atr42_inventory import INPUT
+from exdrag.studies.flow import run, verify
+
+INPUT = Path(__file__).resolve().parents[1] / "cases" / "atr42_inventory.yaml"
+FLOW = INPUT.with_name("atr42_flow.yaml")
 
 
 class LocalFlowTests(unittest.TestCase):
