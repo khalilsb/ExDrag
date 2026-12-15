@@ -58,9 +58,9 @@ flowchart LR
 
 When the baseline itself changes, compare the reconstructed coefficient on a common reference area:
 
-$$
+```math
 \Delta C_{D,change} = \left(C_{D,base,B} - C_{D,base,A}\right) + \left(\Delta C_{D,added,B} - \Delta C_{D,added,A}\right).
-$$
+```
 
 Include external-owner terms outside both baselines exactly once. With different reference areas, convert each to drag area on its own area first.
 
@@ -112,9 +112,9 @@ evidence: Synthetic matched mesh A and B example
 
 In the lap case, the TN 695 force scales as $h \cdot h^{2/7} = h^{9/7}$. Halving the step from 0.6 to 0.3 mm saves
 
-$$
+```math
 0.107427 \times \left(1 - 0.5^{9/7}\right) = 0.06336\ \text{counts}
-$$
+```
 
 of direct drag at fixed local flow. It excludes transition, nearby joints and pressure response. A tolerance on a laminar surface needs the location, the manufacturing distribution, the pressure gradient and evidence of transition response. For a full tolerance ranking see [studies](studies.md#sensitivity-ranking).
 

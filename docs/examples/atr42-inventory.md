@@ -77,7 +77,7 @@ Changes are in counts from nominal at cruise. $R_g$ is defined in [studies](../g
 
 All six groups act on disjoint keys, so the combined `low` and `high` scenarios equal the sums of their isolated moves: −0.181755 and +0.249467 counts. The reconciliation check confirms this to $10^{-10}$. Cowl finish and rings account for 0.367372 of the 0.431223-count spread (85.2%).
 
-The rough-wall response is strongly asymmetric because friction rises faster than linearly with $k_s$ at this station (see the [rough-wall figure](../theory/flow.md#rough-wall)). The ranking follows from assumed limits and model applicability. Use it to prioritize measurement. Production decisions also need calibrated texture response, loaded geometry, local flow, process capability and cost.
+The cowl finish response is asymmetric because the high limit is twice as far from nominal as the low, +10 µm against −5 µm. Per micrometre the response actually flattens slightly, from 0.0156 to 0.0136 counts/µm, as the [rough-wall figure](../theory/flow.md#rough-wall) shows. The ranking follows from assumed limits and model applicability. Use it to prioritize measurement. Production decisions also need calibrated texture response, loaded geometry, local flow, process capability and cost.
 
 ## Checks
 

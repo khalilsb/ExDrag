@@ -4,9 +4,9 @@
 
 Each method returns the streamwise force on one item. The ledger multiplies by the count and normalizes once (see [force accounting](accounting.md)). Coefficient methods share one form:
 
-$$
+```math
 D_1 = q\,A\,C\,p ,
-$$
+```
 
 with $q$ and $A$ on the source's own basis, and $p$ the station's `drag_projection`. Every method checks its domain and returns an unresolved row with a reason outside it. None extrapolates.
 
@@ -38,25 +38,25 @@ These methods require attached turbulent flow, a documented upstream thickness a
 
 **TN 695 lap and brazier head.** The pressure at the feature top follows the one-seventh-power profile:
 
-$$
+```math
 q(h) = q_e\left(\frac{h}{\delta_e}\right)^{2/7}, \qquad D_1 = q(h)\,A\,C\,p .
-$$
+```
 
 A lap must face aft ($h<0$) and lie inside the intended contour; the method uses $\lvert h\rvert$. The station must declare `velocity_profile: one_seventh_power`. A `delta99` thickness is converted to the power-law edge first. Heads are taken as independent, with no interference.
 
 **Hoerner sheet and forward joints.** Effective pressure on the feature (Hoerner Ch. V, Eqs. 9–10):
 
-$$
+```math
 q_{eff}(h) = 0.75\,q_e\left(\frac{h}{\delta}\right)^{1/3}, \qquad D_1 = q_{eff}(h)\,hL\,C\,p .
-$$
+```
 
 A `sheet_joint` uses the printed coefficient of the matched Fig. 10 sketch and requires `matched_profile: true` and positive sheet thickness. A `forward_joint` is a screen for the sharp c or g sketch only. See [sources](sources.md) for the chart readings and their uncertainty.
 
 **Supplied step curve.** For data at fixed flow and shape, $C$ is linearly interpolated in $h/\delta$ on the edge pressure and frontal area:
 
-$$
+```math
 D_1 = q_e\,\lvert h\rvert L\;C\!\left(\frac{\lvert h\rvert}{\delta}\right) p .
-$$
+```
 
 The step direction must match the curve's `facing`, and `matched_conditions: true` confirms flow and shape.
 
@@ -71,22 +71,22 @@ All groove methods require a blind, flush, rectangular transverse groove and a l
 | Deep (Fig. 20) | $d/e > 0.7$ | $e$ | $eL$ | 0.014 |
 | Shallow (Fig. 21) | $e/d > 7$ | $d$ | $dL$ | 0.29 |
 
-$$
+```math
 D_1 = q_{eff}(s)\,A\,C\,p, \qquad \frac{s}{\delta} = 0.06 .
-$$
+```
 
 The charts are drawn at $s/\delta \approx 0.06$, and the method refuses any other ratio. A groove between the limits, or at another ratio, needs a matched `groove_curve`.
 
 **Supplied groove and cavity curves.** Data at a fixed width or diameter ratio, interpolated linearly in the depth ratio:
 
-$$
+```math
 D_1^{groove} = q_e\,eL\;C\!\left(\frac{d}{e}\right) p, \qquad
 D_1^{cavity} = q_e\,\frac{\pi D^2}{4}\;C\!\left(\frac{d}{D}\right) p .
-$$
+```
 
 The station's $e/\delta$ or $D/\delta$ must equal the curve's stated ratio to a relative $10^{-6}$. A cavity is a sharp circular blind hole with vertical walls and a flat bottom.
 
-To price an unresolved groove, change its `type` to `groove_curve`, keep its dimensions and add `width_over_delta`, increasing `depth_over_width`, matching `cd_edge`, `source` and `matched_conditions: true`. Supply $\Delta D/(q_e\,e\,L)$ with $e$ measured in the flow direction. `test_measured_gap_adapter` shows this with synthetic numbers.
+To price an unresolved groove, change its `type` to `groove_curve`, keep its dimensions and add `width_over_delta`, increasing `depth_over_width`, matching `cd_edge`, `source` and `matched_conditions: true`. Supply $`\Delta D/(q_e\,e\,L)`$ with $e$ measured in the flow direction. `test_measured_gap_adapter` shows this with synthetic numbers.
 
 **Tabulated data rules.** Independent values must increase, arrays must have equal length and coefficients must be nonnegative. Interpolation is linear within the data. Endpoint roundoff is tolerated, extrapolation is not.
 
@@ -94,18 +94,18 @@ To price an unresolved groove, change its `type` to `groove_curve`, keep its dim
 
 **Finish patch.** A supplied local friction difference at fixed transition, on attached turbulent flow:
 
-$$
+```math
 D_1 = q_e\,A_{wet}\,\left(C_{f} - C_{f,0}\right) p .
-$$
+```
 
 **Rough wall.** The same form, with both friction coefficients from the rough-wall closure in [flow and atmosphere](flow.md#rough-wall).
 
 **Transition strip.** A full-width, uniform rectangular strip with clean transition at $x_c$ and trips at $x_{t,k}$, all as chord fractions. The earliest disturbance sets the lost laminar fraction:
 
-$$
+```math
 x_1 = \min\left(x_c,\ x_{t,1},\ x_{t,2},\ \ldots\right), \qquad
 D_1 = q_e\,(x_c - x_1)\,A_{strip}\,\Delta C_f\,p .
-$$
+```
 
 The baseline transition must be known. A fully turbulent baseline requires $x_c = 0$. Put all trips on one strip in one row. Partial-width wedges need their own strips.
 
@@ -113,17 +113,17 @@ The baseline transition must be known. A fully turbulent baseline requires $x_c 
 
 **Cooling stream.** Uniform capture from the freestream to a prescribed exit state (Brelje et al., §2.6 Eq. 22, unity gross-force factor):
 
-$$
+```math
 D_1 = \dot m\,\left(V_\infty - V_{exit,x}\right) - \left(p_{exit} - p_\infty\right) A_{exit}\, n_x .
-$$
+```
 
 Losses used to derive the exit state are already in it. External nacelle drag, heat balance, fan power and nonuniform propwash are separate effects. A closed, pressurized exit with $\dot m = 0$ is refused. Each circuit has exactly one row.
 
 **Installed drag area.** A supplied, signed increment relative to freestream, with no local scaling:
 
-$$
+```math
 D_1 = q_\infty\,\Delta f .
-$$
+```
 
 Use `covers` to list the keys a combined increment represents.
 

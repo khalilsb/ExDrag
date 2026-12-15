@@ -36,9 +36,9 @@ The CSV holds 56 printed labels, two bounds from Eq. 15, 63 selected plot marker
 
 Each graph record stores two linear anchors per axis, `[pixel0, value0, pixel1, value1]`, x first. Pixels are local to the figure crop, from the upper left, with y increasing downward:
 
-$$
+```math
 v = v_0 + (p - p_0)\,\frac{v_1 - v_0}{p_1 - p_0}.
-$$
+```
 
 A new crop needs its own calibration. A ±2 pixel pick alone moves Fig. 20 by about ±0.019 in $h/e$ and ±0.000095 in $C_D$, and Fig. 21 by ±0.094 in $e/h$ and ±0.00095 in $C_D$. That excludes axis alignment, line width, the original experiment and Reynolds number. The scan is slightly skewed, so the small drift on the Fig. 20 plateau is not an aerodynamic trend.
 

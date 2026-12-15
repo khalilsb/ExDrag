@@ -49,15 +49,16 @@ Each subtotal covers only its own declared scope. Different examples cannot be c
 
 ## Run the example studies
 
-```sh
-python -m examples.atr42_inventory      # nine phase and scenario cases
-python -m examples.atr42_sensitivity    # 45 cases, tolerance ranking
-python -m examples.atr42_flow           # 135 cases under three flow assumptions
-python -m examples.atr42                # three joint profiles at cruise
-python -m examples.hoerner              # source chart review
-```
+| Command | Cases | Open |
+|---|---|---|
+| `python -m examples.atr42_matrix` | 9: three ISA points, three scenarios | `results/atr42_matrix/index.html` |
+| `python -m examples.atr42_inventory` | 9: three phases, three scenarios | `results/atr42_inventory/index.html` |
+| `python -m examples.atr42_sensitivity` | 45: adds isolated tolerance limits | `results/atr42_sensitivity/index.html` |
+| `python -m examples.atr42_flow` | 135: three flow assumptions | `results/atr42_flow/index.html` |
+| `python -m examples.atr42` | 3 joint profiles at cruise | `results/atr42/comparison.csv` |
+| `python -m examples.hoerner` | Source chart review | `results/hoerner/Hoerner_Review.html` |
 
-Each writes to `results/` and prints its destination. Open `index.html` in that folder. For your own inputs use `exdrag-study`. See [studies](studies.md).
+For your own inputs use `exdrag-study`. See [studies](studies.md).
 
 ## Use from Python
 

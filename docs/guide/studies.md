@@ -23,7 +23,7 @@ flowchart LR
 | Sensitivity | `exdrag-study sensitivity plan.yaml -o out` | phases × (scenarios + 2 per tolerance group) |
 | Local flow | `exdrag-study flow plan.yaml flow.yaml -o out` | 3 flow variants × the sensitivity cases |
 
-Add `--verify out` to any of them to check every hash, recompile the saved plan, replay each case and reproduce the tables. `python -m exdrag.studies` is the same command. The `examples.atr42_*` runners call these with the ATR-scale inputs.
+`exdrag-study <study> --verify out`, with no plan or `-o`, checks every hash, recompiles the saved plan, replays each case and reproduces the tables. `python -m exdrag.studies` is the same command. The `examples.atr42_*` runners call these with the ATR-scale inputs.
 
 ## Inventory plans
 
@@ -43,11 +43,11 @@ A plan describes the aircraft once and compiles each phase and scenario to a cas
 
 **Assemblies.** Each instance qualifies every feature: instance `door_L` with feature `edge` and effect `leading_edge` gives row `door_L.edge` and key `door_L.leading_edge`. Explicit instance names keep keys stable when rows are reordered. Counts are per instance. Cooling circuits and stations keep global names.
 
-**Station proxies.** For each phase a proxy becomes an attached turbulent station at local speed $U_e = r\,V_\infty$:
+**Station proxies.** For each phase a proxy becomes an attached turbulent station at local speed $`U_e = r\,V_\infty`$:
 
-$$
+```math
 q_e = \tfrac12 \rho_\infty (r V_\infty)^2 .
-$$
+```
 
 A `plate_x_m` station recomputes the turbulent plate at that speed, density and viscosity. A `historical_edge_m` station keeps its thickness fixed.
 
@@ -57,9 +57,9 @@ A `plate_x_m` station recomputes the turbulent plate at that speed, density and 
 
 The sensitivity study keeps the plan's scenarios and adds `only_<group>_low` and `only_<group>_high` for each group. Within each phase, every group's sampled range is
 
-$$
+```math
 R_g = \max(0,\ \Delta_{low},\ \Delta_{high}) - \min(0,\ \Delta_{low},\ \Delta_{high}),
-$$
+```
 
 with $\Delta$ the change in evaluated counts from nominal. Groups are ranked by $R_g$. Equal ranges share a rank. Each side also gets a slope, $\Delta/(x_{limit}-x_{nominal})$, in counts per unit.
 
@@ -86,7 +86,7 @@ from exdrag.studies.local_flow import operating_point_digest
 operating_point_digest(plan.points["cruise"], plan.baseline.S_ref_m2)
 ```
 
-Speeds must not decrease and must end exactly at $U_e$. The second sample must lie below $0.99\,U_e$ and the second-to-last at or above it, so the 99% point is bracketed inside the profile. The reduction is described in [flow and atmosphere](../theory/flow.md#supplied-velocity-profiles). Optional `smooth_tau_wall_Pa` supplies the smooth-wall shear for the rough-wall method. A shear or a nonzero `dp_ds_Pa_m` requires an `applicability` statement.
+Speeds must not decrease and must end exactly at $U_e$. The second sample must lie below $`0.99\,U_e`$ and the second-to-last at or above it, so the 99% point is bracketed inside the profile. The reduction is described in [flow and atmosphere](../theory/flow.md#supplied-velocity-profiles). Optional `smooth_tau_wall_Pa` supplies the smooth-wall shear for the rough-wall method. Optional `dp_ds_Pa_m` records the streamwise pressure gradient, positive when pressure rises downstream. It is reported as a diagnostic and not applied to any correlation. A shear or a nonzero gradient requires an `applicability` statement.
 
 ## Outputs
 

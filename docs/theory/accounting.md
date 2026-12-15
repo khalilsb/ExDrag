@@ -27,22 +27,22 @@ A valid feature outside the method's physics raises `Unsupported`. The row becom
 
 A method returns the streamwise force on **one item**. The ledger applies the count once:
 
-$$
+```math
 D_i = N_i\, D_{1,i}.
-$$
+```
 
 For a coefficient method the single-item force is
 
-$$
+```math
 D_{1,i} = q_i\, A_i\, C_i\, p_i ,
-$$
+```
 
 where $q_i$ is the method's reference pressure, $A_i$ its reference area, $C_i$ the coefficient on that basis and $p_i$ the station's `drag_projection`. Each method's $q$ and $A$ are listed in [methods](methods.md). Two methods are not coefficient methods:
 
 | Method | Single-item force |
 |---|---|
-| `installed_area` | $D_1 = q_\infty\, \Delta f$, with $\Delta f$ the supplied drag-area increment |
-| `cooling_stream` | $D_1 = \dot m\,(V_\infty - V_{exit,x}) - (p_{exit}-p_\infty)\,A_{exit}\,n_x$ |
+| `installed_area` | $`D_1 = q_\infty\, \Delta f`$, with $\Delta f$ the supplied drag-area increment |
+| `cooling_stream` | $`D_1 = \dot m\,(V_\infty - V_{exit,x}) - (p_{exit}-p_\infty)\,A_{exit}\,n_x`$ |
 
 The ledger keeps $q_i$, $A_i$, $C_i$ and $p_i$ beside the force, so every row can be checked by hand.
 
@@ -50,11 +50,11 @@ The ledger keeps $q_i$, $A_i$, $C_i$ and $p_i$ beside the force, so every row ca
 
 Forces are added first and normalized once, on the case's freestream pressure and reference area:
 
-$$
+```math
 f = \frac{D}{q_\infty}, \qquad
 \Delta C_D = \frac{D}{q_\infty S_{ref}}, \qquad
 \text{counts} = 10^4\,\Delta C_D .
-$$
+```
 
 At $q_\infty = 0$ (a ground state) the force is kept and $f$, $\Delta C_D$ and counts are null. A non-finite force or count stops the run.
 
@@ -62,13 +62,13 @@ At $q_\infty = 0$ (a ground state) the force is kept and $f$, $\Delta C_D$ and c
 
 [`example_case.yaml`](../../cases/example_case.yaml) has one plain aft lap, $h = 0.6$ mm and $L = 10$ m, at a station with $q_e = 6000$ Pa and power-law edge $\delta_e = 10$ mm. The freestream is $q_\infty = 5000$ Pa and $S_{ref} = 60$ m².
 
-$$
+```math
 \begin{aligned}
 q(h) &= 6000 \times (0.0006/0.010)^{2/7} = 2685.66\ \text{Pa} \\
 D &= 2685.66 \times (0.0006 \times 10) \times 0.20 \times 1 = 3.22280\ \text{N} \\
 \text{counts} &= 10^4 \times \frac{3.22280}{5000 \times 60} = 0.107427
 \end{aligned}
-$$
+```
 
 The ledger reports the same $q$, area, coefficient, force and counts.
 
@@ -76,9 +76,9 @@ The ledger reports the same $q$, area, coefficient, force and counts.
 
 Only rows with `action: add` and a computed force are summed. All sums use compensated summation (`math.fsum`).
 
-$$
+```math
 D_{eval} = \sum_{i\,\in\,\text{add, priced}} D_i
-$$
+```
 
 | Report field | Rows summed |
 |---|---|
@@ -93,9 +93,9 @@ An empty group gives null, not zero. Included, unresolved and comparison rows ne
 
 A case with a `study` record declares `expected_effects`, the independent list of physical keys that the study must cover. A key is declared when a non-comparison row names it as its `effect` or in `covers`.
 
-$$
+```math
 \text{missing} = E_{expected} \setminus \bigcup_{\text{rows}} \left(\{\text{effect}\} \cup \text{covers}\right)
-$$
+```
 
 | Coverage | Condition |
 |---|---|
@@ -131,17 +131,17 @@ A combined installed delta lists the keys it represents in `covers`, so one numb
 
 **Results.** The matched-effect delta sums the priced individual deltas:
 
-$$
+```math
 \Delta D_{matched} = \sum_{k\,\in\,\text{changed, unchanged}} \left(D_k^{after} - D_k^{before}\right).
-$$
+```
 
 It is reported as `fixed_scope_delta` only when there are no blockers and no bridge. A change of scope or missing effects blocks it.
 
 **Baseline changes.** If the baseline or its embedded effects differ, supply `--bridge` with the signed baseline counts on the common area, bound to both input hashes. With no blockers, ExDrag reconstructs the configuration delta from actual ledger terms:
 
-$$
+```math
 \Delta\text{counts}_{rec} = \left(B_{after} - B_{before}\right) + \sum_{\text{add}}\text{counts}^{after} - \sum_{\text{add}}\text{counts}^{before}.
-$$
+```
 
 No individual zero is ever assigned to an included or unresolved key.
 

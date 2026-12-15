@@ -61,7 +61,7 @@ Python 3.10 and 3.11 are supported by declaration and by a syntax review; CI run
 
 | Method | Independent check | Report |
 |---|---|---|
-| Steps and fasteners | Rebuild TN 695 geometry, pitch, position, lift and transition. Use Hoerner Figs. 12–19. Fig. 23 as a calculation check. | Coefficient, source uncertainty, scope, bias by shape and station |
+| Steps and fasteners | Reconstruct TN 695 geometry, pitch, position, lift and transition. Use measured curves in Figs. 12–19. Treat Fig. 23 as a calculation check. | Coefficient, source uncertainty, scope, bias by shape and station |
 | Slots and cavities | Verify TM 1299 Figs. 14 and 17 from a legible scan. Match pressure basis and width/δ. Hold out points around the peak. | Error by depth ratio, held-out region, unsupported range |
 | Finish | Coated coupons at representative Reynolds number and temperature against clean references | Friction change, metrology filter, $k_s$ uncertainty, texture residuals |
 | Transition | Clean and disturbed fronts at several chord and span stations, matched lift, sweep and turbulence | Location error, area, friction, section-drag residual |
@@ -75,11 +75,11 @@ Python 3.10 and 3.11 are supported by declaration and by a syntax review; CI run
 3. Freeze calibration and holdout groups by geometry or condition, with no leakage between neighbouring points of one trace.
 4. At matched conditions form residuals and their statistics:
 
-   $$
+   ```math
    r_i = D_{pred,i} - D_{ref,i}, \qquad
    \bar r = \frac1n \sum_i r_i, \qquad
    r_{max} = \max_i \lvert r_i \rvert ,
-   $$
+   ```
 
    reported with $n$, scatter and reference uncertainty, on a common reference area. Keep absolute error near zero drag.
 
