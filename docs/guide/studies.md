@@ -2,7 +2,7 @@
 
 [Docs](../README.md) · [Case format](cases.md) · [Worked example](../examples/atr42-inventory.md)
 
-A study compiles one plan into many ordinary cases, evaluates them, and saves a verifiable batch. Use studies to compare phases, manufacturing limits and local-flow assumptions at matched conditions, to propagate declared uncertainty, and to rebuild a measured article.
+A study compiles one plan into many ordinary cases, evaluates them, and saves a verifiable batch. Use studies to compare phases, manufacturing limits and local-flow assumptions at matched conditions, to propagate declared uncertainty, to rebuild a measured article, and to tabulate increments for a performance model.
 
 ```mermaid
 flowchart LR
@@ -24,6 +24,7 @@ flowchart LR
 | Local flow | `exdrag-study flow plan.yaml flow.yaml -o out` | 3 flow variants × the sensitivity cases, or 4 when an extracted line has a coarse mesh |
 | Uncertainty | `exdrag-study uncertainty plan.yaml spec.yaml -o out` | phases × (one set per source kind + `all`) × `samples` |
 | As built | `exdrag-study as-built plan.yaml measurements.yaml -o out` | phases × (drawing + as built) |
+| Increment table | `exdrag-study increments plan.yaml grid.yaml -o out` | phases × altitudes × speeds × ISA offsets |
 
 `exdrag-study <study> --verify out`, with no plan or `-o`, checks every hash, recompiles the saved plan, replays each case and reproduces the tables. `python -m exdrag.studies` is the same command. The `examples.atr42_*` runners call these with the ATR-scale inputs.
 
@@ -200,6 +201,26 @@ An as-built study replaces drawing values in the plan's nominal scenario with me
 
 **Refusals.** The study stops for a record on an effect that is not a primary addition or has no such dimension, a signed height of the opposite sign to the drawing, two records on one target, a reduced value its method cannot price, or a single reading its method cannot price. Each message names the record and effect.
 
+## Increment tables
+
+An increment table evaluates the plan's nominal scenario over a grid of flight conditions and writes the drag increment at each point, for a performance model to read. The format is ExDrag's own; an adapter for a particular performance tool is separate. See [`atr42_increments.yaml`](../../cases/atr42_increments.yaml) and the [worked example](../examples/atr42-increments.md).
+
+| Field | Meaning |
+|---|---|
+| `version` | `"1"` |
+| `id`, `applicability` | Identity, and where the table may be used |
+| `phases` | Plan phases, each a categorical axis |
+| `altitude_ft`, `isa_offset_K` | Strictly increasing values |
+| `ktas` or `mach` | The speed axis, one of the two. Mach is converted to true airspeed at each altitude and offset. Each row keeps the value as given in `grid_speed`, so a table can be keyed on the grid without matching recomputed numbers. |
+
+**Axes.** Altitude, speed and ISA offset are the only declared fields that reach a method, so they are the continuous axes. Each point keeps the rest of its phase's operating point: mass, lift, attitude, flap, power and cooling schedule. Those enter no method, so the increment does not depend on them or on $C_L$; `phases.csv` lists them and the metadata names them in `not_in_any_method`. Mach, $C_L$ and $Re$ are reported at each point. No method has a compressibility term: the increment changes with speed and altitude through $q_\infty$, the local layers and the Reynolds number.
+
+**Blank points.** A point is left blank, with its reason in `scope_note`, if the model refuses to build it (for example a plate station outside its Reynolds-number range, named in the reason) or if its priced effects differ from those at the phase's own condition. A consumer then sees a gap rather than a change of scope hidden in a smooth table. Nothing is interpolated or filled.
+
+**Held fixed.** A fixed-thickness station keeps its thickness at every point, and rows of supplied curves, friction coefficients, cooling streams and installed drag areas keep values that belong to one condition. The metadata lists both, and `held_counts` gives the held rows' share of each point. A phase with fixed station overrides, as a flow study writes, is refused, because those stations are bound to one condition.
+
+**Identity.** `increments.json` carries the SHA-256 of the plan and grid snapshots, the package and catalog versions, the catalog hash, the plan's geometry, scope and flow references, and the number of priced rows per method ID over the in-scope points.
+
 ## Outputs
 
 | Study | Files |
@@ -209,5 +230,6 @@ An as-built study replaces drawing values in the plan's nominal scenario with me
 | Local flow | `index.html`, `rankings.csv`, `nominal.csv`, `effects.csv`, `stations.csv`, `comparison.json`, both snapshots, one inventory batch per variant, `flow.manifest.json`. With a coarse mesh also `meshes.csv` and `mesh_totals.csv`. |
 | Uncertainty | `index.html`, `summary.csv` (one row per phase and set, plus `interaction`), `samples.csv` (every draw and its result), `uncertainty.json`, both snapshots, `uncertainty.manifest.json` |
 | As built | `index.html`, `summary.csv` (drawing and as-built counts by phase), `effects.csv` (matched differences, `measured` or `drawing`), `records.csv` (with the row's `count` beside the number of readings), `readings.csv` (each reading against its limits), `aggregation.csv` (pricing by reading), `as_built.json`, both snapshots, a drawing and an as-built case folder per phase, `as_built.manifest.json` |
+| Increment table | `index.html` (a table of counts per phase), `increments.csv` (one row per point: flight state, $C_L$, force, drag area, $\Delta C_D$, counts, held counts, coverage), `effects.csv` (every added row at every point), `phases.csv` (the labels of each phase), `increments.json` with the metadata, both snapshots, `increments.manifest.json` |
 
 A study refuses to publish if any comparison has missing scope, undeclared keys, inconsistent baseline ownership, changed eligibility, an unpriced tolerance target, or an unmatched condition. Repair the plan before rerunning. Use a fresh destination for each controlled review.

@@ -145,7 +145,15 @@ class Inventory(Record):
             tolerance.apply(primary, selections.get(name, "nominal"), assigned)
 
         overrides = self.phase_stations.get(phase, {})
-        local_flow = {k: s.station(flow) for k, s in self.stations.items() if k not in overrides}
+        local_flow = {}
+        for name, proxy in self.stations.items():
+            if name in overrides:
+                continue
+            try:
+                local_flow[name] = proxy.station(flow)
+            except ValueError as exc:
+                reason = exc.errors()[0]["msg"].removeprefix("Value error, ") if hasattr(exc, "errors") else exc
+                raise ValueError(f"Station {name} at {phase}: {reason}") from None
         local_flow.update({k: s.model_copy(deep=True) for k, s in overrides.items()})
         case = Case(
             schema_version="0.3", baseline=self.baseline.model_dump(),

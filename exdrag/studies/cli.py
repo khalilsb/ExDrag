@@ -1,10 +1,10 @@
-"""Command line for batch studies: exdrag-study {inventory,sensitivity,flow,uncertainty,as-built}."""
+"""Command line for batch studies: exdrag-study {inventory,sensitivity,flow,uncertainty,as-built,increments}."""
 import argparse
 from pathlib import Path
 
 import yaml
 
-from . import as_built, flow, inventory, sensitivity, uncertainty
+from . import as_built, flow, increments, inventory, sensitivity, uncertainty
 
 ERRORS = (OSError, ValueError, KeyError, ArithmeticError, yaml.YAMLError)
 COMMANDS = (
@@ -13,6 +13,7 @@ COMMANDS = (
     ("flow", "Compare tolerance rankings under prescribed local-flow variants", ("plan", "flow")),
     ("uncertainty", "Sample declared metrology, operating-point and model uncertainty", ("plan", "spec")),
     ("as-built", "Rebuild the plan from measured readings and compare it with the drawing", ("plan", "measurements")),
+    ("increments", "Tabulate the drag increment over a grid of flight conditions", ("plan", "grid")),
 )
 
 
@@ -44,6 +45,8 @@ def main(argv=None):
                 print(f"Verified {flow.verify(args.verify)} local-flow study cases")
             elif args.study == "as-built":
                 print(f"Verified {as_built.verify(args.verify)} drawing and as-built cases")
+            elif args.study == "increments":
+                print(f"Verified {increments.verify(args.verify)} grid points")
             else:
                 print(f"Verified {uncertainty.verify(args.verify)} uncertainty samples")
             return 0
@@ -58,6 +61,9 @@ def main(argv=None):
         elif args.study == "flow":
             result = flow.run(args.output, args.plan, args.flow)
             print(f"Saved {len(result['rankings'])} tolerance rankings and local-flow diagnostics in {args.output}")
+        elif args.study == "increments":
+            result = increments.run(args.output, args.plan, args.grid)
+            print(f"Saved {len(result['increments'])} grid points in {args.output}")
         elif args.study == "as-built":
             result = as_built.run(args.output, args.plan, args.measurements)
             print(f"Saved {len(result['records'])} measured records and {len(result['summary'])} phases in "

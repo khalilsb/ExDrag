@@ -6,7 +6,7 @@ At every design review the program needs three answers. Which physical features 
 
 The priorities below set exit criteria. Dates, acceptance tolerances and ownership belong to the program.
 
-## Status · 0.6.0
+## Status · 0.7 development
 
 | Capability | State |
 |---|---|
@@ -22,6 +22,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | Partially overlapping transition footprints (schema 0.3) | Released in 0.6. See [transition strip](../theory/methods.md#surfaces-and-transition). Known perturbations conserve transition area. |
 | Critical-onset comparison for rough walls | Released in 0.5. See the [onset regime](../theory/flow.md#rough-wall). The priced closure is unchanged until coupon data decide the onset. |
 | `exdrag-study` command and layered package | Released in 0.5 |
+| Format-neutral increment table over altitude, speed and ISA offset, by phase | In 0.7 development. See [increment tables](../guide/studies.md#increment-tables). Phases with fixed station overrides are refused; power reaches the table only as a label. |
 | As-built rebuild from measured readings, linked to drawing revision and inspection station | Released in 0.6. See [as-built studies](../guide/studies.md#as-built-studies). The link is checked only where the plan has a tolerance for the key. The example readings are synthetic. |
 | Seeded uncertainty: metrology, operating point and model, separated by kind, with convergence | Released in 0.6. See [uncertainty studies](../guide/studies.md#uncertainty-studies). The distributions in the example are synthetic. The performance export is not started. |
 
@@ -34,7 +35,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | P1 · Seals and cooling | Matched-lift hinge and side-gap data, leakage paths, coupled heat-exchanger maps, interfaces to propulsion and thermal | Exterior force, stream force, recovery, mass and heat reconcile at two flow settings, with no duplicate ram drag, fan power or core loss |
 | P1 · Manufacturing, remainder | Read controlled inspection exports directly. Measured waviness and seam gaps once methods exist for them. | Rebuild one as-built wing strip from a controlled survey. |
 | P1 · Archived formats | A reader for archived case schemas once controlled program data exist | Every archived bundle replays after a format change |
-| P2 · Uncertainty and performance, remainder | Measured distributions in place of the synthetic example. Shared tooling and finish batches. Export approved increments to performance. | Mission energy reconciles with independent phase calculations. |
+| P2 · Uncertainty and performance, remainder | Measured distributions in place of the synthetic example. Shared tooling and finish batches. An adapter from the increment table to the performance tool's input format. | Mission energy reconciles with independent phase calculations. |
 
 ## Program milestones
 

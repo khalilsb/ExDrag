@@ -57,6 +57,7 @@ Each subtotal covers only its own declared scope. Different examples cannot be c
 | `python -m examples.atr42_flow` | 135: three flow assumptions | `results/atr42_flow/index.html` |
 | `python -m examples.atr42_uncertainty` | 1,600 cruise samples: three source kinds and all together | `results/atr42_uncertainty/index.html` |
 | `python -m examples.atr42_as_built` | 6: drawing and as built, three phases | `results/atr42_as_built/index.html` |
+| `python -m examples.atr42_increments` | 126 grid points: three phases, six altitudes, seven Mach numbers | `results/atr42_increments/index.html` |
 | `python -m examples.atr42` | 3 joint profiles at cruise | `results/atr42/comparison.csv` |
 | `python -m examples.hoerner` | Source chart review | `results/hoerner/Hoerner_Review.html` |
 

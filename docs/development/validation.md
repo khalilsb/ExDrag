@@ -22,6 +22,7 @@
 | Flight conditions | ISA offset against the gas law, inconsistent freestream, named mismatches for every field and each propeller, angle reference and bounds, one propeller set per plan, undeclared states, ground state, frozen pre-format-change matrix | [`test_conditions.py`](../../tests/test_conditions.py) |
 | Uncertainty | Zero-width sources reproduce nominal. A model factor scales only its method's rows. Sampled ring heights follow $h^{4/3}$ row by row, and the mean matches the closed form within three standard errors. Kinds separate on shared draws, and the interaction equals the factor-times-geometry product sample by sample. Draws depend only on seed and source name, and a run under another hash seed is byte-identical. Out-of-scope samples are counted, not averaged. Statements outside the plan are refused. Replay and tamper. | [`test_uncertainty.py`](../../tests/test_uncertainty.py) |
 | As built | Readings at the drawing reproduce the drawing ledger. Readings at the low limits reproduce the `low` scenario row by row, and −0.181755 cruise counts over 11 rows. Pricing by reading equals the mean of single-reading rebuilds. Texture against the Flack–Schultz formula by hand. Limits flagged, refusals, replay and tamper. | [`test_as_built.py`](../../tests/test_as_built.py) |
+| Increment tables | Each phase's own point reproduces its nominal ledger row by row (0.757815, 0.756008, 0.759831 counts). Mach round-trips. Changing mass, flap, attitude, power or cooling changes no increment. $C_L$ by hand. Refused and scope-changing points are blank. A supplied drag area appears in `held_counts` at its constant value. Replay and tamper. | [`test_increments.py`](../../tests/test_increments.py) |
 | Package structure | Layer imports, one method per geometry | [`test_layout.py`](../../tests/test_layout.py) |
 | Commands | Run, verify, tampered file, bad arguments | [`test_studies_cli.py`](../../tests/test_studies_cli.py) |
 | Documentation | Relative links resolve. Figures match a fresh build. | [`test_docs.py`](../../tests/test_docs.py) |
@@ -43,6 +44,7 @@ Every structural change is proven numerically unchanged against the previous com
 | Transition footprint union (schema 0.3) | 1,279 files, 206 ledgers | One ledger row differs: the `regional_cruise` strip's method ID and note. Its force and area are byte-identical, and every other cell is equal apart from hashes and versions. |
 | Uncertainty study | 1,279 files, 206 ledgers | Byte-identical. No existing study or case changed. |
 | As-built study, shared dimension mapping | 1,286 files | Byte-identical. No existing study or case changed. |
+| Increment table | 1,332 files | Byte-identical. No existing study or case changed. |
 
 ## Release record
 
