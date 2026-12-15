@@ -5,12 +5,37 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
-from .conditions import FlowProxy, OperatingPoint
-from .io import load_data
-from .schema import Baseline, Case, Feature, Key, Record, Station
+from ..conditions import OperatingPoint
+from ..io import load_data
+from ..records import Fraction, Key, Positive, Record
+from ..schema import Baseline, Case, Feature, Station
 
 Name = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,30}$")]
 Limit = Literal["low", "nominal", "high"]
+
+
+class FlowProxy(Record):
+    """Attached turbulent station at a prescribed ratio of edge speed to TAS."""
+    plate_x_m: Positive | None = None
+    historical_edge_m: Positive | None = None
+    speed_ratio: Positive = 1.0
+    drag_projection: Fraction = 1.0
+
+    @model_validator(mode="after")
+    def one_thickness(self):
+        if (self.plate_x_m is None) == (self.historical_edge_m is None):
+            raise ValueError("Choose a plate origin distance or a fixed historical edge")
+        return self
+
+    def station(self, flow):
+        speed = flow["speed"] * self.speed_ratio
+        data = dict(state="attached_turbulent", drag_projection=self.drag_projection,
+                    q_edge_Pa=0.5*flow["rho"]*speed**2)
+        if self.plate_x_m is not None:
+            return Station(**data, flat_plate=dict(x_m=self.plate_x_m, Ue_m_s=speed,
+                                                   rho_kg_m3=flow["rho"], mu_Pa_s=flow["mu"]))
+        return Station(**data, thickness_m=self.historical_edge_m,
+                       thickness_definition="historical_power_law_edge")
 
 
 class Assembly(Record):

@@ -2,12 +2,13 @@
 from html import escape
 
 from ..artifacts import check_manifest, write_csv, write_manifest
-from ..inventory import load_inventory
 from ..io import load_data
-from ..local_flow import load_flow_study
+from ..matching import require_matched
 from ..provenance import serialize
-from ..sensitivity import analyze, expand_plan
 from .inventory import publish, summarize, verified_batch
+from .local_flow import load_flow_study
+from .plan import load_inventory
+from .ranking import analyze, expand_plan
 
 VARIANTS = ("reference", "surface", "powered")
 TABLES = ("rankings", "nominal", "effects", "stations")
@@ -26,11 +27,11 @@ def _nominal_rows(variant, batch, reference):
         if row["scenario"] != "nominal":
             continue
         old_row, _, old_case, old_result = reference[row["phase"]]
-        if (case.baseline != old_case.baseline or case.study.operating_point != old_case.study.operating_point
-                or case.study.expected_effects != old_case.study.expected_effects
-                or [f.model_dump(exclude={"station"}) for f in case.inventory()]
+        # Local flow is the subject of this comparison. Everything else must agree.
+        require_matched(old_case, case, ("operating_point", "expected_effects"), flow=False)
+        if ([f.model_dump(exclude={"station"}) for f in case.inventory()]
                 != [f.model_dump(exclude={"station"}) for f in old_case.inventory()]):
-            raise ValueError("Flow comparison changed geometry, baseline, scope or operating point")
+            raise ValueError("Flow comparison changed the feature inventory")
         old, new = _ledger(old_result), _ledger(result)
         same_coverage = (result["missing_effects"] == old_result["missing_effects"]
                          and all(old[k]["status"] == new[k]["status"] for k in old))
@@ -77,7 +78,7 @@ def _results(inventory, study, batch_for):
     return dict(version="1", **tables), batches
 
 
-def render(result, phases):
+def render(result, plan):
     titles = ["Operating point", "Flow assumption", "Nominal counts", "Δ counts from reference", "Open effects"]
     nominal = []
     for r in result["nominal"]:
@@ -86,7 +87,7 @@ def render(result, phases):
         nominal.append([r["phase"], r["variant"], case, change, str(r["unresolved"])])
     leading = []
     samples = {(r["phase"], r["group"], r["variant"]): r for r in result["rankings"]}
-    for phase in phases:
+    for phase in plan.points:
         groups = [r["group"] for r in result["rankings"] if r["phase"] == phase and r["variant"] == "reference"]
         for group in groups:
             values = [samples[phase, group, variant] for variant in VARIANTS]
@@ -101,13 +102,14 @@ def render(result, phases):
 
     return """<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ATR 42 local-flow sensitivity</title><style>
+<title>ExDrag | Local-flow sensitivity</title><style>
 body{font:16px/1.55 system-ui;color:#173547;background:#f8fafb;max-width:1000px;margin:4% auto;padding:0 3%}
 h1,h2{line-height:1.2}a{color:#00685c}.scroll{overflow:auto}table{width:100%;border-collapse:collapse}
 th,td{padding:9px 12px;border-bottom:1px solid #dce6ec;text-align:left;white-space:nowrap}
 td:nth-child(n+3),th:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
 th{background:#173547;color:white}aside{padding:12px;background:#fff4df;border-left:4px solid #b67425}
-</style><h1>ATR 42 local-flow sensitivity</h1>
+</style><h1>Local-flow sensitivity</h1>
+""" + f"<p>{escape(plan.configuration)} · {escape(plan.geometry_revision)}</p>" + """
 <aside>Illustrative flow states and manufacturing limits. All totals apply to the evaluated scope.</aside>
 <p><a href="stations.csv">Station conditions</a> · <a href="effects.csv">Nominal effects</a> ·
 <a href="rankings.csv">Tolerance ranges</a> · <a href="comparison.json">Full results</a></p>
@@ -132,7 +134,7 @@ def run(out, inventory_path, flow_path):
     for table in TABLES:
         write_csv(out / f"{table}.csv", result[table])
     (out / "comparison.json").write_bytes(serialize(result))
-    (out / "index.html").write_bytes(render(result, inventory.points).encode())
+    (out / "index.html").write_bytes(render(result, inventory).encode())
     write_manifest(out / "flow.manifest.json", out, FILES)
     return result
 

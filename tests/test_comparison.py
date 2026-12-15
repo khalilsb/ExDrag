@@ -9,7 +9,7 @@ import unittest
 from exdrag import (Case, compare_saved, evaluate, load_case, verify_comparison,
                     write_comparison, write_results)
 from exdrag.cli import main
-from exdrag.inventory import load_inventory
+from exdrag.studies.plan import load_inventory
 
 ROOT = Path(__file__).resolve().parents[1]
 

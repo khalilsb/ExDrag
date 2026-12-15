@@ -5,8 +5,8 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from exdrag import compare_saved, evaluate, load_case, verify_results
-from exdrag.inventory import load_inventory
-from exdrag.local_flow import ProfileStation, load_flow_study, operating_point_digest
+from exdrag.studies.plan import load_inventory
+from exdrag.studies.local_flow import ProfileStation, load_flow_study, operating_point_digest
 from exdrag.roughness import rough_wall
 from exdrag.schema import Station
 from exdrag.studies.flow import run, verify

@@ -93,7 +93,7 @@ The three changed joint profiles give −0.26961 counts on the evaluated scope. 
 
 ```python
 from exdrag import evaluate, load_case, verify_results, write_results
-from exdrag.study import sweep
+from exdrag.studies.sweep import sweep
 
 case = load_case("cases/example_case.yaml")
 result = evaluate(case)

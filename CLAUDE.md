@@ -10,6 +10,8 @@ ExDrag is a Python engineering library and CLI. Engineers compare its results ac
 
 ## Implementation map
 
+See the [code layout](docs/ARCHITECTURE.md) for the layers and import direction. `tests/test_layout.py` enforces them.
+
 | Change | Start here | Verify downstream |
 |---|---|---|
 | Case field, ownership, assembly expansion | `exdrag/schema.py` | `Case.inventory()`, JSON schema, all example cases and replay |
@@ -18,7 +20,8 @@ ExDrag is a Python engineering library and CLI. Engineers compare its results ac
 | Source data | `exdrag/data/empirical.json`, `empirical.py` | Catalog version, provenance, regression tests, packaged wheel |
 | Summation and coverage | `accounting.py` | Totals, exclusions, partial results, zero-speed force and component keys |
 | Exports and traceability | `io.py`, `provenance.py`, `report.py`, `cli.py` | CSV, JSON, HTML, manifest, strict exit and replay |
-| Batch studies | `exdrag/studies/`, `inventory.py`, `sensitivity.py`, `local_flow.py` | Study manifests, nested replay, `exdrag-study --verify` and the example runners |
+| Matched-condition rule | `matching.py` | Saved comparisons, study deltas and flow variants |
+| Batch studies | `exdrag/studies/` | Study manifests, nested replay, `exdrag-study --verify` and the example runners |
 
 ## Invariants
 

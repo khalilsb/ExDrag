@@ -8,8 +8,9 @@ from pydantic import Field
 from .accounting import normalize
 from .artifacts import check_manifest, write_csv, write_manifest
 from .io import load_case, load_data, verify_results
+from .matching import DATUM, require_matched
 from .provenance import digest, serialize
-from .schema import Record
+from .records import Record
 
 Hash = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 FILES = ("comparison.json", "effects.csv")
@@ -36,17 +37,9 @@ def _read(folder):
 
 
 def _match(a, b, left, right):
-    if a.baseline.S_ref_m2 != b.baseline.S_ref_m2:
-        raise ValueError("Different aircraft reference area")
-    if a.baseline.transition != b.baseline.transition:
-        raise ValueError("Different transition datum")
-    if a.case.model_dump(exclude={"id"}) != b.case.model_dump(exclude={"id"}):
-        raise ValueError("Different freestream or local flow")
+    require_matched(a, b, ("configuration", "operating_point", "flow_reference"), baseline=DATUM)
     if a.case.q_inf_Pa <= 0:
         raise ValueError("Comparing drag counts requires positive dynamic pressure")
-    for field in ("configuration", "operating_point", "flow_reference"):
-        if getattr(a.study, field) != getattr(b.study, field):
-            raise ValueError(f"Different study {field}")
     for field in ("package_version", "catalog_sha256"):
         if left[field] != right[field]:
             raise ValueError(f"Different {field}. Replay both configurations with one solver.")

@@ -30,6 +30,8 @@ The [local-flow tests](../tests/test_local_flow.py) bring the suite to 88 passin
 
 The study engines moved from the examples into `exdrag.studies` without numerical change. The inventory, sensitivity, local-flow, nine-point matrix and joint studies regenerated from the previous commit and from the new source were byte-identical across 1,249 files. A wheel built from the new source ran the flow study outside the checkout, reproduced the same files and verified the saved inventory and sensitivity studies. The [command-line tests](../tests/test_studies_cli.py) bring the suite to 92 passing tests. They cover run, verify, a tampered file, rejected arguments and the names the example runners still export.
 
+The layered package was compared with the previous commit by regenerating all studies, the four reference cases, the Hoerner review and a saved comparison. Of 1,298 files, 14 differ: the study `index.html` pages, whose headings now come from the plan, and the manifests that hash them. The reference cases match their archived bundles, and the new code verifies studies saved by the old code. The [layout tests](../tests/test_layout.py) bring the suite to 99 passing tests.
+
 ## Version 0.4 checks
 
 The new [source tests](../tests/test_hoerner.py) cover pixel calibration, duplicate markers, pressure basis, fixed test ratios, geometric bounds, legacy behavior, CSV consistency and projection. [ATR tests](../tests/test_atr42.py) cover operating point, joint changes, missing effects and inconsistent revisions. See the [reading limitations](HOERNER.md) before applying the numbers.

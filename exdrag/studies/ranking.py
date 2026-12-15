@@ -1,8 +1,8 @@
 """Rank deterministic manufacturing ranges within each prescribed operating point."""
 from math import fsum, isclose
 
-from .inventory import Inventory
-from .provenance import digest
+from ..provenance import digest
+from .plan import Inventory
 
 
 def _isolated_id(group, level):

@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from exdrag import Case, evaluate, load_case, verify_results
-from exdrag.inventory import Inventory, load_inventory
+from exdrag.studies.plan import Inventory, load_inventory
 from exdrag.studies.common import compare
 from exdrag.studies.inventory import run, summarize, verify as verify_study
 

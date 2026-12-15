@@ -1,11 +1,36 @@
+"""Dispatch each geometry to its method. Register a new local method once, in LOCAL."""
+from collections.abc import Callable
+from dataclasses import dataclass
+
 from .base import Estimate, Unsupported, require
 from .gaps import groove, cavity
 from .joints import sheet_joint, tn695, forward_joint, curve
 from .systems import finish, transition, cooling, rough_finish
 from ..schema import Case, Feature, Unmodeled, Installed, Cooling, Strip
 
-_LOCAL = {"sheet_joint": sheet_joint, "plain_lap": tn695, "brazier_head": tn695, "forward_joint": forward_joint,
-          "step_curve": curve, "groove": groove, "groove_curve": groove, "cavity_curve": cavity, "finish_patch": finish, "rough_wall": rough_finish}
+EDGE_THICKNESS = {"delta99", "historical_power_law_edge", "one_seventh_power_edge"}
+
+
+@dataclass(frozen=True)
+class Local:
+    """A station method and the boundary-layer thickness it requires."""
+    estimate: Callable
+    edge_thickness: bool = True
+    power_law: bool = False
+
+
+LOCAL = {
+    "plain_lap": Local(tn695, power_law=True),
+    "brazier_head": Local(tn695, power_law=True),
+    "forward_joint": Local(forward_joint),
+    "sheet_joint": Local(sheet_joint),
+    "step_curve": Local(curve),
+    "groove": Local(groove),
+    "groove_curve": Local(groove),
+    "cavity_curve": Local(cavity),
+    "finish_patch": Local(finish, edge_thickness=False),
+    "rough_wall": Local(rough_finish, edge_thickness=False),
+}
 
 
 def calculate(model: Case, feature: Feature) -> Estimate:
@@ -22,16 +47,16 @@ def calculate(model: Case, feature: Feature) -> Estimate:
         result = cooling(g, c)
     else:
         require(feature.station is not None, "Missing station")
-        s = c.local_flow[feature.station].resolved(power_law=g.type in ("plain_lap", "brazier_head"))
-        if g.type in {"plain_lap", "brazier_head", "forward_joint", "sheet_joint", "step_curve",
-                      "groove", "groove_curve", "cavity_curve"}:
-            require(s.thickness_definition in {"delta99", "historical_power_law_edge",
-                                               "one_seventh_power_edge"},
-                    "Use delta99, one_seventh_power_edge or historical_power_law_edge")
+        station = c.local_flow[feature.station]
         if isinstance(g, Strip):
-            result = transition(g, s, model.baseline)
+            result = transition(g, station.resolved(), model.baseline)
         else:
-            result = _LOCAL[g.type](g, s)
+            method = LOCAL[g.type]
+            s = station.resolved(power_law=method.power_law)
+            if method.edge_thickness:
+                require(s.thickness_definition in EDGE_THICKNESS,
+                        "Use delta99, one_seventh_power_edge or historical_power_law_edge")
+            result = method.estimate(g, s)
     require(feature.method is None or feature.method == result.method,
             f"Requested method does not match {result.method}")
     return result

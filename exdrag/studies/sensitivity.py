@@ -3,16 +3,14 @@ from html import escape
 import json
 
 from ..artifacts import check_manifest, write_csv, write_manifest
-from ..inventory import load_inventory
 from ..io import load_data
 from ..provenance import serialize
-from ..sensitivity import analyze, expand_plan
 from .inventory import publish, summarize, verified_batch
+from .plan import load_inventory
+from .ranking import analyze, expand_plan
 
 FILES = ("plan.snapshot.json", "runs/study.manifest.json", "sensitivity.json",
          "rankings.csv", "index.html")
-LABELS = {"rings": "Fuselage rings", "covers": "Wing access covers", "doors": "Door edges",
-          "cowl_finish": "Cowl finish", "tail_panels": "Tail panels", "cowl_joints": "Cowl joints"}
 
 
 def _link(case_id, label):
@@ -32,7 +30,7 @@ def _bars(row, scale):
 def _panel(summary, rows, checks, scale):
     lines = []
     for r in rows:
-        label = escape(LABELS.get(r["group"], r["group"]))
+        label = escape(r["group"].replace("_", " ").capitalize())
         unit = "µm" if r["unit"] == "um" else "mm"
         limits = " / ".join(f"{r[k]:g}" for k in ("low", "nominal", "high"))
         low = _link(r["low_case_id"], f"{r['low_delta_counts']:+.6f}")

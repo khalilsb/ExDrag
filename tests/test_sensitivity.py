@@ -5,8 +5,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from exdrag.inventory import load_inventory, Tolerance
-from exdrag.sensitivity import analyze, expand_plan
+from exdrag.studies.plan import load_inventory, Tolerance
+from exdrag.studies.ranking import analyze, expand_plan
 from exdrag.studies.inventory import summarize
 from exdrag.studies.sensitivity import run, verify
 
