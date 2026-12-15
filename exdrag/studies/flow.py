@@ -5,6 +5,7 @@ from ..artifacts import check_manifest, write_csv, write_manifest
 from ..io import load_data
 from ..matching import require_matched
 from ..provenance import serialize
+from ..roughness import CRITICAL_ONSET_KS_PLUS
 from .inventory import publish, summarize, verified_batch
 from .local_flow import load_flow_study
 from .plan import load_inventory
@@ -131,6 +132,28 @@ def _results(inventory, study, batch_for):
     return dict(version="1", **tables), batches
 
 
+def _onset_cell(row):
+    if row["critical_onset_range_counts"] is None:
+        return "not available"
+    rank = "" if row["critical_onset_rank"] is None else f' ({row["critical_onset_rank"]})'
+    return f'{row["critical_onset_range_counts"]:.6f}{rank}'
+
+
+def _onset_note(rows):
+    """Name the groups whose rank depends on the onset regime, and where no alternative exists."""
+    def label(group):
+        return escape(group.replace("_", " "))
+    dependent = dict.fromkeys(r["group"] for r in rows if r["regime_dependent"])
+    missing = [f'{r["phase"]}, {TITLES[r["variant"]].lower()} ({label(r["group"])})'
+               for r in rows if r["critical_onset_range_counts"] is None]
+    note = (f"<p>Critical onset is a comparison only: every rough wall is hydraulically smooth below "
+            f"ks+ {CRITICAL_ONSET_KS_PLUS:g}. The priced ranks above use gradual onset. "
+            f"Regime-dependent: {', '.join(map(label, dependent)) or 'none'}.")
+    if missing:
+        note += (f" Above onset no alternative exists, so that phase has no onset rank: {'; '.join(missing)}.")
+    return note + "</p>"
+
+
 def render(result, plan, study):
     titles = ["Operating point", "Flow assumption", "Nominal counts", "Δ counts from reference", "Open effects"]
     nominal = []
@@ -138,7 +161,7 @@ def render(result, plan, study):
         change = "—" if r["change_counts"] is None else f"{r['change_counts']:+.6f}"
         case = f'<a href="{r["variant"]}/{escape(r["case_id"])}/summary.html">{r["counts"]:.6f}</a>'
         nominal.append([r["phase"], r["variant"], case, change, str(r["unresolved"])])
-    leading = []
+    leading, onset = [], []
     samples = {(r["phase"], r["group"], r["variant"]): r for r in result["rankings"]}
     for phase in plan.points:
         groups = [r["group"] for r in result["rankings"] if r["phase"] == phase and r["variant"] == "reference"]
@@ -146,6 +169,7 @@ def render(result, plan, study):
             values = [samples[phase, group, variant] for variant in study.variants()]
             leading.append([phase, escape(group.replace("_", " ")),
                             *(f'{r["range_counts"]:.6f} ({r["rank"]})' for r in values)])
+            onset.append([phase, escape(group.replace("_", " ")), *map(_onset_cell, values)])
 
     def table(head, rows):
         return ('<div class="scroll"><table><thead><tr>' + "".join(f"<th>{cell}</th>" for cell in head)
@@ -178,7 +202,9 @@ th{background:#173547;color:white}aside{padding:12px;background:#fff4df;border-l
 <p>Changes reflect different flow assumptions at the same aircraft operating point.</p>""" + table(titles, nominal) + """
 <h2>Manufacturing ranges by phase</h2>
 <p>Each range is in drag counts. Parentheses show the rank within that phase and assumption.</p>""" + table(
-        ["Phase", "Group", *(TITLES[v] for v in study.variants())], leading) + meshes + "</html>"
+        ["Phase", "Group", *(TITLES[v] for v in study.variants())], leading) + """
+<h2>Ranges under critical onset</h2>""" + _onset_note(result["rankings"]) + table(
+        ["Phase", "Group", *(TITLES[v] for v in study.variants())], onset) + meshes + "</html>"
 
 
 def run(out, inventory_path, flow_path):

@@ -42,7 +42,9 @@ Sampled range of the two leading tolerance groups, counts:
 | Descent | Cowl finish | 0.215997 | 0.259371 | 0.265103 |
 | All | Ring thickness | 0.152883 | 0.165358 | 0.165358 |
 
-All six groups keep their rank in every phase and variant. The cowl finish range grows most where the slipstream is strongest, in powered climb. Ring thickness does not change between surface and powered because the slipstream does not reach the fuselage stations.
+The cowl finish leads in every phase and variant, and its range grows most where the slipstream is strongest, in powered climb. The other ranks hold except in powered climb, where the cowl joints (0.024801 counts) pass the doors (0.023993) for fourth place. Ring thickness does not change between surface and powered because the slipstream does not reach the fuselage stations.
+
+The study page (`index.html`) repeats the ranges under the [critical-onset](../theory/flow.md#rough-wall) comparison, as in the [inventory example](atr42-inventory.md#onset-regime). The cowl finish range is then zero wherever an alternative exists, so it drops from first to last and ring thickness leads. In powered climb the 20 µm cowl reaches a smooth-wall $k_s^+$ of 5.017, above the onset of 5, so no alternative exists and that phase has no onset ranks. The priced ranking keeps gradual onset.
 
 `nominal.csv` and `effects.csv` give the flow-model change by effect at nominal geometry. `rankings.csv` gives each variant's ranges against its own same-phase nominal. `stations.csv` lists every station's speed ratio, thickness and, for the profile, $\delta^*$, $\theta$, $H$, $Re_\theta$ and $C_f$. Changes across variants measure sensitivity to aerodynamic inputs. The saved-run [comparator](../guide/program-workflow.md#compare-saved-runs) refuses them, because it requires identical local flow.
 

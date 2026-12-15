@@ -14,6 +14,11 @@ Version 0.6.0.dev0.
 ### Added
 
 - [Transition footprint union](docs/theory/methods.md#surfaces-and-transition) (`transition_strip_v2`). Each trip disturbs a span band of its strip. The lost laminar area is the exact union of the footprints, so overlapping trips count once. ExDrag applies no wedge spreading angle; the band is supplied.
+- The flow-study page shows each tolerance range and rank under the [critical-onset](docs/theory/flow.md#rough-wall) comparison, beside the priced ranking, and names the groups whose rank depends on the regime and the phases with no alternative. Presentation only: `rankings.csv` already held these values.
+
+### Fixed
+
+- The [local-flow example](docs/examples/atr42-local-flow.md) said every group keeps its rank in every phase and variant. In powered climb the cowl joints pass the doors for fourth place.
 
 ## 0.5.0 · Program studies, flight conditions and CFD profiles
 

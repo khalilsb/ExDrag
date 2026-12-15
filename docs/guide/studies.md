@@ -69,7 +69,7 @@ Every combined scenario is checked against the sum of its isolated moves. If the
 
 ## Local-flow studies
 
-A flow study replaces station proxies by phase and repeats the sensitivity ranking under three variants.
+A flow study replaces station proxies by phase and repeats the sensitivity ranking under three variants. Its page shows the ranges and ranks under the priced closure and again under critical onset.
 
 | Variant | Stations |
 |---|---|
