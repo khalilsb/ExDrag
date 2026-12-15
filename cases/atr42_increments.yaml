@@ -1,0 +1,8 @@
+# Format-neutral drag-increment table for the ATR-scale inventory. Read docs/guide/studies.md#increment-tables.
+version: "1"
+id: atr42_increments
+applicability: Synthetic inventory and assumed phase settings. Not a performance model input for any aircraft.
+phases: [climb, cruise, descent]
+altitude_ft: [0, 5000, 10000, 15000, 20000, 25000]
+mach: [0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50]
+isa_offset_K: [0]

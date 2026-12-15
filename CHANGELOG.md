@@ -4,6 +4,10 @@
 
 Version 0.7.0.dev0.
 
+### Added
+
+- [Increment tables](docs/guide/studies.md#increment-tables) (`exdrag-study increments plan.yaml grid.yaml`). The nominal scenario is evaluated over a grid of altitude, true airspeed or Mach, and ISA offset for each phase, and written as a format-neutral table with flight state, $C_L$, $\Delta C_D$, counts, coverage and the package and catalog identity. Points the model refuses, or whose priced effects differ from the phase's own condition, are left blank. Inputs held at one condition are named and their counts given. See the [example](docs/examples/atr42-increments.md). No existing output changed.
+
 ## 0.6.0 · As-built and uncertainty studies, wall bodies, transition footprints
 
 **Format change.** Case schema 0.3. Earlier cases and saved runs are not read. The inventory plan version is unchanged. The seven reference bundles and `sample_outputs/atr42_matrix/matrix.csv` were regenerated for the new schema. No drag value changed: the only ledger difference is the method ID and note of the `regional_cruise` strip, whose force and area are byte-identical.

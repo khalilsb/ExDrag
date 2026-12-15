@@ -39,7 +39,8 @@ flowchart TB
 | `common` | Matched differences by effect |
 | `uncertainty` | Uncertainty statements, seeded draws per source, separation by kind |
 | `as_built` | Measurement records, reduction, tolerance link, pricing by reading |
-| `inventory`, `sensitivity`, `flow`, `uncertainty`, `as_built` | Runners, each with `run(out, ...)` and `verify(out)` |
+| `increments` | Flight-condition grid, blank points, held inputs, table identity |
+| `inventory`, `sensitivity`, `flow`, `uncertainty`, `as_built`, `increments` | Runners, each with `run(out, ...)` and `verify(out)` |
 | `cli` | `exdrag-study` |
 
 ## Where a change belongs
