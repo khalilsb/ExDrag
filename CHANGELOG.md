@@ -1,8 +1,17 @@
 # Release history
 
-## Unreleased · v0.5 development
+## Unreleased
+
+## 0.5.0 · Program studies, flight conditions and CFD profiles
 
 **Format change.** Case schema 0.2 and inventory plan version 2. Earlier cases, plans and saved runs are not read. Reference bundles were regenerated. No drag value changed: every pre-existing ledger cell is identical apart from rough-wall notes, and ledgers gain only trailing comparison columns.
+
+### Migration from 0.4
+
+- Set `schema_version: "0.2"`.
+- Replace the free-text `study.operating_point` with the typed [operating point](docs/guide/cases.md#operating-point). `source`, `altitude_ft` and `ktas` are required. A case `q_inf_Pa` or `V_inf_m_s` must agree with it to 0.01%.
+- A case without a `study` record needs only the version change.
+- Verify 0.4 run folders with 0.4.0 before upgrading. Reruns under 0.5.0 carry new package and input identities.
 
 ### Added
 
