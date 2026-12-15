@@ -5,6 +5,7 @@ from typing import Annotated, Literal, Union
 from pydantic import Field, model_validator
 
 from ..io import load_data
+from ..profiles import mesh_difference, reduce_profile
 from ..provenance import digest, serialize
 from ..records import Fraction, Key, Nonnegative, Positive, Record
 from ..schema import Station, WallInput
@@ -87,7 +88,117 @@ class ProfileStation(Record):
         return station, stats
 
 
-Input = Annotated[Union[PrescribedStation, ProfileStation], Field(discriminator="kind")]
+class Samples(Record):
+    """One extracted wall-normal line, in the solver's units, from the wall outward in the wall frame."""
+    mesh_id: str
+    y: list[float] = Field(min_length=4)
+    u: list[float] = Field(min_length=4)
+    v: list[float] | None = None
+    p: list[float] | None = None
+    rho: list[float] | None = None
+    tau_wall: float | None = None
+
+
+EXTRACTION = dict(edge_method=None, edge_disagreement=None, interpolation_error=None,
+                  mesh_id=None, mesh_difference=None, rejection=None)
+
+
+class ExtractedStation(Record):
+    """A CFD line at one surface location and operating point, reduced to a station by exdrag.profiles.
+
+    Scales convert each solver quantity to SI: y * length, u and v * velocity, p * pressure + offset,
+    rho * density, tau_wall * pressure. A rejected line gives the named fallback station, if any,
+    or an unresolved station that carries the reason to every affected ledger row.
+    """
+    kind: Literal["extracted"]
+    state: Literal["attached_turbulent"]
+    surface: str
+    source: str
+    operating_point_sha256: Hash
+    length_scale_m: Positive
+    velocity_scale_m_s: Positive
+    pressure_scale_Pa: Positive | None = None
+    pressure_offset_Pa: float = 0.0
+    density_scale_kg_m3: Positive | None = None
+    rho_kg_m3: Positive | None = None
+    gamma: Annotated[float, Field(gt=1)] | None = None
+    mu_Pa_s: Positive
+    max_edge_disagreement: Fraction
+    fine: Samples
+    coarse: Samples | None = None
+    max_mesh_difference: Fraction | None = None
+    fallback: FlowProxy | None = None
+    drag_projection: Fraction = 1.0
+    dp_ds_Pa_m: float | None = None
+    applicability: str | None = None
+
+    @model_validator(mode="after")
+    def consistent(self):
+        for samples in filter(None, (self.fine, self.coarse)):
+            if (samples.p is not None or samples.tau_wall is not None) and self.pressure_scale_Pa is None:
+                raise ValueError("Give pressure_scale_Pa for pressure or wall shear samples")
+            if (samples.rho is None) == (self.rho_kg_m3 is None):
+                raise ValueError("Give density samples or a constant rho_kg_m3, not both")
+            if samples.rho is not None and self.density_scale_kg_m3 is None:
+                raise ValueError("Give density_scale_kg_m3 for density samples")
+        if (self.coarse is None) != (self.max_mesh_difference is None):
+            raise ValueError("A coarse mesh and max_mesh_difference go together")
+        if self.coarse is not None and self.coarse.mesh_id == self.fine.mesh_id:
+            raise ValueError("The coarse line must come from a different mesh")
+        if (self.fine.tau_wall is not None or self.dp_ds_Pa_m not in (None, 0)) and not self.applicability:
+            raise ValueError("Document applicability for a supplied wall shear or nonzero pressure gradient")
+        return self
+
+    def reduce(self, samples):
+        L, U = self.length_scale_m, self.velocity_scale_m_s
+        P = self.pressure_scale_Pa
+        return reduce_profile(
+            [y*L for y in samples.y], [u*U for u in samples.u],
+            v=None if samples.v is None else [v*U for v in samples.v],
+            p=None if samples.p is None else [p*P + self.pressure_offset_Pa for p in samples.p],
+            rho=[self.rho_kg_m3] if samples.rho is None else [r*self.density_scale_kg_m3 for r in samples.rho],
+            gamma=self.gamma, tau_wall=None if samples.tau_wall is None else samples.tau_wall*P)
+
+    def resolve(self, flow):
+        """Station, statistics, extraction diagnostics, model name and edge speed. Rejections never raise."""
+        fine = self.reduce(self.fine)
+        notes = dict(EXTRACTION, edge_method=fine.edge_method, edge_disagreement=fine.edge_disagreement,
+                     interpolation_error=fine.interpolation_error, mesh_id=self.fine.mesh_id)
+        reason = fine.rejection
+        if not reason and fine.edge_disagreement is not None and fine.edge_disagreement > self.max_edge_disagreement:
+            reason = (f"Edge methods disagree by {fine.edge_disagreement:.3g} of delta99, "
+                      f"limit {self.max_edge_disagreement:g}")
+        if not reason and self.coarse is not None:
+            coarse = self.reduce(self.coarse)
+            if coarse.rejection:
+                reason = f"Coarse mesh {self.coarse.mesh_id}: {coarse.rejection}"
+            else:
+                change = mesh_difference(fine, coarse)
+                worst = max(change, key=change.get)
+                notes["mesh_difference"] = change[worst]
+                if change[worst] > self.max_mesh_difference:
+                    reason = (f"Mesh dependent: {worst} changes by {change[worst]:.3g} on "
+                              f"{self.coarse.mesh_id}, limit {self.max_mesh_difference:g}")
+        stats = dict(delta_star_m=None, theta_m=None, shape_factor=None, Re_theta=None, cf=None)
+        if reason:
+            notes["rejection"] = reason
+            if self.fallback is not None:
+                return self.fallback.station(flow), stats, notes, "fallback_plate", flow["speed"]*self.fallback.speed_ratio
+            station = Station(q_edge_Pa=flow["q"], state="unknown", drag_projection=self.drag_projection,
+                              unresolved_reason=f"Extracted profile rejected. {reason}")
+            return station, stats, notes, "rejected", None
+        wall = None
+        if fine.cf is not None:
+            wall = WallInput(Ue_m_s=fine.Ue_m_s, rho_kg_m3=fine.rho_e_kg_m3, mu_Pa_s=self.mu_Pa_s,
+                             tau_wall_Pa=fine.cf*fine.q_e_Pa, source=self.source)
+        station = Station(q_edge_Pa=fine.q_e_Pa, state="attached_turbulent", thickness_m=fine.delta99_m,
+                          thickness_definition="delta99", drag_projection=self.drag_projection, smooth_wall=wall)
+        stats.update(delta_star_m=fine.delta_star_m, theta_m=fine.theta_m, shape_factor=fine.shape_factor,
+                     Re_theta=fine.rho_e_kg_m3*fine.Ue_m_s*fine.theta_m/self.mu_Pa_s, cf=fine.cf)
+        return station, stats, notes, "extracted_profile", fine.Ue_m_s
+
+
+Input = Annotated[Union[PrescribedStation, ProfileStation, ExtractedStation], Field(discriminator="kind")]
 
 
 class FlowStudy(Record):
@@ -123,13 +234,17 @@ class FlowStudy(Record):
             local = {}
             for key, entry in overrides.items():
                 stats = dict(delta_star_m=None, theta_m=None, shape_factor=None, Re_theta=None, cf=None)
-                if isinstance(entry, ProfileStation):
+                notes = dict(EXTRACTION)
+                if isinstance(entry, (ProfileStation, ExtractedStation)):
                     condition_hash = operating_point_digest(point, inventory.baseline.S_ref_m2)
                     if entry.operating_point_sha256 != condition_hash:
                         raise ValueError(f"{phase}.{key} profile has a different operating point")
+                    region, gradient, applicability = "surface", entry.dp_ds_Pa_m, entry.applicability
+                if isinstance(entry, ProfileStation):
                     station, stats = entry.resolve()
                     speed, model = entry.Ue_m_s, "supplied_profile"
-                    region, gradient, applicability = "surface", entry.dp_ds_Pa_m, entry.applicability
+                elif isinstance(entry, ExtractedStation):
+                    station, stats, notes, model, speed = entry.resolve(flow)
                 else:
                     station = entry.station(flow)
                     speed, model = flow["speed"]*entry.speed_ratio, "prescribed"
@@ -143,11 +258,11 @@ class FlowStudy(Record):
                 resolved = station.resolved()
                 diagnostics.append(dict(variant=variant, phase=phase, station=key, surface=entry.surface,
                                         region=region, model=model, source=entry.source,
-                                        Ue_m_s=speed, speed_ratio=speed/flow["speed"],
+                                        Ue_m_s=speed, speed_ratio=None if speed is None else speed/flow["speed"],
                                         q_edge_Pa=station.q_edge_Pa, q_edge_over_q_inf=station.q_edge_Pa/flow["q"],
                                         projection=station.drag_projection, thickness_m=resolved.thickness_m,
                                         thickness_definition=resolved.thickness_definition,
-                                        dp_ds_Pa_m=gradient, applicability=applicability, **stats))
+                                        dp_ds_Pa_m=gradient, applicability=applicability, **stats, **notes))
             # The inventory validator checks all remaining station assignments against each case.
             data["phase_stations"][phase] = {key: station.model_dump() for key, station in local.items()}
         return Inventory.model_validate(data), diagnostics

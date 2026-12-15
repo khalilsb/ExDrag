@@ -10,6 +10,7 @@ from pathlib import Path
 from exdrag.boundary_layer import flat_plate
 from exdrag.conditions import Point
 from exdrag.methods.joints import effective_pressure
+from exdrag.profiles import inviscid_velocity, reduce_profile
 from exdrag.roughness import rough_wall
 
 OUT = Path(__file__).resolve().parents[1] / "docs" / "figures"
@@ -66,10 +67,11 @@ class Panel:
         self.text(left + width/2, top + height + 40, xlabel, anchor="middle", color=MUTED)
         self.text(left, top - 12, ylabel, color=MUTED)
 
-    def line(self, points, color, *, label=None, dx=6, dy=4):
+    def line(self, points, color, *, label=None, dx=6, dy=4, dash=None):
         path = " ".join(f"{'M' if i == 0 else 'L'}{num(self.sx(x))},{num(self.sy(y))}"
                         for i, (x, y) in enumerate(points))
-        self.items.append(f'<path d="{path}" fill="none" stroke="{color}" stroke-width="2" '
+        style = f' stroke-dasharray="{dash}"' if dash else ""
+        self.items.append(f'<path d="{path}" fill="none" stroke="{color}" stroke-width="2"{style} '
                           'stroke-linejoin="round" stroke-linecap="round"/>')
         if label:
             x, y = points[-1]
@@ -201,8 +203,38 @@ def tornado():
                [p], [heading("Cruise drag change at each manufacturing limit, one group at a time"), legend])
 
 
+def edge():
+    """Edge detection on a line whose outer speed rises with height, as over a curved surface."""
+    delta_e, Ue, rho, P0 = .01, 150.0, .6, 40000.0
+    y = [3*delta_e*(k/300)**2 for k in range(301)]
+    outer = [Ue*(1 + 12*yi) for yi in y]
+    p = [P0 - .5*rho*o*o for o in outer]
+    u = [o*min(1.0, yi/delta_e)**(1/7) for o, yi in zip(outer, y)]
+    r = reduce_profile(y, u, p=p, rho=[rho])
+    ui = inviscid_velocity(u, p, [0.0]*len(y), [rho])
+    d, U = r.delta99_m, r.Ue_m_s
+    panel = Panel(90, 70, 560, 300, (0, 1.4), (0, 3.5))
+    panel.axes([0, .2, .4, .6, .8, 1, 1.2, 1.4], [0, 1, 2, 3], "Tangential velocity / Ue", "Height / δ99",
+               xfmt=num, yfmt=str)
+    panel.line([(a/U, yi/d) for a, yi in zip(u, y)], SERIES[0])
+    panel.line([(a/U, yi/d) for a, yi in zip(ui, y)], SERIES[1], dash="6 5")
+    panel.text(panel.sx(.78), panel.sy(.55), "u, extracted", anchor="end")
+    panel.text(panel.sx(.95), panel.sy(.22), "U_I, from static pressure")
+    panel.text(panel.sx(1.08), panel.sy(2.3), "u = U_I outside the layer", anchor="end", color=MUTED, size=12)
+    panel.dot(.99, 1, SERIES[0], label="δ99: u = 0.99 U_I", anchor="end", dx=12, dy=4)
+    outer_y = r.outer_delta99_m
+    k = next(i for i, yi in enumerate(y) if yi > outer_y)
+    panel.dot(u[k]/U, outer_y/d, SERIES[0],
+              label=f"outer-velocity edge, {outer_y/d:.2f} δ99", anchor="end", dx=12, dy=4)
+    return svg(700, 440, "Boundary-layer edge on a profile with a wall-normal pressure gradient",
+               "Extracted tangential velocity and the inviscid velocity reconstructed from static pressure, "
+               "against height. The edge is where u reaches 0.99 of the reconstructed velocity. The "
+               "outer-velocity edge, which assumes a uniform outer flow, lands well above it.",
+               [panel], [heading("Edge from the reconstructed inviscid velocity")])
+
+
 FIGURES = {"immersion.svg": immersion, "flat_plate.svg": plates,
-           "rough_wall.svg": roughness, "tolerance_ranges.svg": tornado}
+           "rough_wall.svg": roughness, "tolerance_ranges.svg": tornado, "profile_edge.svg": edge}
 
 
 def build(out=OUT):

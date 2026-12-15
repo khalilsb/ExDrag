@@ -22,6 +22,7 @@ Inspect the current changes before editing. Reproduce an issue with a small case
 | Flight condition | `exdrag/conditions.py` | Freestream check, `flight_state`, matching, plan validation |
 | New physical effect | `exdrag/methods/` and one entry in `methods.LOCAL` | Native result, pressure and area basis, projection, method ID, source, domain refusals |
 | Boundary layer or roughness | `boundary_layer.py`, `roughness.py`, `Station.resolved()` | Measured and analytic paths, units, thickness convention |
+| CFD profile reduction | `profiles.py`, `ExtractedStation` in `studies/local_flow.py` | Closed-form profiles in `test_profiles.py`, rejection reasons in the ledger, `stations.csv` |
 | Source data | `exdrag/data/empirical.json`, `empirical.py` | Catalog version, provenance, regression tests, packaged wheel |
 | Summation and coverage | `accounting.py` | Totals, exclusions, partial results, zero-speed force, component keys |
 | Matched-condition rule | `matching.py` | Saved comparisons, study deltas, flow variants |

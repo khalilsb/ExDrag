@@ -6,6 +6,8 @@
 
 ### Added
 
+- [Extracted CFD profiles](docs/theory/flow.md#extracted-cfd-profiles) in flow studies (`kind: extracted`): solver-unit lines with mandatory scales, an edge from the reconstructed inviscid velocity (Griffin, Fu and Moin 2021) checked against the outer-velocity edge, density-weighted thicknesses, interpolation error, an optional coarse-mesh check, and a named plate fallback. Rejected lines leave their reason in every affected ledger note.
+- `Station.unresolved_reason`, omitted when empty, so existing hashes are unchanged.
 - Typed [flight condition](docs/guide/cases.md#operating-point) for cases and plans: altitude, airspeed, ISA offset, mass, lift, trim, propeller state and cooling schedule. A freestream that disagrees with it is rejected. Comparisons name each differing field and ignore `source`. Reports list undeclared fields. Zero airspeed is a ground state.
 - [Inventory plans](docs/guide/studies.md) with assemblies, phases, deterministic tolerances and scenarios, compiled to ordinary cases with matched effect deltas and batch replay. See the [ATR-scale example](docs/examples/atr42-inventory.md).
 - [Manufacturing sensitivity rankings](docs/guide/studies.md#sensitivity-ranking) with signed slopes and combined-scenario reconciliation.
@@ -16,6 +18,8 @@
 
 ### Changed
 
+- `operating_point_digest` ignores the `source` note, like matching. The cruise profile hash in `cases/atr42_flow.yaml` changed; no ledger changed.
+- Flow-study `stations.csv` gains edge method, edge disagreement, interpolation error, mesh ID, mesh difference and rejection columns.
 - Package arranged in [enforced layers](docs/development/architecture.md). Study code moved into `exdrag.studies`; `exdrag.study` still works. `exdrag.inventory`, `exdrag.local_flow` and `exdrag.sensitivity` became `exdrag.studies.plan`, `.local_flow` and `.ranking`.
 - One matched-condition rule in `exdrag.matching`, one CSV and manifest writer in `exdrag.artifacts`, one registry of local methods in `exdrag.methods.LOCAL`.
 - Study pages take their heading from the plan. The library contains no aircraft names.

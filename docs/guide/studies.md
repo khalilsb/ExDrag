@@ -75,7 +75,7 @@ A flow study replaces station proxies by phase and repeats the sensitivity ranki
 | `surface` | `surface` entries: prescribed surface speeds or supplied profiles |
 | `powered` | `surface` entries with `powered` slipstream entries replacing named stations |
 
-Each entry is either `kind: prescribed`, a proxy with `surface`, `region` and `source`, or `kind: profile`, a supplied velocity profile. `assignments` moves effect keys onto flow-study stations. Geometry, baseline, scope and operating point must not change across variants. The local flow alone differs.
+Each entry is `kind: prescribed`, a proxy with `surface`, `region` and `source`; `kind: profile`, a clean SI velocity profile; or `kind: extracted`, a raw CFD line that ExDrag reduces and checks. `assignments` moves effect keys onto flow-study stations. Geometry, baseline, scope and operating point must not change across variants. The local flow alone differs.
 
 ### Supplying a velocity profile
 
@@ -87,6 +87,46 @@ operating_point_digest(plan.points["cruise"], plan.baseline.S_ref_m2)
 ```
 
 Speeds must not decrease and must end exactly at $U_e$. The second sample must lie below $`0.99\,U_e`$ and the second-to-last at or above it, so the 99% point is bracketed inside the profile. The reduction is described in [flow and atmosphere](../theory/flow.md#supplied-velocity-profiles). Optional `smooth_tau_wall_Pa` supplies the smooth-wall shear for the rough-wall method. Optional `dp_ds_Pa_m` records the streamwise pressure gradient, positive when pressure rises downstream. It is reported as a diagnostic and not applied to any correlation. A shear or a nonzero gradient requires an `applicability` statement.
+
+### Supplying an extracted CFD line
+
+Use `kind: extracted` for a wall-normal line taken straight from a solution, in the solver's units. ExDrag finds the edge, checks the line and builds the station. The method and checks are in [flow and atmosphere](../theory/flow.md#extracted-cfd-profiles).
+
+```yaml
+tail:
+  kind: extracted
+  state: attached_turbulent
+  surface: Horizontal stabilizer, upper, 30% chord
+  source: Cruise solution, revision C, line extraction
+  operating_point_sha256: <operating_point_digest of the phase>
+  length_scale_m: 0.001          # y in mm
+  velocity_scale_m_s: 148.67     # u and v over V
+  pressure_scale_Pa: 12567.9     # p and tau_wall over rho V^2
+  pressure_offset_Pa: 0
+  rho_kg_m3: 0.5686              # constant density, or give rho samples and density_scale_kg_m3
+  mu_Pa_s: 1.55e-5
+  max_edge_disagreement: 0.05
+  applicability: Attached upper-surface flow at cruise
+  fine:   {mesh_id: M2, y: [...], u: [...], v: [...], p: [...], tau_wall: 0.0012}
+  coarse: {mesh_id: M1, y: [...], u: [...], v: [...], p: [...], tau_wall: 0.0011}
+  max_mesh_difference: 0.03
+  fallback: {plate_x_m: 0.75, speed_ratio: 0.95}
+```
+
+| Field | Meaning |
+|---|---|
+| `length_scale_m`, `velocity_scale_m_s` | Required. SI = value × scale for `y`, and for `u` and `v`. |
+| `pressure_scale_Pa`, `pressure_offset_Pa` | Required with `p` or `tau_wall`. SI pressure = value × scale + offset. Shear uses the scale only. |
+| `rho_kg_m3` or `density_scale_kg_m3` | Constant SI density, or the scale for `rho` samples. One or the other. |
+| `gamma` | Ratio of specific heats. Selects the compressible reconstruction, which needs `p` and `rho` at every sample. |
+| `mu_Pa_s` | Edge viscosity, for $Re_\theta$ and the smooth-wall state |
+| `fine` | The line: `mesh_id`, `y` from the wall (first sample 0, with `u` 0), tangential `u`, optional wall-normal `v`, static `p`, `rho` and wall shear `tau_wall` |
+| `max_edge_disagreement` | Required. Limit on the relative gap between the reconstructed and outer-velocity edges |
+| `coarse`, `max_mesh_difference` | Optional, together. The same line on another mesh, and the limit on relative change in $\delta_{99}$, $\theta$ and $C_f$ |
+| `fallback` | Optional plate proxy (`plate_x_m` or `historical_edge_m`, `speed_ratio`) used if the line is rejected |
+| `drag_projection`, `dp_ds_Pa_m`, `applicability` | As for a profile. A wall shear also requires `applicability`. |
+
+Give `p` whenever you have it. Without it only the outer-velocity edge is possible, the station reports `edge_method: outer_only`, and the agreement check is skipped. A rejected line without a fallback makes every effect on the station unresolved, with the reason in its ledger note. A sensitivity study then refuses to rank a tolerance group on that station. `stations.csv` lists the edge method, edge disagreement, interpolation error, mesh ID, mesh difference and any rejection for every station.
 
 ## Outputs
 
