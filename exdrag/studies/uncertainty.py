@@ -19,13 +19,12 @@ from ..conditions import OperatingPoint
 from ..io import load_data
 from ..provenance import serialize
 from ..records import Key, Positive, Record
-from .plan import Name, load_inventory
+from .plan import Name, dimension_field, load_inventory
 
 KINDS = ("metrology", "operating_point", "model")
 TABLES = ("summary", "samples")
 FILES = ("inventory.snapshot.json", "uncertainty.snapshot.json", "uncertainty.json", "index.html",
          *(f"{table}.csv" for table in TABLES))
-SCALE = dict(mm=1e3, um=1e6)
 RESERVED = {"phase", "set", "sample", "in_scope", "force_N", "counts"}
 # Below this many in-scope samples a 5% tail holds fewer than ten draws, so no tail percentile is reported.
 TAIL_SAMPLES = 200
@@ -74,8 +73,7 @@ class Metrology(Record):
         return self
 
     def target(self):
-        quantity, unit = self.dimension.rsplit("_", 1)
-        return quantity + "_m", SCALE[unit]
+        return dimension_field(self.dimension)
 
 
 class OperatingPointSource(Record):

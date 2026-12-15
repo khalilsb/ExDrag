@@ -1,0 +1,39 @@
+# Synthetic as-built readings for the left wing of the ATR-scale inventory. No measured aircraft, gauge or
+# process data. Read docs/guide/studies.md#as-built-studies.
+version: "1"
+id: wing_l_m1
+article: Synthetic demonstrator article, left wing
+date: "2026-12-15"
+applicability: Illustrative readings only. Not an inspection record of any aircraft.
+records:
+  covers:
+    effect: access_L.laps
+    dimension: signed_height_mm
+    reduction: mean
+    readings: [0.48, 0.52, 0.55, 0.61, 0.47, 0.50, 0.58, 0.63, 0.44, 0.49, 0.53, 0.57]
+    drawing_revision: DEMO-COVER-A
+    inspection_station: Six cover leading edges per wing
+    instrument: Synthetic step gauge, two readings per cover leading edge
+  heads:
+    effect: wing_L.fasteners
+    dimension: height_mm
+    reduction: mean
+    readings: [1.02, 1.05, 0.98, 1.10, 1.07, 1.01, 0.99, 1.12, 1.04, 1.06,
+               1.03, 1.08, 1.00, 1.09, 1.05, 1.02, 1.11, 0.97, 1.04, 1.06]
+    drawing_revision: DEMO-WING-A
+    inspection_station: Sampled exposed heads, outer wing upper surface
+    instrument: Synthetic dial gauge on a bridge
+  paint:
+    effect: wing_L.finish
+    dimension: texture
+    reduction: mean
+    readings:
+      - {rms_um: 1.6, skewness: 0.10}
+      - {rms_um: 1.9, skewness: 0.25}
+      - {rms_um: 1.4, skewness: -0.05}
+      - {rms_um: 2.2, skewness: 0.30}
+      - {rms_um: 1.7, skewness: 0.15}
+      - {rms_um: 1.5, skewness: 0.05}
+    drawing_revision: DEMO-WING-A
+    inspection_station: Six areal texture patches, outer wing upper surface
+    instrument: Synthetic areal profilometer, form removed

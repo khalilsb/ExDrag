@@ -1,23 +1,25 @@
-"""Command line for batch studies: exdrag-study {inventory,sensitivity,flow,uncertainty}."""
+"""Command line for batch studies: exdrag-study {inventory,sensitivity,flow,uncertainty,as-built}."""
 import argparse
 from pathlib import Path
 
 import yaml
 
-from . import flow, inventory, sensitivity, uncertainty
+from . import as_built, flow, inventory, sensitivity, uncertainty
 
 ERRORS = (OSError, ValueError, KeyError, ArithmeticError, yaml.YAMLError)
+COMMANDS = (
+    ("inventory", "Evaluate every phase and scenario of an inventory plan", ("plan",)),
+    ("sensitivity", "Rank one-group-at-a-time tolerance changes", ("plan",)),
+    ("flow", "Compare tolerance rankings under prescribed local-flow variants", ("plan", "flow")),
+    ("uncertainty", "Sample declared metrology, operating-point and model uncertainty", ("plan", "spec")),
+    ("as-built", "Rebuild the plan from measured readings and compare it with the drawing", ("plan", "measurements")),
+)
 
 
 def _parser():
     parser = argparse.ArgumentParser(prog="exdrag-study", description=__doc__)
     commands = parser.add_subparsers(dest="study", required=True)
-    for name, help_text, inputs in (
-        ("inventory", "Evaluate every phase and scenario of an inventory plan", ("plan",)),
-        ("sensitivity", "Rank one-group-at-a-time tolerance changes", ("plan",)),
-        ("flow", "Compare tolerance rankings under prescribed local-flow variants", ("plan", "flow")),
-        ("uncertainty", "Sample declared metrology, operating-point and model uncertainty", ("plan", "spec")),
-    ):
+    for name, help_text, inputs in COMMANDS:
         sub = commands.add_parser(name, help=help_text, description=help_text)
         for item in inputs:
             sub.add_argument(item, type=Path, nargs="?", help=f"{item.capitalize()} YAML or JSON")
@@ -29,7 +31,7 @@ def _parser():
 def main(argv=None):
     parser = _parser()
     args = parser.parse_args(argv)
-    inputs = [args.plan] + ([args.flow] if args.study == "flow" else [args.spec] if args.study == "uncertainty" else [])
+    inputs = [getattr(args, item) for item in next(names for study, _, names in COMMANDS if study == args.study)]
     try:
         if args.verify:
             if any(inputs) or args.output:
@@ -40,6 +42,8 @@ def main(argv=None):
                 print(f"Verified {sensitivity.verify(args.verify)} cases and their sensitivity results")
             elif args.study == "flow":
                 print(f"Verified {flow.verify(args.verify)} local-flow study cases")
+            elif args.study == "as-built":
+                print(f"Verified {as_built.verify(args.verify)} drawing and as-built cases")
             else:
                 print(f"Verified {uncertainty.verify(args.verify)} uncertainty samples")
             return 0
@@ -54,6 +58,10 @@ def main(argv=None):
         elif args.study == "flow":
             result = flow.run(args.output, args.plan, args.flow)
             print(f"Saved {len(result['rankings'])} tolerance rankings and local-flow diagnostics in {args.output}")
+        elif args.study == "as-built":
+            result = as_built.run(args.output, args.plan, args.measurements)
+            print(f"Saved {len(result['records'])} measured records and {len(result['summary'])} phases in "
+                  f"{args.output}")
         else:
             result = uncertainty.run(args.output, args.plan, args.spec)
             print(f"Saved {len(result['samples'])} uncertainty samples in {args.output}")

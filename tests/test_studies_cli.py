@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 INPUT = ROOT / "cases" / "atr42_inventory.yaml"
 FLOW = ROOT / "cases" / "atr42_flow.yaml"
 SPEC = ROOT / "cases" / "atr42_uncertainty.yaml"
+MEASUREMENTS = ROOT / "cases" / "atr42_wing_measurements.yaml"
 
 
 def call(*argv):
@@ -50,6 +51,8 @@ class StudyCommandLine(unittest.TestCase):
             (("flow", INPUT, "-o", out), "Supply the input files"),
             (("uncertainty", INPUT, "-o", out), "Supply the input files"),
             (("uncertainty", "--verify", self.root), "uncertainty.manifest.json"),
+            (("as-built", INPUT, "-o", out), "Supply the input files"),
+            (("as-built", MEASUREMENTS, "--verify", out), "Use --verify by itself"),
             (("inventory", self.root / "absent.yaml", "-o", out), "absent.yaml"),
             (("sensitivity", "--verify", self.root), "sensitivity.manifest.json"),
         ):
@@ -60,7 +63,14 @@ class StudyCommandLine(unittest.TestCase):
         self.assertFalse(out.exists())
         code, _, err = call()
         self.assertEqual(code, 2)
-        self.assertIn("{inventory,sensitivity,flow,uncertainty}", err)
+        self.assertIn("{inventory,sensitivity,flow,uncertainty,as-built}", err)
+
+    def test_as_built_run_and_verify(self):
+        out = self.root / "as_built"
+        code, text, _ = call("as-built", INPUT, MEASUREMENTS, "-o", out)
+        self.assertEqual((code, text.strip()), (0, f"Saved 3 measured records and 3 phases in {out}"))
+        code, text, _ = call("as-built", "--verify", out)
+        self.assertEqual((code, text.strip()), (0, "Verified 6 drawing and as-built cases"))
 
     def test_flow_refuses_existing_destination(self):
         code, _, err = call("flow", INPUT, FLOW, "-o", self.root)
@@ -68,8 +78,8 @@ class StudyCommandLine(unittest.TestCase):
         self.assertIn("exists", err)
 
     def test_example_runners_keep_their_names(self):
-        from examples import atr42, atr42_flow, atr42_inventory, atr42_sensitivity, atr42_uncertainty
-        from exdrag.studies import common, flow, inventory, sensitivity, uncertainty
+        from examples import atr42, atr42_as_built, atr42_flow, atr42_inventory, atr42_sensitivity, atr42_uncertainty
+        from exdrag.studies import as_built, common, flow, inventory, sensitivity, uncertainty
         self.assertIs(atr42.compare, common.compare)
         self.assertIs(atr42_inventory.write_csv, common.write_csv)
         for name in ("summarize", "publish", "render", "verified_batch", "STUDY_FILES"):
@@ -80,6 +90,8 @@ class StudyCommandLine(unittest.TestCase):
         self.assertEqual(atr42_flow.FLOW, FLOW)
         self.assertIs(atr42_uncertainty.verify, uncertainty.verify)
         self.assertEqual(atr42_uncertainty.SPEC, SPEC)
+        self.assertIs(atr42_as_built.verify, as_built.verify)
+        self.assertEqual(atr42_as_built.MEASUREMENTS, MEASUREMENTS)
         self.assertEqual(atr42_inventory.INPUT, INPUT)
 
 
