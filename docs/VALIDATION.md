@@ -26,6 +26,8 @@ The [saved comparison tests](../tests/test_comparison.py) bring the Windows suit
 
 The [manufacturing sensitivity tests](../tests/test_sensitivity.py) bring the Windows suite to 84 passing tests. They check the ring response against independent Fig. 10c arithmetic, unequal steps, a zero step, tied ranks, input isolation, a prescribed length–height interaction, rejected batches and saved output integrity. The original nine inventory rows match the corresponding rows in the 45-case study. All 45 compiled cases replayed with the archived v0.4.0 wheel, retaining 50 open effects and zero missing keys each. The six supplied combined scenarios reproduced the sums of their isolated changes in counts and N. These checks establish reproducibility within the model. The actual aircraft response remains unvalidated.
 
+The [local-flow tests](../tests/test_local_flow.py) bring the suite to 88 passing tests. They check analytic profile integrals, wall-state pressure consistency, rejection of ambiguous profiles and mismatched conditions, local pressure scaling, published coverage and replay. The 135-case illustrative flow study verified in full. The original seven archived runs replayed with their saved values and hashes. The synthetic wall profile and slipstream inputs exercise interfaces and sensitivity only.
+
 ## Version 0.4 checks
 
 The new [source tests](../tests/test_hoerner.py) cover pixel calibration, duplicate markers, pressure basis, fixed test ratios, geometric bounds, legacy behavior, CSV consistency and projection. [ATR tests](../tests/test_atr42.py) cover operating point, joint changes, missing effects and inconsistent revisions. See the [reading limitations](HOERNER.md) before applying the numbers.

@@ -1,0 +1,54 @@
+# Synthetic hypotheses, not measured ATR conditions. Read docs/LOCAL_FLOW.md.
+version: "1"
+reference: ATR42-ILLUSTRATIVE-FLOW-A
+assignments:
+  wing_L.fasteners: wing_inboard
+  wing_R.fasteners: wing_inboard
+  access_L.laps: wing_inboard
+  access_R.laps: wing_inboard
+  wing_L.finish: wing_outboard
+  wing_R.finish: wing_outboard
+surface:
+  climb:
+    barrel: &barrel {kind: prescribed, surface: Barrel ring and door region, region: surface, source: Assumed barrel acceleration, historical_edge_m: 0.045, speed_ratio: 1.04}
+    wing_inboard: &inboard {kind: prescribed, surface: Inboard upper wing proxy, region: surface, source: Assumed outer flow on smooth wing, plate_x_m: 1.2, speed_ratio: 1.09}
+    wing_outboard: &outboard {kind: prescribed, surface: Outboard upper wing finish, region: surface, source: Assumed outer flow on smooth wing, plate_x_m: 1.2, speed_ratio: 1.13}
+    cowl: &cowl {kind: prescribed, surface: Cowl joint and finish patch, region: surface, source: Assumed outer flow on smooth cowl, plate_x_m: 0.85, speed_ratio: 1.08}
+    tail: &tail {kind: prescribed, surface: Horizontal stabilizer, region: surface, source: Assumed tail edge speed, plate_x_m: 0.75, speed_ratio: 0.95}
+  cruise:
+    barrel: *barrel
+    wing_inboard: *inboard
+    wing_outboard: *outboard
+    cowl: *cowl
+    tail:
+      kind: profile
+      state: attached_turbulent
+      surface: Horizontal stabilizer
+      source: Synthetic profile and shear values for format and replay checks
+      operating_point_sha256: daa176dff3594b28c16c70ae3ab56f9928474e970df70394a8a6a3e3b38060af
+      Ue_m_s: 141.24
+      rho_kg_m3: 0.5686067816520142
+      mu_Pa_s: 0.000015502281054564335
+      y_m: [0, 0.0001, 0.001, 0.003, 0.007, 0.012, 0.016, 0.02]
+      u_m_s: [0, 63, 98, 116, 131, 139, 141, 141.24]
+      smooth_tau_wall_Pa: 15
+      dp_ds_Pa_m: 250
+      applicability: Synthetic attached equilibrium screen using supplied thickness and shear. This gradient is logged for review.
+  descent:
+    barrel: *barrel
+    wing_inboard: *inboard
+    wing_outboard: *outboard
+    cowl: *cowl
+    tail: *tail
+# Each ratio is total local speed / TAS, inclusive of the assumed surface acceleration.
+# They are illustrative assumptions by phase and are independent of the entered shaft power.
+powered:
+  climb:
+    wing_inboard: {kind: prescribed, surface: Inboard upper wing proxy, region: slipstream, source: Assumed climb slipstream speed, plate_x_m: 1.2, speed_ratio: 1.24}
+    cowl: {kind: prescribed, surface: Cowl joint and finish patch, region: slipstream, source: Assumed climb slipstream speed, plate_x_m: 0.85, speed_ratio: 1.26}
+  cruise:
+    wing_inboard: {kind: prescribed, surface: Inboard upper wing proxy, region: slipstream, source: Assumed cruise slipstream speed, plate_x_m: 1.2, speed_ratio: 1.16}
+    cowl: {kind: prescribed, surface: Cowl joint and finish patch, region: slipstream, source: Assumed cruise slipstream speed, plate_x_m: 0.85, speed_ratio: 1.17}
+  descent:
+    wing_inboard: {kind: prescribed, surface: Inboard upper wing proxy, region: slipstream, source: Assumed descent slipstream speed, plate_x_m: 1.2, speed_ratio: 1.1}
+    cowl: {kind: prescribed, surface: Cowl joint and finish patch, region: slipstream, source: Assumed descent slipstream speed, plate_x_m: 0.85, speed_ratio: 1.09}

@@ -14,6 +14,8 @@ The [v0.5 development inventory](docs/ATR42_INVENTORY.md) exercises prescribed o
 
 The [manufacturing sensitivity study](docs/ATR42_INVENTORY.md#rank-manufacturing-tolerances) ranks isolated changes within each phase. The leading assumptions for measurement review are equivalent sand-grain height on the cowls and partial ring seam thickness on the barrel. Survey import, calibrated texture response and production distributions remain open.
 
+The [local-flow study](docs/LOCAL_FLOW.md) exercises prescribed slipstream and supplied profile inputs. Direct CFD ingestion, mesh sensitivity and validation of the powered local flow remain open.
+
 | Priority | Proposed deliverable | Completion evidence |
 |---|---|---|
 | P0 · Source quality | Independently repeat the [Hoerner readings](docs/HOERNER.md) and reconcile them with NACA TM 1299. Seek a separate matched test for the cruise groove at e/δ = 0.30. Record axis transforms, pressure basis, test geometry and reading precision. | Two independent readings or source tables agree within a documented reading tolerance. Hold back a series or condition. Report force and count errors and rejected cases. |

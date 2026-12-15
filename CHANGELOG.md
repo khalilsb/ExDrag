@@ -2,6 +2,8 @@
 
 ## Unreleased · v0.5 development
 
+- Added a [local-flow sensitivity study](docs/LOCAL_FLOW.md) with prescribed phase-specific edge speeds, upstream profile reduction, optional supplied smooth-wall shear and manufacturing rankings for three flow assumptions.
+
 - Added [manufacturing sensitivity rankings](docs/ATR42_INVENTORY.md#rank-manufacturing-tolerances) for isolated tolerance groups, including signed slopes, combined-scenario checks, linked case reports and replay. The existing inventory and solver inputs remain unchanged.
 
 - Added [saved-run comparisons](docs/PROGRAM_WORKFLOW.md#compare-saved-runs), coverage classifications, explicit baseline reconciliation and verifiable CSV and JSON exports. Run this command from source. The archived wheel still supports its original CLI.

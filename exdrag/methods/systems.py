@@ -37,17 +37,23 @@ def rough_finish(g, s):
 
     require(s.state == "attached_turbulent", "Rough wall requires attached turbulent flow")
     plate = s.plate_result()
-    require(plate is not None, "Rough wall currently needs an analytic smooth plate station")
-    p = s.flat_plate
+    wall = s.smooth_wall
+    require(plate is not None or wall is not None, "Rough wall needs a smooth plate or supplied smooth wall state")
+    if wall is None:
+        p, cf, delta = s.flat_plate, plate.cf, plate.delta99_m
+    else:
+        p, cf, delta = wall, wall.tau_wall_Pa/s.q_edge_Pa, s.thickness_m
     try:
         ks = equivalent_sand_grain(measured_m=g.ks_m, rms_m=g.rms_m, skewness=g.skewness)
-        args = (plate.cf, p.Ue_m_s, p.mu_Pa_s/p.rho_kg_m3)
-        actual = rough_wall(*args, ks, plate.delta99_m)
-        datum = rough_wall(*args, g.baseline_ks_m, plate.delta99_m)
+        args = (cf, p.Ue_m_s, p.mu_Pa_s/p.rho_kg_m3)
+        actual = rough_wall(*args, ks, delta)
+        datum = rough_wall(*args, g.baseline_ks_m, delta)
     except ValueError as exc:
         from .base import Unsupported
         raise Unsupported(str(exc)) from exc
     note = (f"ks={ks:.5g} m, ks+={actual.ks_plus:.4g}, Cf actual={actual.cf:.5g}, "
             f"Cf baseline={datum.cf:.5g}. Local equilibrium rough-wall screen.")
+    if wall is not None:
+        note += f" Supplied smooth wall state from {wall.source}."
     return coefficient("rough_wall_v1", g.source, note, "edge/wetted", s.q_edge_Pa,
                        g.area_m2, actual.cf-datum.cf, s)

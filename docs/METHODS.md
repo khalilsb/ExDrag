@@ -57,6 +57,8 @@ For prescribed transition, split the surface into strips over which the same tri
 
 ## Boundary layers and reference pressure
 
+The [local-flow study](LOCAL_FLOW.md) adds phase-specific station inputs and upstream profile reduction. The rough-wall calculation can use a documented smooth-wall shear at a supplied turbulent station. It takes the smooth coefficient from shear divided by edge pressure and uses the supplied 99% thickness in the existing equilibrium closure.
+
 For either plate model, $Re_x=\rho U_e x/\mu$, $\tau_w=q_e C_{f,x}$ from the plate state and $u_\tau=\sqrt{\tau_w/\rho}$. The input speed and density must reproduce station pressure within 0.1%. Choose the regime explicitly. Both models assume an attached incompressible zero-pressure-gradient plate with a specified effective origin.
 
 | Regime | Thickness and friction |

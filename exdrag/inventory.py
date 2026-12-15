@@ -7,7 +7,7 @@ from pydantic import Field, model_validator
 
 from .conditions import FlowProxy, OperatingPoint
 from .io import load_data
-from .schema import Baseline, Case, Feature, Key, Record
+from .schema import Baseline, Case, Feature, Key, Record, Station
 
 Name = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,30}$")]
 Limit = Literal["low", "nominal", "high"]
@@ -78,6 +78,8 @@ class Inventory(Record):
     assemblies: dict[Name, Assembly] = Field(min_length=1)
     tolerances: dict[Name, Tolerance] = Field(min_length=1)
     scenarios: dict[Name, dict[Name, Limit]] = Field(min_length=1)
+    phase_stations: dict[Name, dict[Key, Station]] = Field(default_factory=dict)
+    effect_stations: dict[Key, Key] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def validate_plan(self):
@@ -91,6 +93,8 @@ class Inventory(Record):
         for name, selections in self.scenarios.items():
             if selections.keys() - self.tolerances.keys():
                 raise ValueError(f"Unknown tolerance in {name}")
+        if self.phase_stations.keys() - self.points.keys():
+            raise ValueError("Station overrides reference unknown operating points")
         return self
 
     def build(self, phase: str, scenario: str) -> Case:
@@ -99,6 +103,10 @@ class Inventory(Record):
         flow = point.flow()
         features = [f for group in self.assemblies.values() for f in group.expand()]
         primary = {f.effect: f for f in features if f.action != "comparison"}
+        for effect, station in self.effect_stations.items():
+            if effect not in primary or not primary[effect].station:
+                raise ValueError(f"Cannot reassign station for {effect}")
+            primary[effect].station = station
         assigned = set()
         for name, tolerance in self.tolerances.items():
             tolerance.apply(primary, selections.get(name, "nominal"), assigned)
@@ -107,6 +115,9 @@ class Inventory(Record):
         # states that do not enter q or the plate calculation.
         operating = json.dumps(dict(phase=phase, **point.resolved(self.baseline.S_ref_m2)),
                                sort_keys=True, allow_nan=False)
+        overrides = self.phase_stations.get(phase, {})
+        local_flow = {k: s.station(flow) for k, s in self.stations.items() if k not in overrides}
+        local_flow.update({k: s.model_copy(deep=True) for k, s in overrides.items()})
         case = Case(
             schema_version="0.1", baseline=self.baseline.model_dump(),
             study=dict(configuration=self.configuration, applicability=self.applicability,
@@ -116,7 +127,7 @@ class Inventory(Record):
                        purpose="Compare manufacturing limits at a matched condition"),
             case=dict(id=f"{self.id}.{phase}.{scenario}", q_inf_Pa=flow["q"],
                       V_inf_m_s=flow["speed"],
-                      local_flow={k: s.station(flow) for k, s in self.stations.items()}),
+                      local_flow=local_flow),
             features=[f.model_dump() for f in features],
         )
         declared = {key for f in primary.values() for key in (f.effect, *f.covers)}

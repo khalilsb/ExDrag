@@ -963,6 +963,17 @@
             }
           ],
           "default": null
+        },
+        "smooth_wall": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WallInput"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -1181,6 +1192,45 @@
         "reason"
       ],
       "title": "Unmodeled",
+      "type": "object"
+    },
+    "WallInput": {
+      "additionalProperties": false,
+      "description": "Supplied smooth-wall state on the station's edge-pressure basis.",
+      "properties": {
+        "Ue_m_s": {
+          "exclusiveMinimum": 0.0,
+          "title": "Ue M S",
+          "type": "number"
+        },
+        "rho_kg_m3": {
+          "exclusiveMinimum": 0.0,
+          "title": "Rho Kg M3",
+          "type": "number"
+        },
+        "mu_Pa_s": {
+          "exclusiveMinimum": 0.0,
+          "title": "Mu Pa S",
+          "type": "number"
+        },
+        "tau_wall_Pa": {
+          "exclusiveMinimum": 0.0,
+          "title": "Tau Wall Pa",
+          "type": "number"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "Ue_m_s",
+        "rho_kg_m3",
+        "mu_Pa_s",
+        "tau_wall_Pa",
+        "source"
+      ],
+      "title": "WallInput",
       "type": "object"
     }
   },

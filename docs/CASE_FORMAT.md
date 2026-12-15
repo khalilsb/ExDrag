@@ -45,6 +45,8 @@ A physical key may appear once among primary rows, including keys in `covers`. T
 
 ## Flow and geometry
 
+For a surveyed smooth datum, `smooth_wall` accepts `Ue_m_s`, `rho_kg_m3`, `mu_Pa_s`, `tau_wall_Pa` and `source` on an attached turbulent `delta99` station. Supply positive values and consistent edge pressure. This input supplies the local smooth friction coefficient to the rough-wall method. See the [profile and flow study](LOCAL_FLOW.md) for source data and normalization.
+
 Supply a positive local edge pressure and a state from `attached_turbulent`, `laminar`, `separated` or `unknown`. `drag_projection` defaults to 1 and accepts 0–1. Supply measured `thickness_m` and `thickness_definition` or an analytic `flat_plate` definition. Only methods that need thickness consume the thickness label. See [methods](METHODS.md) for recognized conventions. A positive step height rises looking downstream. Transverse joints have `edge_to_flow_deg: 90`.
 
 | Quantity | Native convention |

@@ -2,7 +2,7 @@
 from math import isclose
 from typing import Annotated, Literal, Union
 from .boundary_layer import flat_plate
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
 
 Positive = Annotated[float, Field(gt=0)]
 Nonnegative = Annotated[float, Field(ge=0)]
@@ -30,6 +30,15 @@ class PlateInput(Record):
     mu_Pa_s: Positive
 
 
+class WallInput(Record):
+    """Supplied smooth-wall state on the station's edge-pressure basis."""
+    Ue_m_s: Positive
+    rho_kg_m3: Positive
+    mu_Pa_s: Positive
+    tau_wall_Pa: Positive
+    source: str
+
+
 class Station(Record):
     q_edge_Pa: Positive
     state: Literal["attached_turbulent", "laminar", "separated", "unknown"]
@@ -38,6 +47,14 @@ class Station(Record):
     velocity_profile: Literal["one_seventh_power", "unspecified"] = "unspecified"
     drag_projection: Fraction = 1.0
     flat_plate: PlateInput | None = None
+    smooth_wall: WallInput | None = None
+
+    @model_serializer(mode="wrap")
+    def serialize_station(self, handler):
+        data = handler(self)
+        if self.smooth_wall is None:
+            data.pop("smooth_wall", None)
+        return data
 
     def plate_result(self):
         if self.flat_plate is None:
@@ -49,6 +66,13 @@ class Station(Record):
 
     @model_validator(mode="after")
     def validate_plate(self):
+        if self.smooth_wall is not None:
+            wall = self.smooth_wall
+            if (self.flat_plate or self.state != "attached_turbulent"
+                    or self.thickness_definition != "delta99" or self.thickness_m is None):
+                raise ValueError("Smooth wall input requires an attached turbulent delta99 station")
+            if not isclose(self.q_edge_Pa, 0.5*wall.rho_kg_m3*wall.Ue_m_s**2, rel_tol=1e-3):
+                raise ValueError("Station dynamic pressure disagrees with supplied smooth wall state")
         if self.flat_plate is not None:
             self.plate_result()
             p = self.flat_plate

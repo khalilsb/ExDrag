@@ -15,6 +15,8 @@ Open `results/atr42_inventory/index.html` for the nine scenarios and per-effect 
 
 Run `python -m examples.atr42_sensitivity` for the [one-group-at-a-time study](docs/ATR42_INVENTORY.md#rank-manufacturing-tolerances). Open `results/atr42_sensitivity/index.html` to compare all six ranges within each phase and trace each result to its case. The largest sampled ranges come from cowl finish and fuselage ring thickness.
 
+Run `python -m examples.atr42_flow` for the [local-flow study](docs/LOCAL_FLOW.md). Its separate report compares the freestream reference, station-specific surface flow and prescribed slipstream conditions across climb, cruise and descent.
+
 ExDrag estimates incremental streamwise force, drag area, aircraft $\Delta C_D$ and drag counts against a named baseline. Use it to rank manufacturing changes, check the effect of lost laminar flow and reconcile installation penalties with CFD, test data and the performance model. Each contribution carries its method, pressure and area convention, owner and disposition.
 
 The current methods support screening and sensitivity analysis. The ATR 42-600 example combines a published reference area and cruise point with illustrative installation details. The other examples use synthetic inputs. Independent aircraft validation and the remaining chart extraction are open tasks in the [roadmap](ROADMAP.md).
