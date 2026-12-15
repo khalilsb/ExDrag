@@ -173,9 +173,21 @@
         "clean_xc": 0.6,
         "delta_cf": 0.002,
         "source": "Hypothetical forced trips on one full-chord strip",
-        "trips_xc": [
-          0.2,
-          0.35
+        "trips": [
+          {
+            "span": [
+              0.0,
+              1.0
+            ],
+            "xc": 0.2
+          },
+          {
+            "span": [
+              0.0,
+              1.0
+            ],
+            "xc": 0.35
+          }
         ],
         "type": "transition_strip"
       },
@@ -246,6 +258,6 @@
     }
   ],
   "method_cards": {},
-  "schema_version": "0.2",
+  "schema_version": "0.3",
   "study": null
 }

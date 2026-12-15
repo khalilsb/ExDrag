@@ -112,11 +112,63 @@ class ModelChecks(unittest.TestCase):
 
     def test_transition_union(self):
         m = one("laminar_strip")
-        self.assertAlmostEqual(row(m)["force_N"],48)
+        self.assertAlmostEqual(row(m)["force_N"], 48)
+        self.assertEqual(row(m)["method"], "transition_strip_v2")
         m["baseline"]["transition"] = "fully_turbulent"
         self.assertIsNone(row(m)["counts"])
         m["features"][0]["geometry"]["clean_xc"] = 0
         self.assertEqual(row(m)["counts"],0)
+
+    def test_footprint_union_conserves_area(self):
+        m = one("laminar_strip")
+        g = m["features"][0]["geometry"]
+        full = 6000 * .002 * 10           # q_e dCf A: the force if the whole strip were lost
+
+        def lost(*trips):
+            g["trips"] = [{"xc": x, "span": [a, b]} for x, a, b in trips]
+            return row(m)["force_N"] / full
+
+        self.assertEqual(lost(), 0)
+        self.assertAlmostEqual(lost((.2, 0, .5), (.3, .4, 1)), .35)              # overlap counted once
+        self.assertAlmostEqual(lost((.2, 0, .3), (.2, .3, 1)), lost((.2, 0, 1)))  # split = whole
+        self.assertAlmostEqual(lost((.2, 0, .4), (.2, .6, 1)), 2 * lost((.2, 0, .4)))  # disjoint add
+        self.assertEqual(lost((.2, .1, .5), (.2, .1, .5)), lost((.2, .1, .5)))    # duplicate adds nothing
+        self.assertEqual(lost((.2, 0, 1), (.4, .2, .7)), lost((.2, 0, 1)))       # behind a footprint
+        self.assertEqual(lost((.7, 0, 1)), 0)                                     # aft of clean transition
+        self.assertEqual(lost((.3, .2, .7), (.1, .5, .9)), lost((.1, .5, .9), (.3, .2, .7)))
+        self.assertAlmostEqual(lost((0, 0, 1)), .6)                               # all laminar credit
+
+    def test_footprint_union_matches_inclusion_exclusion(self):
+        from random import Random
+        from test_original_checks import strip_loss_N
+        rng = Random(8)
+        m = one("laminar_strip")
+        g = m["features"][0]["geometry"]
+        for _ in range(200):
+            trips = []
+            for _ in range(rng.randint(1, 6)):
+                a, b = sorted(rng.sample([round(rng.random(), 2) for _ in range(4)], 2))
+                if a < b:
+                    trips.append((round(rng.random(), 2), a, b))
+            g["clean_xc"] = round(rng.random(), 2)
+            g["trips"] = [{"xc": x, "span": [a, b]} for x, a, b in trips]
+            previous = row(m)["force_N"]
+            self.assertAlmostEqual(previous, strip_loss_N(6000, .002, 10, g["clean_xc"], trips), 9)
+            if trips:
+                g["trips"].append({"xc": rng.random(), "span": [0, max(.01, rng.random())]})
+                self.assertGreaterEqual(row(m)["force_N"], previous - 1e-12)  # monotone
+                self.assertLessEqual(row(m)["force_N"], 6000*.002*10*g["clean_xc"] + 1e-12)
+
+    def test_trip_span_validation(self):
+        m = one("laminar_strip")
+        g = m["features"][0]["geometry"]
+        for span in ([.5, .5], [.6, .4], [0, 1.2], [0], [0, .5, 1]):
+            g["trips"] = [{"xc": .2, "span": span}]
+            with self.assertRaises(ValueError):
+                evaluate(m)
+        g["trips"] = [{"xc": .2}]
+        with self.assertRaises(ValueError):
+            evaluate(m)
 
     def test_patch_difference(self):
         self.assertAlmostEqual(row(one("paint_zone"))["force_N"], 7.8)

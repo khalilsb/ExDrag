@@ -2,7 +2,18 @@
 
 ## Unreleased · v0.6 development
 
-Version 0.6.0.dev0. `sample_outputs/` remain the 0.5.0 release bundles until a change needs them regenerated.
+Version 0.6.0.dev0.
+
+**Format change.** Case schema 0.3. Earlier cases and saved runs are not read. The inventory plan version is unchanged. The seven reference bundles and `sample_outputs/atr42_matrix/matrix.csv` were regenerated for the new schema. No drag value changed: the only ledger difference is the method ID and note of the `regional_cruise` strip, whose force and area are byte-identical.
+
+### Migration from 0.5
+
+- Set `schema_version: "0.3"`.
+- In each `transition_strip`, replace `trips_xc: [a, b]` with `trips: [{xc: a, span: [0.0, 1.0]}, {xc: b, span: [0.0, 1.0]}]`. Full-width trips give the 0.5 result.
+
+### Added
+
+- [Transition footprint union](docs/theory/methods.md#surfaces-and-transition) (`transition_strip_v2`). Each trip disturbs a span band of its strip. The lost laminar area is the exact union of the footprints, so overlapping trips count once. ExDrag applies no wedge spreading angle; the band is supplied.
 
 ## 0.5.0 · Program studies, flight conditions and CFD profiles
 

@@ -220,11 +220,23 @@ class RoughFinish(Record):
     source: str
 
 
+class Trip(Record):
+    """One disturbance. Its footprint runs from xc to clean transition across its span band."""
+    xc: Fraction
+    span: list[Fraction] = Field(min_length=2, max_length=2)
+
+    @model_validator(mode="after")
+    def valid_span(self):
+        if self.span[0] >= self.span[1]:
+            raise ValueError("Trip span must run from a lower to a higher strip-width fraction")
+        return self
+
+
 class Strip(Record):
     type: Literal["transition_strip"]
     area_m2: Positive
     clean_xc: Fraction
-    trips_xc: list[Fraction]
+    trips: list[Trip]
     delta_cf: Nonnegative
     source: str
 
@@ -306,7 +318,7 @@ class Study(Record):
 
 
 class Case(Record):
-    schema_version: Literal["0.2"]
+    schema_version: Literal["0.3"]
     study: Study | None = None
     baseline: Baseline
     case: Condition

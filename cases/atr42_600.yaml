@@ -1,6 +1,6 @@
 # Public size and cruise datum only. All local geometry, station data and counts are illustrative.
 # See docs/examples/atr42-joints.md. Each row describes one item. The ledger applies count once.
-schema_version: "0.2"
+schema_version: "0.3"
 study:
   configuration: ATR 42-600 scale example, clean configuration
   geometry_revision: A

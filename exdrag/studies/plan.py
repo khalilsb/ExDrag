@@ -144,7 +144,7 @@ class Inventory(Record):
         local_flow = {k: s.station(flow) for k, s in self.stations.items() if k not in overrides}
         local_flow.update({k: s.model_copy(deep=True) for k, s in overrides.items()})
         case = Case(
-            schema_version="0.2", baseline=self.baseline.model_dump(),
+            schema_version="0.3", baseline=self.baseline.model_dump(),
             study=dict(configuration=self.configuration, applicability=self.applicability,
                        geometry_revision=f"{self.geometry_revision}.{scenario}",
                        operating_point=point.model_dump(), flow_reference=self.flow_reference,

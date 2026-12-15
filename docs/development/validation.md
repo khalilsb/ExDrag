@@ -9,7 +9,7 @@
 | Area | Evidence | Tests |
 |---|---|---|
 | Reference arithmetic | Nine independent formulas from the planning kit | [`test_original_checks.py`](../../tests/test_original_checks.py) |
-| Methods | Native bases, interpolation, sign, multiplicity, pressure thrust, zero speed, missing inputs | [`test_engine.py`](../../tests/test_engine.py) |
+| Methods | Native bases, interpolation, sign, multiplicity, pressure thrust, zero speed, missing inputs, transition-footprint union against inclusion–exclusion | [`test_engine.py`](../../tests/test_engine.py) |
 | Plates, roughness, components, curves | Plate relations, roughness limits, geometry expansion | [`test_v02.py`](../../tests/test_v02.py) |
 | Revisions and integrity | Omitted keys, comparison-only coverage, stale result, edited file, archive reuse, changed thickness convention | [`test_lifecycle.py`](../../tests/test_lifecycle.py) |
 | Hoerner readings | Pixel calibration, duplicate markers, pressure basis, fixed ratios, bounds, CSV consistency | [`test_hoerner.py`](../../tests/test_hoerner.py) |
@@ -38,6 +38,7 @@ Every structural change is proven numerically unchanged against the previous com
 | Typed flight condition (schema 0.2) | 7 bundles, 189 study cases | Every ledger byte-identical. Every study value equal apart from hashes and versions. |
 | Attitude, CG, flap and power per propeller | 1,279 files, 206 ledgers | Every ledger byte-identical. Every table cell equal apart from hashes; point columns added, and the old power and rpm equal each propeller's new values. |
 | Mesh dependence in drag | 1,279 files, 206 ledgers | Byte-identical. No existing study has a coarse line. |
+| Transition footprint union (schema 0.3) | 1,279 files, 206 ledgers | One ledger row differs: the `regional_cruise` strip's method ID and note. Its force and area are byte-identical, and every other cell is equal apart from hashes and versions. |
 
 ## Release record
 
