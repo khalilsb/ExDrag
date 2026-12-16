@@ -11,7 +11,7 @@ COMMANDS = (
     ("inventory", "Evaluate every phase and scenario of an inventory plan", ("plan",)),
     ("sensitivity", "Rank one-group-at-a-time tolerance changes", ("plan",)),
     ("flow", "Compare tolerance rankings under prescribed local-flow variants", ("plan", "flow")),
-    ("uncertainty", "Sample declared metrology, operating-point and model uncertainty", ("plan", "spec")),
+    ("uncertainty", "Sample declared metrology, batch, operating-point and model uncertainty", ("plan", "spec")),
     ("as-built", "Rebuild the plan from measured readings and compare it with the drawing", ("plan", "measurements")),
     ("increments", "Tabulate the drag increment over a grid of flight conditions", ("plan", "grid")),
 )

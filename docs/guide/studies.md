@@ -152,7 +152,7 @@ An uncertainty study samples stated distributions through the plan's nominal sce
 | Kind | Fields | Applied as |
 |---|---|---|
 | `metrology` | `effects`, `dimension` (`signed_height_mm`, `height_mm`, `length_mm`, `ks_um`) | The drawn value replaces the dimension of every listed primary feature. The nominal must lie inside the range. |
-| `batch` | `effects`, `dimension`, `apply` (`offset` in plan units, or `factor`) | One draw moves every listed primary feature from its own plan value: a tool setting or a paint lot shared by several features. The range must contain 0 (offset) or 1 (factor), and neither end may take a feature to a zero, negative or sign-changed dimension. |
+| `batch` | `effects`, `dimension`, `apply` (`offset` in plan units, or `factor`) | One draw moves every listed primary feature from its own plan value: a tool setting or a paint lot shared by several features. The range must contain 0 (offset) or 1 (factor), and neither end may make a height or length zero or negative, a signed height zero or of the other sign, or a roughness negative. Only the stated dimension moves; a declared frontal area, for example, stays. |
 | `operating_point` | `field` (`altitude_ft`, `ktas`, `isa_offset_K`) | An offset added to that field of every sampled phase. These are the only fields that reach a method. |
 | `model` | `method` (a method ID) | A factor on the force of every row priced by that method, applied after evaluation. Exact for a method of the form $`q\,A\,C`$. The catalog is not changed. |
 

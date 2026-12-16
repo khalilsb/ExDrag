@@ -24,7 +24,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | `exdrag-study` command and layered package | Released in 0.5 |
 | Format-neutral increment table over altitude, speed and ISA offset, by phase | In 0.7 development. See [increment tables](../guide/studies.md#increment-tables). Phases with fixed station overrides are refused; power reaches the table only as a label. |
 | As-built rebuild from measured readings, linked to drawing revision and inspection station | Released in 0.6. See [as-built studies](../guide/studies.md#as-built-studies). The link is checked only where the plan has a tolerance for the key. The example readings are synthetic. |
-| Seeded uncertainty: metrology, operating point and model, separated by kind, with convergence | Released in 0.6. See [uncertainty studies](../guide/studies.md#uncertainty-studies). The distributions in the example are synthetic. |
+| Seeded uncertainty: metrology, operating point and model, separated by kind, with convergence | Released in 0.6. See [uncertainty studies](../guide/studies.md#uncertainty-studies). The distributions in the example are synthetic. The performance export is not started. |
 | Shared tooling and finish batches, and sets by single source | In 0.7 development. A batch moves whole rows; scatter between the items of one row is not represented. |
 
 ## Priorities
