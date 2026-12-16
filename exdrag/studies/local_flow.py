@@ -5,7 +5,7 @@ from typing import Annotated, Literal, Union
 from pydantic import Field, model_serializer, model_validator
 
 from ..io import load_data
-from ..profiles import mesh_difference, reduce_profile
+from ..profiles import STABILITY_CUT, edge_shift, mesh_difference, reduce_profile
 from ..provenance import digest, serialize
 from ..records import Fraction, Key, Nonnegative, Positive, Record
 from ..schema import Station, WallInput
@@ -99,7 +99,7 @@ class Samples(Record):
     tau_wall: float | None = None
 
 
-EXTRACTION = dict(edge_method=None, edge_disagreement=None, interpolation_error=None,
+EXTRACTION = dict(edge_method=None, edge_disagreement=None, edge_shift=None, interpolation_error=None,
                   mesh_id=None, mesh_difference=None, rejection=None)
 
 
@@ -108,7 +108,8 @@ class ExtractedStation(Record):
 
     Scales convert each solver quantity to SI: y * length, u and v * velocity, p * pressure + offset,
     rho * density, tau_wall * pressure. A rejected line gives the named fallback station, if any,
-    or an unresolved station that carries the reason to every affected ledger row.
+    or an unresolved station that carries the reason to every affected ledger row. Give at least
+    one edge limit: max_edge_disagreement, max_edge_shift, or both.
     """
     kind: Literal["extracted"]
     state: Literal["attached_turbulent"]
@@ -123,7 +124,8 @@ class ExtractedStation(Record):
     rho_kg_m3: Positive | None = None
     gamma: Annotated[float, Field(gt=1)] | None = None
     mu_Pa_s: Positive
-    max_edge_disagreement: Fraction
+    max_edge_disagreement: Fraction | None = None
+    max_edge_shift: Fraction | None = None
     fine: Samples
     coarse: Samples | None = None
     max_mesh_difference: Fraction | None = None
@@ -134,6 +136,8 @@ class ExtractedStation(Record):
 
     @model_validator(mode="after")
     def consistent(self):
+        if self.max_edge_disagreement is None and self.max_edge_shift is None:
+            raise ValueError("Give max_edge_disagreement, max_edge_shift or both")
         for samples in filter(None, (self.fine, self.coarse)):
             if (samples.p is not None or samples.tau_wall is not None) and self.pressure_scale_Pa is None:
                 raise ValueError("Give pressure_scale_Pa for pressure or wall shear samples")
@@ -149,15 +153,25 @@ class ExtractedStation(Record):
             raise ValueError("Document applicability for a supplied wall shear or nonzero pressure gradient")
         return self
 
-    def reduce(self, samples):
+    def si(self, samples):
+        """The line in SI: positional y and u, then keyword v, p, rho and gamma."""
         L, U = self.length_scale_m, self.velocity_scale_m_s
         P = self.pressure_scale_Pa
-        return reduce_profile(
-            [y*L for y in samples.y], [u*U for u in samples.u],
+        return ([y*L for y in samples.y], [u*U for u in samples.u]), dict(
             v=None if samples.v is None else [v*U for v in samples.v],
             p=None if samples.p is None else [p*P + self.pressure_offset_Pa for p in samples.p],
             rho=[self.rho_kg_m3] if samples.rho is None else [r*self.density_scale_kg_m3 for r in samples.rho],
-            gamma=self.gamma, tau_wall=None if samples.tau_wall is None else samples.tau_wall*P)
+            gamma=self.gamma)
+
+    def reduce(self, samples):
+        args, kwargs = self.si(samples)
+        P = self.pressure_scale_Pa
+        return reduce_profile(*args, **kwargs, tau_wall=None if samples.tau_wall is None else samples.tau_wall*P)
+
+    def shift(self, samples, line):
+        """Edge stability of an accepted line: (shift, reason), see exdrag.profiles.edge_shift."""
+        args, kwargs = self.si(samples)
+        return edge_shift(line, *args, **kwargs)
 
     def resolve(self, flow, use="fine"):
         """Station, statistics, extraction diagnostics, model name and edge speed. Rejections never raise.
@@ -173,17 +187,28 @@ class ExtractedStation(Record):
         notes = dict(EXTRACTION, edge_method=main.edge_method, edge_disagreement=main.edge_disagreement,
                      interpolation_error=main.interpolation_error, mesh_id=main_id)
         # A line must pass on every mesh it has. The line being priced reports its own reason plainly.
-        lines = [(main, None)]
+        main_samples = self.coarse if use == "coarse" else self.fine
+        lines = [(main, main_samples, None)]
         if coarse is not None:
-            lines.append(((fine, f"Fine mesh {self.fine.mesh_id}: ") if use == "coarse"
-                          else (coarse, f"Coarse mesh {self.coarse.mesh_id}: ")))
+            lines.append(((fine, self.fine, f"Fine mesh {self.fine.mesh_id}: ") if use == "coarse"
+                          else (coarse, self.coarse, f"Coarse mesh {self.coarse.mesh_id}: ")))
         reason = None
-        for line, prefix in lines:
+        for line, samples, prefix in lines:
             if line.rejection:
                 reason = (prefix or "") + line.rejection
-            elif line.edge_disagreement is not None and line.edge_disagreement > self.max_edge_disagreement:
+            elif (self.max_edge_disagreement is not None and line.edge_disagreement is not None
+                  and line.edge_disagreement > self.max_edge_disagreement):
                 reason = ((prefix or "") + f"Edge methods disagree by {line.edge_disagreement:.3g} of delta99, "
                           f"limit {self.max_edge_disagreement:g}")
+            elif self.max_edge_shift is not None:
+                shift, untested = self.shift(samples, line)
+                if line is main:
+                    notes["edge_shift"] = shift
+                if untested:
+                    reason = (prefix or "") + untested
+                elif shift > self.max_edge_shift:
+                    reason = ((prefix or "") + f"Unstable edge: delta99 changes by {shift:.3g} when the line is cut "
+                              f"to {STABILITY_CUT:g} of its height, limit {self.max_edge_shift:g}")
             if reason:
                 break
         if not reason and coarse is not None:

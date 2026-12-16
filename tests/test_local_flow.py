@@ -236,6 +236,22 @@ class ExtractedProfileTests(ExtractedLine):
         _, _, sheet = self.compile(fine=fine)
         self.assertRegex(sheet["rejection"], "^Edge methods disagree")
 
+    def test_edge_shift_against_the_users_limit(self):
+        fine = dict(self.source["fine"])
+        V = self.flow["speed"]
+        # Speed still rising 1.5% above the layer at constant pressure: the edge follows the line end.
+        fine["u"] = [self.Ue/V*min(1, y/1000/self.delta_e)**(1/7)*(1 + .005*max(0.0, y/1000/self.delta_e - 1))
+                     for y in fine["y"]]
+        _, tail, sheet = self.compile(fine=fine, max_edge_disagreement=None, max_edge_shift=.15)
+        self.assertRegex(sheet["rejection"], r"^Unstable edge: delta99 changes by 0\.\d+ when the line is cut to 0\.75")
+        self.assertGreater(sheet["edge_shift"], .15)
+        self.assertTrue(all(r["status"] == "unresolved" for r in tail))
+        _, _, sheet = self.compile(max_edge_disagreement=None, max_edge_shift=.15)
+        self.assertIsNone(sheet["rejection"])
+        self.assertLess(sheet["edge_shift"], 1e-9)
+        # Without the limit the shift is not computed.
+        self.assertIsNone(self.compile()[2]["edge_shift"])
+
     def test_rejected_station_blocks_ranking_its_tolerance_group(self):
         from exdrag.studies.inventory import summarize
         from exdrag.studies.ranking import analyze, expand_plan
@@ -250,7 +266,8 @@ class ExtractedProfileTests(ExtractedLine):
     def test_record_requires_scales_and_paired_limits(self):
         for patch in (dict(pressure_scale_Pa=None), dict(density_scale_kg_m3=1.0, fine={**self.source["fine"], "rho": [1.0]*201}),
                       dict(coarse={**self.source["fine"], "mesh_id": "coarse"}),
-                      dict(coarse=self.source["fine"], max_mesh_difference=.1), dict(applicability=None)):
+                      dict(coarse=self.source["fine"], max_mesh_difference=.1), dict(applicability=None),
+                      dict(max_edge_disagreement=None)):
             with self.subTest(patch=list(patch)), self.assertRaises(ValueError):
                 ExtractedStation.model_validate({**self.source, **patch})
 

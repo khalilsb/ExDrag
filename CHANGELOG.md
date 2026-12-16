@@ -8,8 +8,11 @@ Version 0.9.0.dev0.
 
 - [Inspection exports](docs/guide/studies.md#inspection-exports). A measurement file can take a record's readings from a CSV export, by the ids it lists, instead of listing them. The export is pinned by the SHA-256 of its bytes, and the study stops if they differ. Cells are read strictly, and units and instruments, where the export gives them, are checked against the record. The snapshot keeps the readings and the export's identity, so replay needs no CSV. The example's readings, taken from two synthetic exports, give identical cases and tables.
 
+- [Edge stability](docs/theory/flow.md#quality-checks) for extracted CFD lines: `max_edge_shift` rejects a line whose $\delta_{99}$ changes by more than the limit when the line is cut to 75 % of its height, whose cut line is rejected, or that is too short to cut (top below $`1.6\,\delta_{99}`$). `stations.csv` reports the shift in `edge_shift`. On 70 FUN3D lines of an unpowered airframe, clean lines move 0.3 % at the median, and 0.15 accepts all 70; it rejects the lines whose edge was set by where they end.
+
 ### Changed
 
+- `max_edge_disagreement` is optional: an extracted line needs it, `max_edge_shift` or both. Edge disagreement grows with line length through a pressure gradient (0.12 at the median, up to 1.6, on clean FUN3D lines), so it rejects good lines and passed a bad one at 0.002. Lines that set it are priced as before. `stations.csv` gains the `edge_shift` column, empty unless `max_edge_shift` is set.
 - As-built results are version 3: `records.csv` gains `export`, `export_file` and `export_sha256`, empty for listed readings, and the page names them. The measurement snapshot gains `exports` and each record's `source`. Measurement files need no change, and with listed readings every other value is unchanged.
 
 ## 0.8.0 · Instrument bias, gauge uncertainty, listed values, guard-banded limits

@@ -2,7 +2,8 @@
 
 The edge follows Griffin, Fu and Moin (2021), Phys. Rev. Fluids 6, 024608: the measured velocity is
 compared with an inviscid velocity reconstructed from the static pressure (Eq. 11). The outer-velocity
-edge is computed alongside it, and their disagreement is a quality signal. Inputs are SI arrays from
+edge is computed alongside it, and their disagreement is a quality signal, as is the change of the
+edge when the profile is cut shorter (edge_shift). Inputs are SI arrays from
 the wall outward, in the local wall frame: u tangential, v wall-normal.
 
 ExDrag choices, not prescribed by the paper:
@@ -20,6 +21,7 @@ THRESHOLD = 0.99
 MIN_SAMPLES = 10        # samples strictly inside the layer
 MIN_EXTENT = 1.2        # profile top over delta99
 REBOUND = 0.01          # fall below THRESHOLD - REBOUND after the edge makes it ambiguous
+STABILITY_CUT = 0.75    # edge stability: the profile reduced again up to this fraction of its height
 
 
 @dataclass(frozen=True)
@@ -176,6 +178,28 @@ def reduce_profile(y, u, *, v=None, p=None, rho, gamma=None, tau_wall=None):
         return _replace(result, **checked, rejection=f"Profile ends at {y[-1]/delta:.3g} delta99. "
                                                      f"Extend it to {MIN_EXTENT} delta99")
     return _replace(result, **checked)
+
+
+def edge_shift(full, y, u, *, v=None, p=None, rho, gamma=None, cut=STABILITY_CUT):
+    """Edge stability of an accepted profile: (shift, None) or (None, reason).
+
+    The profile is reduced again on the samples up to *cut* of its height, and shift is the
+    relative change of delta99. A line whose edge is set by where it ends (it stops inside a wake,
+    another body's layer or a slipstream, where total pressure is not uniform) moves; a line that
+    reaches uniform outer flow does not. reason is given when the cut line cannot be tested: it
+    would end below MIN_EXTENT delta99, or its reduction is rejected.
+    """
+    top = cut*y[-1]
+    if top < MIN_EXTENT*full.delta99_m:
+        return None, (f"Profile ends at {y[-1]/full.delta99_m:.3g} delta99, too short to test the edge "
+                      f"at {cut:g} of its height. Extend it to {MIN_EXTENT/cut:.3g} delta99")
+    n = sum(1 for yi in y if yi <= top)
+    pick = lambda a: None if a is None else list(a[:n])
+    short = reduce_profile(pick(y), pick(u), v=pick(v), p=pick(p),
+                           rho=rho if len(rho) == 1 else pick(rho), gamma=gamma)
+    if short.rejection:
+        return None, f"Unstable edge: cut to {cut:g} of its height, the line is rejected ({short.rejection})"
+    return abs(short.delta99_m/full.delta99_m - 1), None
 
 
 def _replace(result, **changes):

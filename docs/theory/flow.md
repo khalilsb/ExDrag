@@ -150,6 +150,7 @@ They are evaluated exactly for piecewise-linear $u$ and $\rho$. Truncation drops
 | Under-resolved | Fewer than 10 samples inside the layer | Rejected |
 | Short profile | Profile top below $`1.2\,\delta_{99}`$ | Rejected |
 | Edge agreement | $\lvert\delta_{outer} - \delta_{99}\rvert/\delta_{99}$, with $\delta_{outer}$ the 0.99 crossing of the top speed | Rejected above the user's `max_edge_disagreement` |
+| Edge stability | $`\lvert\delta_{99}^{0.75} - \delta_{99}\rvert/\delta_{99}`$, with $`\delta_{99}^{0.75}`$ from the samples up to 0.75 of the profile top | Rejected above the user's `max_edge_shift`, when the cut profile is rejected, or when it would end below $`1.2\,\delta_{99}`$ (profile top below $`1.6\,\delta_{99}`$) |
 | Mesh dependence | Largest relative change in $\delta_{99}$, $\theta$ and $C_f$ from fine to coarse mesh | Rejected above the user's `max_mesh_difference` |
 | Interpolation | Largest relative change in $\delta_{99}$, $\delta^*$, $\theta$ at half resolution, divided by $2^2-1$ | Reported |
 
@@ -157,7 +158,9 @@ Mesh dependence is also reported in drag. The flow study prices each phase twice
 
 Without static pressure only the outer-velocity edge is available. The station reports `edge_method: outer_only`, and the agreement check is not made. On the curved-flow figure above that edge lands at $`3.1\,\delta_{99}`$.
 
-The 10-sample, $`1.2\,\delta_{99}`$ and 0.98 limits are ExDrag screening guards, set in `exdrag/profiles.py`. A rejected station falls back to a named flat plate, or every method on it is unresolved with the reason in the ledger note.
+Edge stability tests the assumption the reconstruction rests on: total pressure uniform outside the layer. A line that ends inside a wake, another body's layer or a slipstream takes its reference total pressure from the line top, so its edge moves with the line end; in uniform outer flow the cut changes nothing. A line that runs on through a non-uniform region into uniform flow again is stable and can still be wrong, so the check does not replace choosing where to sample.
+
+The 10-sample, $`1.2\,\delta_{99}`$, 0.98 and 0.75 limits are ExDrag screening guards, set in `exdrag/profiles.py`. A rejected station falls back to a named flat plate, or every method on it is unresolved with the reason in the ledger note.
 
 ## Rough wall
 
