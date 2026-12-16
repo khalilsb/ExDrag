@@ -9,7 +9,7 @@
 - Cases, plans and measurement files need no change.
 - In uncertainty statements, rename any source called after a kind, `all`, `interaction` or `level`.
 - Readers of uncertainty `summary.csv` and `samples.csv` should select rows by the new `level` column; `interaction` appears once per level.
-- Verify 0.6 run folders with 0.6.0 before upgrading. Reruns under 0.7.0 carry new package and input identities.
+- 0.6 case folders still verify under 0.7.0. Study folders replay their cases, which carry the package version, so verify 0.6 study folders with 0.6.0; an uncertainty folder also fails on the version 2 results. Reruns carry the new package version.
 
 ### Added
 
