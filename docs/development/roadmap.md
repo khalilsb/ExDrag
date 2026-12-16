@@ -27,7 +27,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | Seeded uncertainty: metrology, operating point and model, separated by kind, with convergence | Released in 0.6. See [uncertainty studies](../guide/studies.md#uncertainty-studies). The distributions in the example are synthetic. The performance export is not started. |
 | Shared tooling and finish batches, and sets by single source | Released in 0.7. A batch moves whole rows; scatter between the items of one row is not represented. |
 | Listed values as an uncertainty distribution | In 0.8 development. See [uncertainty studies](../guide/studies.md#uncertainty-studies). |
-| Instrument bias correction and gauge uncertainty, one draw per instrument | In 0.8 development. See [as-built studies](../guide/studies.md#as-built-studies). Repeatability is taken from the readings; guard bands are not applied. |
+| Instrument bias correction and gauge uncertainty, one draw per instrument | In 0.8 development. See [as-built studies](../guide/studies.md#as-built-studies). Repeatability is taken from the readings. Limits are also decided with a [guard band](../guide/studies.md#as-built-studies) from the remaining bias. |
 | As-built uncertainty from resampled readings | Released in 0.7. See [how firmly the readings fix it](../examples/atr42-as-built.md#how-firmly-the-readings-fix-it). Gauge bias and surface representativeness are not included. |
 
 ## Priorities

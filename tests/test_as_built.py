@@ -112,6 +112,11 @@ class AsBuilt(unittest.TestCase):
         result, _ = _results(self.plan, measurements(dict(c=record([0.35, 0.5, 0.6, 0.65]))))
         self.assertEqual([r["within_limits"] for r in result["readings"]], [False, True, True, False])
         self.assertEqual((result["records"][0]["outside_limits"], result["records"][0]["count"]), (2, 6))
+        # With no stated bias the guard band is empty: the decision is the flag itself.
+        self.assertEqual([r["conformance"] for r in result["readings"]],
+                         ["nonconforming", "conforming", "conforming", "nonconforming"])
+        self.assertEqual(result["summary"][0]["readings_indeterminate"], 0)
+        self.assertEqual(result["summary"][0]["readings_nonconforming"], 2)
         example, _ = _results(self.plan, load_measurements(EXAMPLE))
         heads = next(r for r in example["records"] if r["record"] == "heads")
         self.assertIsNone(heads["outside_limits"])
@@ -185,6 +190,37 @@ class Instruments(unittest.TestCase):
                 built = next(f for f in biased_cases[1][0].features if f.effect == "access_L.laps")
                 self.assertIn(f"corrected for t {form} bias", built.evidence)
                 self.assertEqual(biased_result["records"][0]["bias_value"], value)
+
+    def test_guard_band_decides_only_beyond_the_remaining_bias(self):
+        """Limits 0.4 to 0.6 mm. A reading is conforming or nonconforming only if every true value it allows agrees."""
+        readings = [0.5, 0.62, 0.7, 0.38, 0.3, 0.55]
+        for form, value, limit, expected in (
+                # 0.55 +- 0.05 ends on the limit, which counts as inside; 0.55 / 0.9 = 0.611 does not.
+                ("offset", 0.0, 0.05, ["conforming", "indeterminate", "nonconforming", "indeterminate",
+                                       "nonconforming", "conforming"]),
+                ("factor", 1.0, 0.1, ["conforming", "indeterminate", "nonconforming", "indeterminate",
+                                      "nonconforming", "indeterminate"])):
+            with self.subTest(form=form):
+                result, _ = _results(self.plan, measurements(dict(c=record(readings)), biased(form, value, limit)))
+                self.assertEqual([r["conformance"] for r in result["readings"]], expected)
+                self.assertEqual([r["within_limits"] for r in result["readings"]],
+                                 [True, False, False, False, False, True])
+                row = result["records"][0]
+                self.assertEqual((row["outside_limits"], row["nonconforming"], row["indeterminate"]),
+                                 (4, expected.count("nonconforming"), expected.count("indeterminate")))
+                for r in result["readings"]:
+                    self.assertLessEqual(r["true_low"], r["value"])
+                    self.assertLessEqual(r["value"], r["true_high"])
+        # A known bias shifts the band with the reading: 0.66 read high by 0.05 is 0.61, within 0.01 of 0.6.
+        result, _ = _results(self.plan, measurements(dict(c=record([0.66])), biased("offset", 0.05, 0.02)))
+        r = result["readings"][0]
+        self.assertAlmostEqual(r["true_low"], 0.59, places=12)
+        self.assertAlmostEqual(r["true_high"], 0.63, places=12)
+        self.assertEqual(r["conformance"], "indeterminate")
+        # A factor on a negative step reverses the ends; the band is still ordered: -0.2 / 0.9 to -0.2 / 1.1.
+        (low, high), = measurements(dict(c=record([-0.2])), biased("factor", 1.0, 0.1)).records["c"].true_ranges()
+        self.assertAlmostEqual(low, -0.2 / 0.9, places=12)
+        self.assertAlmostEqual(high, -0.2 / 1.1, places=12)
 
     def test_texture_bias_scales_rms(self):
         patch = dict(effect="wing_L.finish", dimension="texture", reduction="mean", drawing_revision="DEMO-WING-A",

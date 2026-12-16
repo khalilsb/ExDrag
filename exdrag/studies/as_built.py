@@ -152,6 +152,13 @@ class Measured(Record):
     def reduced(self, actual=None):
         return reduce(self.values(actual), self.reduction)
 
+    def true_ranges(self):
+        """For each reading, the true values its instrument allows: corrected at both ends of the remaining bias.
+        A reading from an instrument with no stated bias allows only its own value."""
+        if self._bias is None:
+            return [(v, v) for v in self.values()]
+        return [tuple(sorted(pair)) for pair in zip(*(self.values(a) for a in self._bias.range()))]
+
 
 class Measurements(Record):
     version: Literal["2"]
@@ -224,6 +231,20 @@ def _check(plan, measurements):
                              f"{tolerance.inspection_station}")
 
 
+def _conformance(true_range, tolerance):
+    """Conforming only if every true value the instrument allows is inside the limits, nonconforming only if every
+    one is outside; otherwise the reading cannot decide. Guard-banded in the manner of ISO 14253-1, with the remaining bias as the only uncertainty."""
+    if tolerance is None:
+        return None
+    low, high = true_range
+    if _within(low, tolerance) and _within(high, tolerance):
+        return "conforming"
+    if high < tolerance.low and not isclose(high, tolerance.low) or low > tolerance.high and not isclose(
+            low, tolerance.high):
+        return "nonconforming"
+    return "indeterminate"
+
+
 def _within(value, tolerance):
     if tolerance is None:
         return None
@@ -275,14 +296,18 @@ def _results(plan, measurements):
     _check(plan, measurements)
     first = {f.effect: f for f in plan.build(next(iter(plan.points)), "nominal").features if f.action != "comparison"}
     records, readings = [], []
-    outside = 0
+    outside = nonconforming = indeterminate = 0
     for name, r in measurements.records.items():
         tolerance = _limits(plan, r)
         field, scale = r.target()
         drawing = getattr(first[r.effect].geometry, field) * scale
         values = r.values()
         flags = [_within(v, tolerance) for v in values]
+        ranges = r.true_ranges()
+        decisions = [_conformance(band, tolerance) for band in ranges]
         outside += sum(flag is False for flag in flags)
+        nonconforming += decisions.count("nonconforming")
+        indeterminate += decisions.count("indeterminate")
         instrument = measurements.instruments[r.instrument]
         bias = instrument.bias
         records.append(dict(record=name, effect=r.effect, dimension=r.dimension, reduction=r.reduction,
@@ -291,15 +316,19 @@ def _results(plan, measurements):
                             tolerance_low=None if tolerance is None else tolerance.low,
                             tolerance_high=None if tolerance is None else tolerance.high,
                             outside_limits=None if tolerance is None else flags.count(False),
+                            nonconforming=None if tolerance is None else decisions.count("nonconforming"),
+                            indeterminate=None if tolerance is None else decisions.count("indeterminate"),
                             drawing_revision=r.drawing_revision, inspection_station=r.inspection_station,
                             instrument=r.instrument, bias_form=None if bias is None else bias.form,
                             bias_value=None if bias is None else bias.value,
                             bias_limit=None if bias is None else bias.limit, calibration=instrument.calibration))
-        for i, (raw, value, flag) in enumerate(zip(r.raw_values(), values, flags), 1):
+        for i, (raw, value, flag, band, decision) in enumerate(zip(r.raw_values(), values, flags, ranges, decisions),
+                                                               1):
             texture = r.readings[i - 1] if r.dimension == "texture" else None
             readings.append(dict(record=name, effect=r.effect, reading=i, raw_value=raw, value=value,
                                  rms_um=None if texture is None else texture.rms_um,
-                                 skewness=None if texture is None else texture.skewness, within_limits=flag))
+                                 skewness=None if texture is None else texture.skewness, within_limits=flag,
+                                 true_low=band[0], true_high=band[1], conformance=decision))
     measured = {r.effect for r in measurements.records.values()}
     summary, effects, aggregation, cases = [], [], [], []
     for phase in plan.points:
@@ -318,7 +347,8 @@ def _results(plan, measurements):
         summary.append(dict(phase=phase, drawing_counts=old, as_built_counts=new, delta_counts=new - old,
                             measured_effects=len(measured),
                             changed_rows=sum(1 for c in changes if c["delta_counts"]),
-                            readings_outside_limits=outside))
+                            readings_outside_limits=outside, readings_nonconforming=nonconforming,
+                            readings_indeterminate=indeterminate))
         cases += [(drawing, before), (built, after)]
     return dict(version="2", summary=summary, effects=effects, records=records, readings=readings,
                 aggregation=aggregation), cases
@@ -326,6 +356,15 @@ def _results(plan, measurements):
 
 def _number(value, digits=6, sign=False):
     return "—" if value is None else f"{value:+.{digits}f}" if sign else f"{value:.{digits}f}"
+
+
+def _limit_text(r):
+    if r["outside_limits"] is None:
+        return "no limit"
+    if r["bias_limit"] is None:
+        return f'{r["outside_limits"]} outside, no guard band'
+    return (f'{r["outside_limits"]} outside; with the gauge {r["nonconforming"]} nonconforming, '
+            f'{r["indeterminate"]} indeterminate')
 
 
 def _instrument(r):
@@ -345,7 +384,7 @@ def render(result, plan, measurements):
     records = [[escape(r["record"]), escape(r["effect"]), escape(r["dimension"]), f'{r["readings"]} for {r["count"]}',
                 f'{r["drawing_value"]:g}', f'{r["as_built_value"]:.4g} ({escape(r["reduction"])})',
                 f'{r["min_value"]:.4g} to {r["max_value"]:.4g}',
-                "no limit" if r["outside_limits"] is None else f'{r["outside_limits"]} outside',
+                _limit_text(r),
                 escape(f'{r["drawing_revision"]} / {r["inspection_station"]}'), _instrument(r)]
                for r in result["records"]]
     rows = [[escape(r["phase"]), escape(r["effect"]), _number(r["reduced_counts"]),
@@ -369,7 +408,8 @@ th{background:#173547;color:white}aside{padding:12px;background:#fff4df;border-l
 <h2>Measured records</h2>
 <p>Each record is reduced to one value by its stated statistic, which replaces the drawing value. Readings are
 first corrected for their instrument's stated bias. Unmeasured rows keep their drawing values. Readings outside the
-plan's tolerance are priced and flagged.</p>""" + table(
+plan's tolerance are priced and flagged. Where the instrument states its remaining bias, a reading is nonconforming
+only if every true value it allows is outside the limits, and indeterminate if they straddle a limit.</p>""" + table(
         ["Record", "Effect", "Dimension", "Readings for count", "Drawing", "As built", "Range", "Limits",
          "Drawing / station", "Instrument"], records) + """
 <h2>Pricing by reading</h2>
