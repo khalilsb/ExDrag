@@ -1,5 +1,23 @@
 # Release history
 
+## Unreleased · v0.8 development
+
+Version 0.8.0.dev0.
+
+### Added
+
+- [Instrument bias](docs/guide/studies.md#as-built-studies). A measurement file names its instruments, and an instrument may state a calibrated bias, as an offset or a factor, with the half-width left after correction. Every reading is corrected before limits, reduction and pricing. `readings.csv` gives each reading as taken and corrected.
+- [Gauge uncertainty](docs/guide/studies.md#uncertainty-studies). A `gauge` source draws an instrument's remaining bias once per sample for every reading taken with it, beside the `measured` resampling. In the [example](docs/examples/atr42-as-built.md#how-firmly-the-readings-fix-it) the step gauge's ±0.02 mm is three quarters of the covers' reading scatter.
+
+### Changed
+
+- Measurement files are version 2. Each record's `instrument` names an entry of the new `instruments` table instead of describing it. As-built results are version 2: `records.csv` gains the instrument's bias and calibration, and `readings.csv` gains `raw_value`. With no bias stated, every value and every ledger is unchanged.
+
+### Migration from 0.7
+
+- In each measurement file, set `version: "2"`, add `instruments: {<name>: {description: <the old instrument text>}}`, and set each record's `instrument` to that name. Add a `bias` and `calibration` where a calibration exists.
+- `gauge` is now a source kind, so an uncertainty source may not be named `gauge`.
+
 ## 0.7.0 · Increment tables, uncertainty batches, as-built uncertainty
 
 **Format change, studies only.** The case schema (0.3), inventory plan and catalog are unchanged, and no drag value changed. Uncertainty results are version 2. The reference bundles were regenerated for the version string only.

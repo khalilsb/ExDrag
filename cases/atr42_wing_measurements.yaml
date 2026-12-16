@@ -1,10 +1,23 @@
 # Synthetic as-built readings for the left wing of the ATR-scale inventory. No measured aircraft, gauge or
 # process data. Read docs/guide/studies.md#as-built-studies.
-version: "1"
+version: "2"
 id: wing_l_m1
 article: Synthetic demonstrator article, left wing
 date: "2026-12-15"
 applicability: Illustrative readings only. Not an inspection record of any aircraft.
+instruments:
+  step_gauge:
+    description: Synthetic step gauge, two readings per cover leading edge
+    calibration: Synthetic certificate DEMO-CAL-01, no correction, remaining bias within 0.02 mm
+    bias: {form: offset, value: 0.0, limit: 0.02}
+  dial_gauge:
+    description: Synthetic dial gauge on a bridge
+    calibration: Synthetic certificate DEMO-CAL-02, no correction, remaining bias within 0.01 mm
+    bias: {form: offset, value: 0.0, limit: 0.01}
+  profilometer:
+    description: Synthetic areal profilometer, form removed
+    calibration: Synthetic reference-standard check DEMO-CAL-03, rms scale within 5%
+    bias: {form: factor, value: 1.0, limit: 0.05}
 records:
   covers:
     effect: access_L.laps
@@ -13,7 +26,7 @@ records:
     readings: [0.48, 0.52, 0.55, 0.61, 0.47, 0.50, 0.58, 0.63, 0.44, 0.49, 0.53, 0.57]
     drawing_revision: DEMO-COVER-A
     inspection_station: Six cover leading edges per wing
-    instrument: Synthetic step gauge, two readings per cover leading edge
+    instrument: step_gauge
   heads:
     effect: wing_L.fasteners
     dimension: height_mm
@@ -22,7 +35,7 @@ records:
                1.03, 1.08, 1.00, 1.09, 1.05, 1.02, 1.11, 0.97, 1.04, 1.06]
     drawing_revision: DEMO-WING-A
     inspection_station: Sampled exposed heads, outer wing upper surface
-    instrument: Synthetic dial gauge on a bridge
+    instrument: dial_gauge
   paint:
     effect: wing_L.finish
     dimension: texture
@@ -36,4 +49,4 @@ records:
       - {rms_um: 1.5, skewness: 0.05}
     drawing_revision: DEMO-WING-A
     inspection_station: Six areal texture patches, outer wing upper surface
-    instrument: Synthetic areal profilometer, form removed
+    instrument: profilometer

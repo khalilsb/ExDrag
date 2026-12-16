@@ -148,19 +148,20 @@ An uncertainty study samples stated distributions through the plan's nominal sce
 | `phases` | Plan phases to sample |
 | `sources` | Named statements, below. Each needs a `source`. A name may not be a kind, `all`, `interaction` or a table column. |
 | `max_standard_error_counts` | Optional. Publication stops if the standard error of the mean of the `all` set exceeds it in any phase. |
-| `measurements` | Optional. The `id` of the measurement file given with `--measurements`. Required by a `measured` source, and refused without the file or with another one. |
+| `measurements` | Optional. The `id` of the measurement file given with `--measurements`. Required by a `measured` or `gauge` source, and refused without the file or with another one. |
 
 | Kind | Fields | Applied as |
 |---|---|---|
 | `metrology` | `effects`, `dimension` (`signed_height_mm`, `height_mm`, `length_mm`, `ks_um`) | The drawn value replaces the dimension of every listed primary feature. The nominal must lie inside the range. |
 | `measured` | `record` (a record of the measurement file) | Each draw resamples the record's readings with replacement, as many as it holds, and reduces them by the record's own `reduction`. Texture patches are resampled whole. The spread is how firmly those readings fix the as-built value, and shrinks as readings are added. Resampling gives the readings' population spread over $`\sqrt{n}`$, a factor $`\sqrt{(n-1)/n}`$ below the usual standard error: 9% low at six readings. With `largest_magnitude` a resample never exceeds the largest reading, so the spread is one-sided and understated. |
+| `gauge` | `instrument` (an instrument of the measurement file, with a `bias`) | One uniform draw of the instrument's actual bias over its stated range (the shape is assumed; the calibration states only the limit), applied to every record taken with it, with or without a `measured` draw on the same record. It does not shrink as readings are added. Repeatability is already in the readings' scatter and is not drawn again. |
 | `batch` | `effects`, `dimension`, `apply` (`offset` in plan units, or `factor`) | One draw moves every listed primary feature from its own plan value: a tool setting or a paint lot shared by several features. The range must contain 0 (offset) or 1 (factor), and neither end may make a height or length zero or negative, a signed height zero or of the other sign, or a roughness negative. Only the stated dimension moves; a declared frontal area, for example, stays. |
 | `operating_point` | `field` (`altitude_ft`, `ktas`, `isa_offset_K`) | An offset added to that field of every sampled phase. These are the only fields that reach a method. |
 | `model` | `method` (a method ID) | A factor on the force of every row priced by that method, applied after evaluation. Exact for a method of the form $`q\,A\,C`$. The catalog is not changed. |
 
 Each `distribution` is `{shape: uniform, low, high}` or `{shape: triangular, low, mode, high}`. Only bounded shapes are accepted, so no draw leaves its range. Nothing has a default: an undeclared quantity stays at its plan value. Plan tolerance limits carry no probability and are not sampled; use the [sensitivity ranking](#sensitivity-ranking) for them. Metrology here means the uncertainty of a stated dimension; part-to-part scatter shared by a batch is a `batch`. A feature's dimension takes at most one metrology or batch statement; they are never stacked. A batch moves whole rows, so scatter between the items of one row, such as 200 heads in `wing_L.fasteners`, is not represented; independent batches need one statement each.
 
-**As built.** Given a measurement file, the nominal of every phase is the article as built: each record's reduced value replaces the drawing value, exactly as in the [as-built study](#as-built-studies), with the same linkage checks. Records with no `measured` source stay at their reduced value. A `metrology` or `batch` statement may not act on a dimension the file measures. The measurement file is saved as `measurements.snapshot.json`, so the study replays without it. A measured spread mixes gauge noise with part scatter, and holds neither gauge bias nor how well the readings represent the surface.
+**As built.** Given a measurement file, the nominal of every phase is the article as built: each record's reduced value replaces the drawing value, exactly as in the [as-built study](#as-built-studies), with the same linkage checks. Records with no `measured` or `gauge` source stay at their reduced value. A `metrology` or `batch` statement may not act on a dimension the file measures. The measurement file is saved as `measurements.snapshot.json`, so the study replays without it. A measured spread mixes gauge repeatability with part scatter; the remaining gauge bias is a `gauge` source. Neither says how well the readings represent the surface.
 
 **Draws.** Each source has its own random stream, seeded from SHA-256 of `"<seed>:<name>"`. Adding, removing or reordering another source leaves its draws unchanged, and so does the Python hash seed.
 
@@ -184,9 +185,16 @@ An as-built study replaces drawing values in the plan's nominal scenario with me
 
 | Field | Meaning |
 |---|---|
-| `version` | `"1"` |
+| `version` | `"2"` |
 | `id`, `article`, `date`, `applicability` | The measurement record, the article measured, and where the readings may be used |
+| `instruments` | Named instruments, below |
 | `records` | Named records, one per effect and dimension, below |
+
+| Instrument field | Meaning |
+|---|---|
+| `description` | What it is and how it was used |
+| `bias` | Optional. `{form, value, limit}` from calibration. A reading is the true value plus `value` (`form: offset`, in the readings' units) or times `value` (`form: factor`). `limit` is the half-width of the bias left after correction. A texture bias must be a factor; it acts on rms, and so on $k_s$ alike. |
+| `calibration` | The certificate or check the bias comes from. Required with a bias. |
 
 | Record field | Meaning |
 |---|---|
@@ -194,9 +202,12 @@ An as-built study replaces drawing values in the plan's nominal scenario with me
 | `dimension` | `signed_height_mm`, `height_mm`, `length_mm`, `ks_um`, or `texture` |
 | `readings` | Raw readings in plan units. For `texture`, each is `{rms_um, skewness}`. |
 | `reduction` | `mean`, `median` or `largest_magnitude`. Required. |
-| `drawing_revision`, `inspection_station`, `instrument` | Where and how the readings were taken |
+| `drawing_revision`, `inspection_station` | Where the readings were taken |
+| `instrument` | The name of the instrument. Records that share one must measure the same unit: mm, µm or texture. |
 
 **Rebuild.** Each record is reduced to one value, which replaces the drawing value of that effect. The evidence of the row records the measurement ID, record, drawing revision, station, statistic and number of readings. Unmeasured rows keep their drawing values; `effects.csv` marks each row `measured` or `drawing`. The drawing and as-built cases are ordinary cases and each replays with `exdrag --verify`.
+
+**Bias.** Every reading is corrected for its instrument's stated bias before anything else: limits, reduction, pricing by reading and the rebuild. Both ends of the remaining range must keep each corrected reading physical, and a correction may not change the sign of a step. `readings.csv` gives each reading as taken (`raw_value`, the $k_s$ before correction for texture) and corrected (`value`). A corrected value is classified against the limits as it stands; there is no guard band. The row evidence names a correction that changes the readings.
 
 **Texture.** Each reading is converted to $k_s$ by the [Flack–Schultz](../theory/flow.md#rough-wall) fully rough correlation, then reduced. The rebuilt row carries the reduced $k_s$, and the rough-wall closure applies as for any measured $k_s$.
 
@@ -204,7 +215,7 @@ An as-built study replaces drawing values in the plan's nominal scenario with me
 
 **Pricing by reading.** Force is not linear in a dimension, so the force at the reduced value differs from the mean of the forces priced at each reading. `aggregation.csv` gives both and their difference, `residual_counts`, for every record and phase. The as-built total uses the reduced value.
 
-**Refusals.** The study stops for a record on an effect that is not a primary addition or has no such dimension, a signed height of the opposite sign to the drawing, two records on one target, a reduced value its method cannot price, or a single reading its method cannot price. Each message names the record and effect.
+**Refusals.** The study stops for a record on an effect that is not a primary addition or has no such dimension, a signed height of the opposite sign to the drawing, two records on one target, an unknown instrument, an instrument serving records in different units, a texture bias that is not a factor, a bias without its calibration, a correction that makes a reading unphysical or changes the sign of a step, a reduced value its method cannot price, or a single reading its method cannot price. Each message names the record and effect.
 
 ## Increment tables
 

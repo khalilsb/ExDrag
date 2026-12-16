@@ -43,23 +43,27 @@ Cruise, counts:
 
 ## How firmly the readings fix it
 
-An [uncertainty study](../guide/studies.md#uncertainty-studies) with [`atr42_as_built_uncertainty.yaml`](../../cases/atr42_as_built_uncertainty.yaml) resamples each record's readings with replacement, 400 times, and reduces each resample by the record's mean. The nominal is the article as built.
+An [uncertainty study](../guide/studies.md#uncertainty-studies) with [`atr42_as_built_uncertainty.yaml`](../../cases/atr42_as_built_uncertainty.yaml) resamples each record's readings with replacement, 400 times, and reduces each resample by the record's mean. It also draws each instrument's remaining bias, once per sample for all of that instrument's readings: the step gauge and dial gauge within ±0.02 and ±0.01 mm, the profilometer's rms scale within ±5%. The nominal is the article as built. Every instrument states a zero known bias, so the as-built values above are the readings as taken.
 
 ```sh
-python -m examples.atr42_as_built_uncertainty                                     # 2,000 samples: 5 sets × 400
+python -m examples.atr42_as_built_uncertainty                                     # 3,600 samples: 9 sets × 400
 python -m examples.atr42_as_built_uncertainty --verify results/atr42_as_built_uncertainty
 ```
 
 Cruise, counts, about the as-built 0.770543. Every sample is in scope.
 
-| Set | Readings | Mean shift | SD | 5% | 95% |
-|---|---:|---:|---:|---:|---:|
-| `covers` | 12 | −0.000005 | 0.000946 | 0.769086 | 0.772178 |
-| `heads` | 20 | +0.000002 | 0.000054 | 0.770454 | 0.770628 |
-| `paint` | 6 | +0.000504 | 0.010973 | 0.753480 | 0.789999 |
-| All | | +0.000502 | 0.011041 | 0.752833 | 0.789843 |
+| Set | Draws | Mean shift | SD | 5% | 95% |
+|---|---|---:|---:|---:|---:|
+| `covers` | 12 readings resampled | −0.000005 | 0.000946 | 0.769086 | 0.772178 |
+| `heads` | 20 readings resampled | +0.000002 | 0.000054 | 0.770454 | 0.770628 |
+| `paint` | 6 patches resampled | +0.000504 | 0.010973 | 0.753480 | 0.789999 |
+| `step_gauge` | Offset ±0.02 mm on `covers` | −0.000012 | 0.000698 | 0.769439 | 0.771590 |
+| `dial_gauge` | Offset ±0.01 mm on `heads` | +0.000001 | 0.000033 | 0.770492 | 0.770594 |
+| `profilometer` | rms factor 0.95 to 1.05 on `paint` | +0.000044 | 0.002614 | 0.766636 | 0.774855 |
+| All | | +0.000530 | 0.011292 | 0.752647 | 0.789432 |
 
 - **Six patches do not fix the paint.** Its SD of 0.010973 counts is three quarters of the +0.014535 the article adds over the drawing, and the drawing's 0.756008 lies inside the 5% to 95% band. Resampling six readings understates the spread by about 9%, so the band is if anything wider. These readings cannot tell this wing from its drawing at that level. The spread of a resampled mean falls as $1/\sqrt{n}$, so halving it takes about four times as many patches.
+- **The gauges matter where the readings agree.** The profilometer's ±5% adds an SD of 0.002614 counts, a quarter of the paint's reading scatter. The step gauge's ±0.02 mm gives 0.000698, three quarters of the covers' 0.000946. A gauge term is one draw for every reading, so more readings do not shrink it: after many more cover readings, the gauge would dominate the covers.
 - **The covers and heads are well fixed.** Twelve and twenty readings leave SDs of 0.000946 and 0.000054 counts.
 - **The mean shifts are not resolved.** Each is within one standard error of zero. The rough-wall force is curved in $k_s$, so the paint's expected shift is about its aggregation residual over $n$, $-0.000716/6 \approx -0.00012$ counts; 400 samples cannot tell that from zero.
 

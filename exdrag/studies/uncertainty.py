@@ -1,9 +1,10 @@
 """Propagate declared metrology, measured, batch, operating-point and model uncertainty through an inventory plan by
 seeded sampling.
 
-Every source states a bounded distribution, or names as-built readings, and where it comes from. With a measurement
-file the nominal is the article as built, and a measured source resamples one record's readings with replacement
-and reduces them as the record states, so its spread is how well those readings fix the as-built value. Nothing is assumed: plan tolerance limits
+Every source states a bounded distribution, or names as-built readings or an instrument, and where it comes from.
+With a measurement file the nominal is the article as built. A measured source resamples one record's readings with
+replacement and reduces them as the record states, so its spread is how well those readings fix the as-built value.
+A gauge source draws an instrument's actual bias uniformly over its stated limit, once for all its readings. Nothing is assumed: plan tolerance limits
 carry no probability and are not sampled here. Each kind of source, and each source, is sampled alone and then all
 are sampled together, on the same draws, so the spread from each and their interaction can be told apart.
 """
@@ -25,7 +26,7 @@ from ..records import Key, Positive, Record
 from .as_built import _as_built, _check as _check_measurements, load_measurements, reduce
 from .plan import Name, dimension_field, load_inventory
 
-KINDS = ("metrology", "measured", "batch", "operating_point", "model")
+KINDS = ("metrology", "measured", "gauge", "batch", "operating_point", "model")
 DIMENSIONS = Literal["signed_height_mm", "height_mm", "length_mm", "ks_um"]
 TABLES = ("summary", "samples")
 FILES = ("inventory.snapshot.json", "uncertainty.snapshot.json", "uncertainty.json", "index.html",
@@ -114,6 +115,14 @@ class MeasuredSource(Record):
     source: str
 
 
+class GaugeSource(Record):
+    """The bias an instrument keeps after calibration: one uniform draw over its stated limit, shared by every
+    reading of every record taken with it, so it does not shrink as readings are added."""
+    kind: Literal["gauge"]
+    instrument: Name
+    source: str
+
+
 class OperatingPointSource(Record):
     """An offset, in the field's own units, added to every sampled phase. Only these fields reach a method."""
     kind: Literal["operating_point"]
@@ -136,7 +145,8 @@ class Model(Record):
         return self
 
 
-Source = Annotated[Metrology | MeasuredSource | Batch | OperatingPointSource | Model, Field(discriminator="kind")]
+Source = Annotated[Metrology | MeasuredSource | GaugeSource | Batch | OperatingPointSource | Model,
+                   Field(discriminator="kind")]
 
 
 class UncertaintyStudy(Record):
@@ -161,6 +171,8 @@ class UncertaintyStudy(Record):
                 keys = [("dimension", effect, s.dimension) for effect in s.effects]
             elif s.kind == "measured":
                 keys = [("record", s.record)]
+            elif s.kind == "gauge":
+                keys = [("instrument", s.instrument)]
             elif s.kind == "operating_point":
                 keys = [("operating_point", s.field)]
             else:
@@ -170,8 +182,8 @@ class UncertaintyStudy(Record):
             seen.update(keys)
         if len(set(self.phases)) != len(self.phases):
             raise ValueError("Duplicate phase")
-        if self.measurements is None and any(s.kind == "measured" for s in self.sources.values()):
-            raise ValueError("A measured source needs the id of its measurement file in measurements")
+        if self.measurements is None and any(s.kind in ("measured", "gauge") for s in self.sources.values()):
+            raise ValueError("A measured or gauge source needs the id of its measurement file in measurements")
         return self
 
     def kinds(self):
@@ -192,6 +204,9 @@ class UncertaintyStudy(Record):
                 values, n = record.values(), len(record.readings)
                 result[name] = [reduce([values[int(rng.random() * n)] for _ in range(n)], record.reduction)
                                 for _ in range(self.samples)]
+            elif s.kind == "gauge":
+                low, high = measurements.instruments[s.instrument].bias.range()
+                result[name] = [rng.uniform(low, high) for _ in range(self.samples)]
             else:
                 result[name] = s.distribution.draws(rng, self.samples)
         return result
@@ -229,11 +244,18 @@ def _case(plan, phase, study, values, measurements=None):
         point = OperatingPoint.model_validate(data)
     case = _nominal(plan.model_copy(update={"points": {**plan.points, phase: point}}), phase, measurements)
     primary = {f.effect: f for f in case.features if f.action != "comparison"}
-    for name, s in study.sources.items():
-        if s.kind == "measured" and name in values:
-            record = measurements.records[s.record]
+    if measurements is not None:
+        resampled = {s.record: values[n] for n, s in study.sources.items() if s.kind == "measured" and n in values}
+        actual = {s.instrument: values[n] for n, s in study.sources.items() if s.kind == "gauge" and n in values}
+        for name, record in measurements.records.items():
+            if name not in resampled and record.instrument not in actual:
+                continue
+            value = resampled[name] if name in resampled else record.reduced()
+            if record.instrument in actual:
+                value = measurements.instruments[record.instrument].bias.redraw(value, actual[record.instrument])
             field, scale = record.target()
-            setattr(primary[record.effect].geometry, field, values[name] / scale)
+            setattr(primary[record.effect].geometry, field, value / scale)
+    for name, s in study.sources.items():
         if s.kind not in ("metrology", "batch") or name not in values:
             continue
         field, scale = s.target()
@@ -263,14 +285,28 @@ def _check_measurements_link(plan, study, measurements, nominal):
         raise ValueError(f"The statements sample measurements {study.measurements}, not {measurements.id}")
     _check_measurements(plan, measurements)
     covered = {(r.effect, r.limit_dimension()) for r in measurements.records.values()}
+    def priced(name, record):
+        for phase, result in nominal.items():
+            if not any(r["effect"] == record.effect and r["force_N"] is not None for r in result["rows"]):
+                raise ValueError(f"{name}: {record.effect} is not priced as built at {phase}")
+
     for name, s in study.sources.items():
         if s.kind == "measured":
             record = measurements.records.get(s.record)
             if record is None:
                 raise ValueError(f"{name}: no record {s.record} in measurements {measurements.id}")
-            for phase, result in nominal.items():
-                if not any(r["effect"] == record.effect and r["force_N"] is not None for r in result["rows"]):
-                    raise ValueError(f"{name}: {record.effect} is not priced as built at {phase}")
+            priced(name, record)
+        elif s.kind == "gauge":
+            instrument = measurements.instruments.get(s.instrument)
+            if instrument is None:
+                raise ValueError(f"{name}: no instrument {s.instrument} in measurements {measurements.id}")
+            if instrument.bias is None:
+                raise ValueError(f"{name}: instrument {s.instrument} states no calibrated bias")
+            served = [r for r in measurements.records.values() if r.instrument == s.instrument]
+            if not served:
+                raise ValueError(f"{name}: instrument {s.instrument} took no reading in {measurements.id}")
+            for record in served:
+                priced(name, record)
         elif s.kind in ("metrology", "batch"):
             for effect in s.effects:
                 if (effect, s.dimension) in covered:
@@ -419,6 +455,12 @@ def render(result, plan, study, measurements=None):
             unit = r.limit_dimension()
             return ["measured", escape(f"{r.effect} · {unit} · {r.reduction} of {len(values)} readings"),
                     f"resampled readings {min(values):g} to {max(values):g}", escape(s.source)]
+        if s.kind == "gauge":
+            bias = measurements.instruments[s.instrument].bias
+            served = [n for n, r in measurements.records.items() if r.instrument == s.instrument]
+            low, high = bias.range()
+            return ["gauge", escape(f"{s.instrument} {bias.form} bias · {', '.join(served)}"),
+                    f"uniform {low:g} to {high:g}", escape(s.source)]
         d = s.distribution
         mode = "" if d.mode is None else f", mode {d.mode:g}"
         if s.kind == "metrology":

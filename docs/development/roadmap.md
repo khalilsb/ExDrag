@@ -6,7 +6,7 @@ At every design review the program needs three answers. Which physical features 
 
 The priorities below set exit criteria. Dates, acceptance tolerances and ownership belong to the program.
 
-## Status · 0.7.0
+## Status · 0.8 development
 
 | Capability | State |
 |---|---|
@@ -26,6 +26,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | As-built rebuild from measured readings, linked to drawing revision and inspection station | Released in 0.6. See [as-built studies](../guide/studies.md#as-built-studies). The link is checked only where the plan has a tolerance for the key. The example readings are synthetic. |
 | Seeded uncertainty: metrology, operating point and model, separated by kind, with convergence | Released in 0.6. See [uncertainty studies](../guide/studies.md#uncertainty-studies). The distributions in the example are synthetic. The performance export is not started. |
 | Shared tooling and finish batches, and sets by single source | Released in 0.7. A batch moves whole rows; scatter between the items of one row is not represented. |
+| Instrument bias correction and gauge uncertainty, one draw per instrument | In 0.8 development. See [as-built studies](../guide/studies.md#as-built-studies). Repeatability is taken from the readings; guard bands are not applied. |
 | As-built uncertainty from resampled readings | Released in 0.7. See [how firmly the readings fix it](../examples/atr42-as-built.md#how-firmly-the-readings-fix-it). Gauge bias and surface representativeness are not included. |
 
 ## Priorities
