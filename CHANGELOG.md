@@ -12,8 +12,11 @@ Version 0.9.0.dev0.
 
 - [Repeatability in the guard band](docs/guide/studies.md#as-built-studies). An instrument may state its repeatability from a gauge study, as an absolute or relative standard deviation with a required coverage factor. Each reading is widened by it before the bias correction, so decisions allow for gauge noise as well as calibration. With no repeatability stated every decision is unchanged. In the example the step gauge's SD of 0.004 mm at $k$ = 2 makes a second cover reading indeterminate. No drag value changed.
 
+- [Edge stability](docs/theory/flow.md#quality-checks) for extracted CFD lines: `max_edge_shift` rejects a line whose $\delta_{99}$ changes by more than the limit when the line is cut to 75 % of its height, whose cut line is rejected, or that is too short to cut (top below $`1.6\,\delta_{99}`$). `stations.csv` reports the shift in `edge_shift`. On 70 FUN3D lines of an unpowered airframe, clean lines move 0.3 % at the median, and 0.15 accepts all 70; it rejects the lines whose edge was set by where they end.
+
 ### Changed
 
+- `max_edge_disagreement` is optional: an extracted line needs it, `max_edge_shift` or both. Edge disagreement grows with line length through a pressure gradient (0.12 at the median, up to 1.6, on clean FUN3D lines), so it rejects good lines and passed a bad one at 0.002. Lines that set it are priced as before. `stations.csv` gains the `edge_shift` column, empty unless `max_edge_shift` is set.
 - As-built results are version 3: `records.csv` gains `export`, `export_file` and `export_sha256`, empty for listed readings, and the instrument's `repeatability_form`, `repeatability_sd`, `coverage_factor` and `gauge_study`; the page names them. The measurement snapshot gains `exports`, each record's `source`, and each instrument's `gauge_study` and `repeatability`. Measurement files need no change, and with listed readings every other value is unchanged.
 
 ## 0.8.0 · Instrument bias, gauge uncertainty, listed values, guard-banded limits

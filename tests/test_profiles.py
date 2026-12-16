@@ -1,7 +1,7 @@
 """Edge detection and thickness integrals against closed-form profiles."""
 import unittest
 
-from exdrag.profiles import MIN_SAMPLES, mesh_difference, reduce_profile
+from exdrag.profiles import MIN_SAMPLES, edge_shift, mesh_difference, reduce_profile
 
 DELTA_E, UE, RHO, P0 = 0.01, 150.0, 0.6, 40000.0
 EDGE99 = 0.99**7*DELTA_E
@@ -56,6 +56,35 @@ class Incompressible(unittest.TestCase):
         self.assertEqual(r.edge_method, "outer_only")
         self.assertIsNone(r.edge_disagreement)
         self.assertAlmostEqual(r.delta99_m/EDGE99, 1, places=4)
+
+    def test_edge_shift_is_zero_in_uniform_outer_flow(self):
+        y = grid(400, top=4)
+        u = [UE*seventh(yi) for yi in y]
+        r = reduce_profile(y, u, p=[P0]*len(y), rho=[RHO])
+        shift, reason = edge_shift(r, y, u, p=[P0]*len(y), rho=[RHO])
+        self.assertIsNone(reason)
+        self.assertLess(shift, 1e-9)
+
+    def test_edge_shift_flags_total_pressure_rising_outside_the_layer(self):
+        # Constant static pressure with the speed still rising 1.5% above the layer, as in a
+        # slipstream: the reference total pressure is the line top, so the edge follows the line end.
+        y = grid(400, top=4)
+        u = [UE*seventh(yi)*(1 + .005*max(0.0, yi/DELTA_E - 1)) for yi in y]
+        r = reduce_profile(y, u, p=[P0]*len(y), rho=[RHO])
+        self.assertIsNone(r.rejection)
+        self.assertGreater(r.delta99_m/EDGE99, 1.5)
+        shift, reason = edge_shift(r, y, u, p=[P0]*len(y), rho=[RHO])
+        self.assertIsNone(reason)
+        self.assertGreater(shift, .3)
+
+    def test_edge_shift_refuses_a_line_too_short_to_cut(self):
+        y = grid(400, top=1.4)
+        u = [UE*seventh(yi) for yi in y]
+        r = reduce_profile(y, u, p=[P0]*len(y), rho=[RHO])
+        self.assertIsNone(r.rejection)
+        shift, reason = edge_shift(r, y, u, p=[P0]*len(y), rho=[RHO])
+        self.assertIsNone(shift)
+        self.assertRegex(reason, r"too short to test the edge .* Extend it to 1\.6 delta99")
 
     def test_interpolation_error_falls_with_resolution(self):
         def error(n):

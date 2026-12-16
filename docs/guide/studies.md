@@ -111,7 +111,7 @@ tail:
   pressure_offset_Pa: 0
   rho_kg_m3: 0.5686              # constant density, or give rho samples and density_scale_kg_m3
   mu_Pa_s: 1.55e-5
-  max_edge_disagreement: 0.05
+  max_edge_shift: 0.15
   applicability: Attached upper-surface flow at cruise
   fine:   {mesh_id: M2, y: [...], u: [...], v: [...], p: [...], tau_wall: 0.0012}
   coarse: {mesh_id: M1, y: [...], u: [...], v: [...], p: [...], tau_wall: 0.0011}
@@ -127,12 +127,13 @@ tail:
 | `gamma` | Ratio of specific heats. Selects the compressible reconstruction, which needs `p` and `rho` at every sample. |
 | `mu_Pa_s` | Edge viscosity, for $Re_\theta$ and the smooth-wall state |
 | `fine` | The line: `mesh_id`, `y` from the wall (first sample 0, with `u` 0), tangential `u`, optional wall-normal `v`, static `p`, `rho` and wall shear `tau_wall` |
-| `max_edge_disagreement` | Required. Limit on the relative gap between the reconstructed and outer-velocity edges |
+| `max_edge_shift` | Limit on the relative change in $\delta_{99}$ when the line is cut to 75 % of its height ([edge stability](../theory/flow.md#quality-checks)). Give this, `max_edge_disagreement` or both. |
+| `max_edge_disagreement` | Limit on the relative gap between the reconstructed and outer-velocity edges. It grows with the line length through a pressure gradient, so prefer `max_edge_shift`. |
 | `coarse`, `max_mesh_difference` | Optional, together. The same line on another mesh, and the limit on relative change in $\delta_{99}$, $\theta$ and $C_f$ |
 | `fallback` | Optional plate proxy (`plate_x_m` or `historical_edge_m`, `speed_ratio`) used if the line is rejected |
 | `drag_projection`, `dp_ds_Pa_m`, `applicability` | As for a profile. A wall shear also requires `applicability`. |
 
-Give `p` whenever you have it. Without it only the outer-velocity edge is possible, the station reports `edge_method: outer_only`, and the agreement check is skipped. A rejected line without a fallback makes every effect on the station unresolved, with the reason in its ledger note. If a tolerance group acts on one of those effects, the whole sensitivity or flow study stops with that reason, because the group cannot be ranked. Add a `fallback` or remove the group to run it. `stations.csv` lists the edge method, edge disagreement, interpolation error, mesh ID, mesh difference and any rejection for every station.
+Give `p` whenever you have it. Without it only the outer-velocity edge is possible, the station reports `edge_method: outer_only`, and the agreement check is skipped. A rejected line without a fallback makes every effect on the station unresolved, with the reason in its ledger note. If a tolerance group acts on one of those effects, the whole sensitivity or flow study stops with that reason, because the group cannot be ranked. Add a `fallback` or remove the group to run it. `stations.csv` lists the edge method, edge disagreement, edge shift (when `max_edge_shift` is set), interpolation error, mesh ID, mesh difference and any rejection for every station.
 
 **Mesh dependence in drag.** When a line has a `coarse` mesh, the `coarse` variant prices that station from the coarse line and leaves every other station as it is. Both variants apply every check to both lines. A line that fails on either mesh, or whose thicknesses or $C_f$ differ by more than `max_mesh_difference`, is rejected on both, so the drag change reflects accepted lines only. The study reports it in `meshes.csv`, one row per effect on those stations, and `mesh_totals.csv`, the change in each phase's nominal counts. Set the top-level `max_mesh_force_change_counts` in the flow study to stop publication when any phase changes by more than that many counts. The limit applies to the net change of the phase, so opposite changes on two stations can cancel. Check `meshes.csv` for the parts. If a method accepts one mesh and refuses the other, the study stops and names the effects, with or without a limit. The tolerance rankings are also repeated on the coarse mesh, so a ranking that depends on the mesh shows up in `rankings.csv`.
 
