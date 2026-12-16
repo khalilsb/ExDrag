@@ -1,9 +1,10 @@
 """Propagate declared metrology, measured, batch, operating-point and model uncertainty through an inventory plan by
 seeded sampling.
 
-Every source states a bounded distribution, or names as-built readings, and where it comes from. With a measurement
-file the nominal is the article as built, and a measured source resamples one record's readings with replacement
-and reduces them as the record states, so its spread is how well those readings fix the as-built value. Nothing is assumed: plan tolerance limits
+Every source states a bounded distribution, or names as-built readings or an instrument, and where it comes from.
+With a measurement file the nominal is the article as built. A measured source resamples one record's readings with
+replacement and reduces them as the record states, so its spread is how well those readings fix the as-built value.
+A gauge source draws an instrument's actual bias uniformly over its stated limit, once for all its readings. Nothing is assumed: plan tolerance limits
 carry no probability and are not sampled here. Each kind of source, and each source, is sampled alone and then all
 are sampled together, on the same draws, so the spread from each and their interaction can be told apart.
 """
@@ -284,22 +285,28 @@ def _check_measurements_link(plan, study, measurements, nominal):
         raise ValueError(f"The statements sample measurements {study.measurements}, not {measurements.id}")
     _check_measurements(plan, measurements)
     covered = {(r.effect, r.limit_dimension()) for r in measurements.records.values()}
+    def priced(name, record):
+        for phase, result in nominal.items():
+            if not any(r["effect"] == record.effect and r["force_N"] is not None for r in result["rows"]):
+                raise ValueError(f"{name}: {record.effect} is not priced as built at {phase}")
+
     for name, s in study.sources.items():
         if s.kind == "measured":
             record = measurements.records.get(s.record)
             if record is None:
                 raise ValueError(f"{name}: no record {s.record} in measurements {measurements.id}")
-            for phase, result in nominal.items():
-                if not any(r["effect"] == record.effect and r["force_N"] is not None for r in result["rows"]):
-                    raise ValueError(f"{name}: {record.effect} is not priced as built at {phase}")
+            priced(name, record)
         elif s.kind == "gauge":
             instrument = measurements.instruments.get(s.instrument)
             if instrument is None:
                 raise ValueError(f"{name}: no instrument {s.instrument} in measurements {measurements.id}")
             if instrument.bias is None:
                 raise ValueError(f"{name}: instrument {s.instrument} states no calibrated bias")
-            if not any(r.instrument == s.instrument for r in measurements.records.values()):
+            served = [r for r in measurements.records.values() if r.instrument == s.instrument]
+            if not served:
                 raise ValueError(f"{name}: instrument {s.instrument} took no reading in {measurements.id}")
+            for record in served:
+                priced(name, record)
         elif s.kind in ("metrology", "batch"):
             for effect in s.effects:
                 if (effect, s.dimension) in covered:

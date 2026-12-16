@@ -60,8 +60,9 @@ def _physical(dimension, values):
 class Bias(Record):
     """A calibrated instrument bias: a reading is the true value plus value (offset) or times value (factor).
 
-    Readings are corrected by value. Limit is the half-width of the bias left after correction; nothing is assumed
-    about its distribution here. The units are those of the readings, and a factor on a texture acts on rms.
+    Readings are corrected by value. Limit is the half-width of the bias left after correction. This study only
+    corrects; an uncertainty study's gauge source draws the actual bias uniformly over the limit. The units are those
+    of the readings, and a factor on a texture acts on rms.
     """
     form: Literal["offset", "factor"]
     value: float

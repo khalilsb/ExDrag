@@ -465,6 +465,34 @@ class GaugeSources(unittest.TestCase):
             self.assertAlmostEqual(got["access_L.laps"].signed_height_m, (draws["m"][i] - draws["g"][i]) / 1e3,
                                    places=15)
 
+    def test_a_stated_bias_is_undone_before_the_actual_one(self):
+        """With a nonzero stated bias, a gauge draw must give the readings corrected for the drawn bias instead."""
+        stated = {"step_gauge": dict(description="t", calibration="t", bias=dict(form="offset", value=0.03, limit=0.01)),
+                  "profilometer": dict(description="t", calibration="t",
+                                       bias=dict(form="factor", value=1.04, limit=0.03))}
+        for reduction in ("mean", "median", "largest_magnitude"):
+            m = self.with_instruments(stated, covers=dict(reduction=reduction), paint=dict(reduction=reduction))
+            for instrument, record, field, scale in (("step_gauge", "covers", "signed_height_m", 1e3),
+                                                     ("profilometer", "paint", "ks_m", 1e6)):
+                study = spec(gauge(instrument), samples=10, measurements="wing_l_m1")
+                r = m.records[record]
+                for actual in study.draws(m)["g"][:3]:
+                    with self.subTest(reduction=reduction, instrument=instrument):
+                        g = self.geometry(study, m, {"g": actual})
+                        self.assertAlmostEqual(getattr(g[r.effect], field), r.reduced(actual) / scale, places=15)
+                        self.assertNotAlmostEqual(r.reduced(actual), r.reduced(), places=9)
+                        # Every other record keeps its as-built value.
+                        heads = m.records["heads"]
+                        self.assertEqual(g["wing_L.fasteners"].height_m, heads.reduced() / 1e3)
+        # With a resample active: the resampled readings, corrected for the drawn bias.
+        m = self.with_instruments(stated)
+        study = spec({**measured("covers"), **gauge("step_gauge")}, samples=10, measurements="wing_l_m1")
+        draws, raw = study.draws(m), m.records["covers"].raw_values()
+        rng = Random(int.from_bytes(sha256(b"7:m").digest()[:8], "big"))
+        picks = [raw[int(rng.random() * len(raw))] for _ in raw]
+        got = self.geometry(study, m, {"m": draws["m"][0], "g": draws["g"][0]})["access_L.laps"].signed_height_m
+        self.assertAlmostEqual(got, fsum(p - draws["g"][0] for p in picks) / len(picks) / 1e3, places=15)
+
     def test_gauge_statements_are_checked(self):
         bare = self.with_instruments({"bare": dict(description="t")}, covers=dict(instrument="bare"))
         idle = self.with_instruments({"spare": dict(description="t", calibration="t",
@@ -472,7 +500,9 @@ class GaugeSources(unittest.TestCase):
         for study, m, message in (
                 (spec(gauge("absent"), samples=10, measurements="wing_l_m1"), self.readings, "no instrument absent"),
                 (spec(gauge("bare"), samples=10, measurements="wing_l_m1"), bare, "states no calibrated bias"),
-                (spec(gauge("spare"), samples=10, measurements="wing_l_m1"), idle, "took no reading")):
+                (spec(gauge("spare"), samples=10, measurements="wing_l_m1"), idle, "took no reading"),
+                (spec(gauge("dial_gauge"), samples=10, measurements="wing_l_m1"),
+                 self.with_instruments({}, heads=dict(readings=[20.0] * 3)), "not priced as built")):
             with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
                 _results(self.plan, study, m)
         for sources in (gauge("step_gauge"), {"gauge": dict(rings(.7, .9))},
