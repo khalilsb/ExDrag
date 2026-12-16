@@ -7,6 +7,11 @@ Version 0.7.0.dev0.
 ### Added
 
 - [Increment tables](docs/guide/studies.md#increment-tables) (`exdrag-study increments plan.yaml grid.yaml`). The nominal scenario is evaluated over a grid of altitude, true airspeed or Mach, and ISA offset for each phase, and written as a format-neutral table with flight state, $C_L$, $\Delta C_D$, counts, coverage and the package and catalog identity. Points the model refuses, or whose priced effects differ from the phase's own condition, are left blank. Inputs held at one condition are named and their counts given. See the [example](docs/examples/atr42-increments.md). No existing output changed.
+- Uncertainty [batches and single-source sets](docs/guide/studies.md#uncertainty-studies). A `batch` statement moves several features from their own plan values with one draw, as an offset or a factor, for a shared tool setting or paint lot. Every source is also sampled alone, and an interaction row per level compares the joint result with the sum of the sources' own changes. The [example](docs/examples/atr42-uncertainty.md) gains a rivet-tool and a paint-lot batch.
+
+### Changed
+
+- Uncertainty results are version 2: `summary.csv` and `samples.csv` gain a `level` column (`kind`, `source`, `all`), and each level has its own `interaction` row. The statement file stays at version 1. For the previous example statements every kind, `all` and interaction value and every sample is unchanged.
 
 ## 0.6.0 · As-built and uncertainty studies, wall bodies, transition footprints
 

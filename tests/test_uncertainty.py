@@ -1,4 +1,5 @@
-"""Seeded uncertainty sampling: separation by kind, exact limits, a closed-form mean, determinism and replay."""
+"""Seeded uncertainty sampling: separation by kind and source, batches, exact limits, a closed-form mean,
+determinism and replay."""
 import csv
 import os
 import subprocess
@@ -11,7 +12,7 @@ import unittest
 
 from exdrag import evaluate
 from exdrag.studies.plan import load_inventory
-from exdrag.studies.uncertainty import UncertaintyStudy, _results, run, verify
+from exdrag.studies.uncertainty import UncertaintyStudy, _case, _results, run, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT / "cases" / "atr42_inventory.yaml"
@@ -35,6 +36,11 @@ def joint_factor(low, high):
 def speed(low, high):
     return dict(kind="operating_point", field="ktas", distribution=dict(shape="uniform", low=low, high=high),
                 source="t")
+
+
+def batch(effects, low, high, apply="factor", dimension="signed_height_mm", shape="uniform", mode=None):
+    d = dict(shape=shape, low=low, high=high, **({} if mode is None else {"mode": mode}))
+    return dict(kind="batch", effects=effects, dimension=dimension, apply=apply, distribution=d, source="t")
 
 
 def rows(result, kind):
@@ -90,8 +96,13 @@ class Uncertainty(unittest.TestCase):
     def test_kinds_are_separated_on_the_same_draws(self):
         study = spec(dict(r=rings(.7, .9), j=joint_factor(.8, 1.2), v=speed(-3, 3)), samples=20)
         result = _results(self.plan, study)
-        self.assertEqual([s["set"] for s in result["summary"]],
-                         ["metrology", "operating_point", "model", "all", "interaction"])
+        self.assertEqual([(s["level"], s["set"]) for s in result["summary"]],
+                         [("kind", "metrology"), ("kind", "operating_point"), ("kind", "model"), ("source", "r"),
+                          ("source", "j"), ("source", "v"), ("all", "all"), ("kind", "interaction"),
+                          ("source", "interaction")])
+        # A kind with one source is that source: the same draws, the same samples.
+        for kind, active in (("metrology", "r"), ("operating_point", "v"), ("model", "j")):
+            self.assertEqual([r["counts"] for r in rows(result, kind)], [r["counts"] for r in rows(result, active)])
         draws = study.draws()
         for kind, active in (("metrology", "r"), ("operating_point", "v"), ("model", "j")):
             for r, value in zip(rows(result, kind), draws[active]):
@@ -178,7 +189,7 @@ class Uncertainty(unittest.TestCase):
             spec_file.write_text(spec(dict(r=rings(.7, .9), j=joint_factor(.8, 1.2)), samples=12).model_dump_json(),
                                  encoding="utf-8")
             run(out, plan_file, spec_file)
-            self.assertEqual(verify(out), 36)
+            self.assertEqual(verify(out), 60)        # metrology, model, r, j and all, 12 each
             self.assertIn("Drag counts by source", (out / "index.html").read_text(encoding="utf-8"))
             # Another hash seed gives the same tables: no draw depends on Python's salted hash().
             again = folder / "again"
@@ -188,10 +199,90 @@ class Uncertainty(unittest.TestCase):
             for table in ("summary.csv", "samples.csv", "uncertainty.json"):
                 self.assertEqual((out / table).read_bytes(), (again / table).read_bytes(), table)
             with (out / "summary.csv").open(encoding="utf-8-sig", newline="") as stream:
-                self.assertEqual(len(list(csv.DictReader(stream))), 4)
+                self.assertEqual(len(list(csv.DictReader(stream))), 7)
             (out / "samples.csv").write_text("changed", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "samples.csv"):
                 verify(out)
+
+
+class Batches(unittest.TestCase):
+    """A batch moves every listed effect from its own plan value with one draw; separate batches draw apart."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plan = load_inventory(PLAN)
+        cls.nominal = evaluate(cls.plan.build("cruise", "nominal"))
+        cls.counts = cls.nominal["evaluated_subtotal"]["counts"]
+        cls.row = {r["effect"]: r for r in cls.nominal["rows"] if r["action"] == "add"}
+
+    def test_factor_on_ring_height_follows_the_four_thirds_power(self):
+        study = spec(dict(t=batch(["body.rings"], .85, 1.1)), samples=30)
+        result = _results(self.plan, study)
+        c0 = self.row["body.rings"]["counts"]
+        for r, f in zip(rows(result, "batch"), study.draws()["t"]):
+            self.assertAlmostEqual(r["counts"], self.counts + c0 * (f ** (4 / 3) - 1), places=12)
+
+    def test_offset_moves_each_effect_from_its_own_plan_value(self):
+        study = spec(dict(t=batch(["door_L.leading_edge", "access_L.laps"], -.05, .05, apply="offset")), samples=10)
+        for draw in study.draws()["t"][:3]:
+            case = _case(self.plan, "cruise", study, {"t": draw})
+            primary = {f.effect: getattr(f.geometry, "signed_height_m", None) for f in case.features
+                       if f.action != "comparison"}
+            self.assertAlmostEqual(primary["door_L.leading_edge"], 0.6e-3 + draw / 1e3, places=15)
+            self.assertAlmostEqual(primary["access_L.laps"], 0.5e-3 + draw / 1e3, places=15)
+            self.assertEqual(primary["door_R.leading_edge"], 0.6e-3)
+
+    def test_one_lot_moves_together_and_two_lots_do_not(self):
+        """Mirror-image rough walls: one lot on both doubles one side's change; two lots add side by side."""
+        finish = dict(dimension="ks_um", shape="triangular", mode=1.0)
+        both = _results(self.plan, spec(dict(lot=batch(["wing_L.finish", "wing_R.finish"], .8, 1.5, **finish))))
+        left = _results(self.plan, spec(dict(lot=batch(["wing_L.finish"], .8, 1.5, **finish))))
+        apart = _results(self.plan, spec(dict(lot=batch(["wing_L.finish"], .8, 1.5, **finish),
+                                              other=batch(["wing_R.finish"], .8, 1.5, **finish))))
+        change = lambda result, name: [r["counts"] - self.counts for r in rows(result, name)]
+        for a, b in zip(change(both, "lot"), change(left, "lot")):
+            self.assertAlmostEqual(a, 2 * b, places=12)
+        for a, b, c in zip(change(apart, "all"), change(apart, "lot"), change(apart, "other")):
+            self.assertAlmostEqual(a, b + c, places=12)
+        self.assertEqual(change(apart, "lot"), change(left, "lot"))   # adding a source leaves the others' draws
+        shared, independent = stats(both, "all")["variance_counts2"], stats(apart, "all")["variance_counts2"]
+        single = stats(left, "all")["variance_counts2"]
+        self.assertAlmostEqual(shared, 4 * single, delta=1e-12)
+        self.assertLess(independent, 0.75 * shared)
+        self.assertAlmostEqual(stats(apart, "interaction")["variance_counts2"], 0, delta=1e-12)
+
+    def test_source_sets_add_up_where_the_physics_is_linear(self):
+        """Model factors act after evaluation and linearly, so the sources' changes sum to the kind's exactly."""
+        study = spec(dict(j=joint_factor(.8, 1.2), w=dict(joint_factor(.9, 1.1), method="rough_wall_v1")), samples=20)
+        result = _results(self.plan, study)
+        for kind, j, w in zip(rows(result, "model"), rows(result, "j"), rows(result, "w")):
+            self.assertAlmostEqual(kind["counts"] - self.counts, j["counts"] + w["counts"] - 2 * self.counts,
+                                   places=12)
+        for level in ("kind", "source"):
+            row = next(r for r in result["summary"] if r["set"] == "interaction" and r["level"] == level)
+            self.assertAlmostEqual(row["variance_counts2"], 0, delta=1e-12)
+
+    def test_batches_are_checked_against_the_plan(self):
+        cases = [
+            (dict(t=batch(["body.rings"], -.9, .1, apply="offset")), "would reach"),
+            (dict(t=batch(["wing_L.fasteners"], -1.0, .1, apply="offset", dimension="height_mm")), "would reach"),
+            (dict(t=batch(["body.windows"], .9, 1.1)), "not a primary addition"),
+            (dict(t=batch(["wing_L.finish"], .9, 1.1)), "has no signed_height_m"),
+        ]
+        for sources, message in cases:
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                _results(self.plan, spec(sources, samples=10))
+
+    def test_batches_are_well_formed(self):
+        bad = [dict(t=batch(["body.rings"], .1, .2, apply="offset")), dict(t=batch(["body.rings"], .5, .9)),
+               dict(r=rings(.7, .9), t=batch(["body.rings"], .9, 1.1)),
+               dict(t=batch(["body.rings"], .9, 1.1), u=batch(["body.rings", "door_L.leading_edge"], .9, 1.1))]
+        bad += [{name: rings(.7, .9)} for name in ("all", "interaction", "batch", "level")]
+        for sources in bad:
+            with self.subTest(sources=sources), self.assertRaises(ValueError):
+                spec(sources)
+        # A batch and a measured dimension on different dimensions of one effect may coexist.
+        spec(dict(r=rings(.7, .9), t=batch(["body.rings"], .9, 1.1, dimension="length_mm")))
 
 
 if __name__ == "__main__":
