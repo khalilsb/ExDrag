@@ -376,6 +376,45 @@ class Exports(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "pattern"):
                 load_measurements(exported(folder, GAUGE, export=dict(file="C:survey.csv")))
 
+    def test_mapped_headings_read_an_export_in_its_own_layout(self):
+        # Foreign order, a decoy value column, a repeated heading and a blank trailing one, none of them mapped.
+        text = ("Note,DEV,FEATURE,value,Note,UNIT,READING,\n"
+                "x,0.02,A,9,y,mm,0.52,\nx,0.05,B,9,y,mm,0.55,\nx,-0.02,A,9,y,mm,0.48,\n")
+        columns = dict(id="FEATURE", value="READING", unit="UNIT")
+        with TemporaryDirectory() as folder:
+            m = load_measurements(exported(folder, text, export=dict(columns=columns)))
+            self.assertEqual(m.records["c"].readings, [0.52, 0.55, 0.48])
+            self.assertEqual(m.exports["survey"].columns.value, "READING")
+            # An unmapped unit column is not read, so its inches do not matter; mapped, they are refused by heading.
+            inches = text.replace(",mm,", ",in,")
+            m = load_measurements(exported(folder, inches, export=dict(columns=dict(id="FEATURE", value="READING"))))
+            self.assertEqual(m.records["c"].readings, [0.52, 0.55, 0.48])
+            with self.assertRaisesRegex(ValueError, "line 2: UNIT 'in', but c is read in mm"):
+                load_measurements(exported(folder, inches, export=dict(columns=columns)))
+            with self.assertRaisesRegex(ValueError, "line 2: READING 'n/a' is not a number"):
+                load_measurements(exported(folder, text.replace(",0.52,", ",n/a,"), export=dict(columns=columns)))
+            bad = [
+                (dict(id="FEATURE", value="VALUE"), "the value heading 'VALUE' appears 0 times, not once"),
+                (dict(id="FEATURE", value="Note"), "the value heading 'Note' appears 2 times, not once"),
+                (dict(id="FEATURE", value="FEATURE"), "Two roles name one heading"),
+                (dict(id="FEATURE", value="READING", depth="DEV"), "Extra inputs"),
+                (dict(id="FEATURE", value="READING", rms_um="DEV", skewness="Note"), "a value, or an rms_um"),
+                (dict(id="FEATURE", rms_um="READING"), "a value, or an rms_um"),
+                (dict(value="READING"), "id"),
+            ]
+            for mapping, message in bad:
+                with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                    load_measurements(exported(folder, text, export=dict(columns=mapping)))
+
+    def test_micro_sign_and_greek_mu_both_read_as_um(self):
+        patch = dict(effect="wing_L.finish", dimension="texture", reduction="mean", drawing_revision="DEMO-WING-A",
+                     inspection_station="t", instrument="t", readings=dict(export="survey", ids=["P"]))
+        for unit in ("um", "\u00b5m", "\u03bcm"):
+            with self.subTest(unit=unit), TemporaryDirectory() as folder:
+                text = f"id,rms_um,skewness,unit\nP,1.6,0.1,{unit}\n"
+                self.assertEqual(len(load_measurements(exported(folder, text, records=dict(p=patch))).records["p"]
+                                     .readings), 1)
+
     def test_a_snapshot_reruns_only_from_listed_readings(self):
         with TemporaryDirectory() as folder:
             listed, taken = Path(folder) / "listed.json", Path(folder) / "taken.json"

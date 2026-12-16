@@ -20,7 +20,11 @@ instruments:
     bias: {form: factor, value: 1.0, limit: 0.05}
 exports:
   gauges: {file: atr42_wing_gauges.csv, sha256: c7731dc7fd1a70cf7e4ff55f0aff9d2b9f170f168cecd03ad406d2b4a3079abc}
-  texture: {file: atr42_wing_texture.csv, sha256: 926899c3547ccad5abad4eb9aa660aa7534b3dd4aec7ae550fe7c84ca024276c}
+  texture:
+    file: atr42_wing_texture.csv
+    sha256: ea02fdf964652c78afdfc4fef3cfa6dedb3359f278f07c315345278613796a44
+    # Areal parameters by their ISO 25178 names: Sq is the rms height, Ssk the skewness.
+    columns: {id: Patch, rms_um: "Sq [um]", skewness: Ssk, unit: Unit, instrument: Gauge}
 records:
   covers:
     effect: access_L.laps

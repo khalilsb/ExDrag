@@ -1,7 +1,7 @@
-id,rms_um,skewness,unit,instrument
-PT-1,1.6,0.1,um,profilometer
-PT-2,1.9,0.25,um,profilometer
-PT-3,1.4,-0.05,um,profilometer
-PT-4,2.2,0.3,um,profilometer
-PT-5,1.7,0.15,um,profilometer
-PT-6,1.5,0.05,um,profilometer
+Patch,Gauge,Sq [um],Ssk,Unit
+PT-1,profilometer,1.6,0.1,um
+PT-2,profilometer,1.9,0.25,um
+PT-3,profilometer,1.4,-0.05,um
+PT-4,profilometer,2.2,0.3,um
+PT-5,profilometer,1.7,0.15,um
+PT-6,profilometer,1.5,0.05,um

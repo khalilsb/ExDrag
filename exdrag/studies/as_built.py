@@ -33,6 +33,8 @@ from .plan import Name, dimension_field, load_inventory
 
 TABLES = ("summary", "effects", "records", "readings", "aggregation")
 DIMENSIONS = ("signed_height_mm", "height_mm", "length_mm", "ks_um", "texture")
+ROLES = ("id", "value", "rms_um", "skewness", "unit", "instrument")
+MICRO = {"um", "\u00b5m", "\u03bcm"}
 NUMBER = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?")
 Hash = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 STUDY_FILES = ("inventory.snapshot.json", "measurements.snapshot.json", "as_built.json", "index.html",
@@ -116,10 +118,31 @@ class Instrument(Record):
         return self
 
 
+class Columns(Record):
+    """The headings of an export in its own layout, by role. Only the roles named here are read."""
+    id: str
+    value: str | None = None
+    rms_um: str | None = None
+    skewness: str | None = None
+    unit: str | None = None
+    instrument: str | None = None
+
+    @model_validator(mode="after")
+    def one_kind(self):
+        if (self.rms_um is None) != (self.skewness is None) or (self.value is None) == (self.rms_um is None):
+            raise ValueError("Columns name a value, or an rms_um and a skewness")
+        headings = [h for h in self.model_dump().values() if h is not None]
+        if len(set(headings)) != len(headings):
+            raise ValueError("Two roles name one heading")
+        return self
+
+
 class Export(Record):
-    """A controlled inspection export: a CSV file beside the measurement file, pinned by the SHA-256 of its bytes."""
+    """A controlled inspection export: a CSV file beside the measurement file, pinned by the SHA-256 of its bytes.
+    Without columns, its headings are the role names; with them, only the mapped headings are read."""
     file: Annotated[str, Field(pattern=r"^[^/\\:]+\.csv$")]
     sha256: Hash
+    columns: Columns | None = None
 
 
 class FromExport(Record):
@@ -243,15 +266,32 @@ class Measurements(Record):
         return self
 
 
-def _cell(where, row, column):
-    text = row[column]
+def _cell(where, row, role, headings):
+    text = row[role]
     if not NUMBER.fullmatch(text):
-        raise ValueError(f"{where}: {column} {text!r} is not a number")
+        raise ValueError(f"{where}: {headings[role]} {text!r} is not a number")
     return float(text)
 
 
+def _headings(file, head, columns):
+    """Each role read and the heading it is read from, with whether the export holds texture readings."""
+    if columns is None:
+        if len(set(head)) != len(head):
+            raise ValueError(f"{file}: a column is named twice")
+        texture = {"rms_um", "skewness"} <= set(head)
+        if "id" not in head or texture == ("value" in head):
+            raise ValueError(f"{file}: needs an id column and either value or rms_um and skewness")
+        return texture, {role: role for role in ROLES if role in head}
+    headings = {role: heading for role, heading in columns.model_dump().items() if heading is not None}
+    for role, heading in headings.items():
+        if head.count(heading) != 1:
+            raise ValueError(f"{file}: the {role} heading {heading!r} appears {head.count(heading)} times, not once")
+    return columns.value is None, headings
+
+
 def _read_export(folder, name, export):
-    """The kind of an export (number or texture) and its rows with their line numbers, once its bytes match."""
+    """The kind of an export (number or texture), the headings read and its rows by role with their line numbers,
+    once its bytes match."""
     try:
         data = (folder / export.file).read_bytes()
     except OSError as exc:
@@ -264,22 +304,19 @@ def _read_export(folder, name, export):
         raise ValueError(f"Export {name}: {export.file} is not UTF-8 text") from None
     reader = csv.reader(StringIO(text, newline=""))
     head = [h.strip() for h in next(reader, [])]
-    if len(set(head)) != len(head):
-        raise ValueError(f"{export.file}: a column is named twice")
-    texture = {"rms_um", "skewness"} <= set(head)
-    if "id" not in head or texture == ("value" in head):
-        raise ValueError(f"{export.file}: needs an id column and either value or rms_um and skewness")
+    texture, headings = _headings(export.file, head, export.columns)
+    index = {role: head.index(heading) for role, heading in headings.items()}
     rows = []
     for cells in reader:
         if not cells:
             continue
         if len(cells) != len(head):
             raise ValueError(f"{export.file} line {reader.line_num}: {len(cells)} cells for {len(head)} columns")
-        rows.append((reader.line_num, dict(zip(head, (c.strip() for c in cells)))))
-    return texture, rows
+        rows.append((reader.line_num, {role: cells[i].strip() for role, i in index.items()}))
+    return texture, headings, rows
 
 
-def _from_export(name, record, source, export, texture, rows):
+def _from_export(name, record, source, export, texture, headings, rows):
     """The readings an export gives one record, refusing a row whose unit or instrument disagrees with it."""
     if record.get("dimension") not in DIMENSIONS:
         raise ValueError(f"{name}: dimension must be one of {', '.join(DIMENSIONS)}")
@@ -293,12 +330,14 @@ def _from_export(name, record, source, export, texture, rows):
             continue
         found.add(row["id"])
         where = f"{export.file} line {line}"
-        if "unit" in row and row["unit"] not in {unit, "µm" if unit == "um" else unit}:
-            raise ValueError(f"{where}: unit {row['unit']!r}, but {name} is read in {unit}")
+        if "unit" in row and row["unit"] not in (MICRO if unit == "um" else {unit}):
+            raise ValueError(f"{where}: {headings['unit']} {row['unit']!r}, but {name} is read in {unit}")
         if "instrument" in row and row["instrument"] != record.get("instrument"):
-            raise ValueError(f"{where}: instrument {row['instrument']!r}, but {name} names {record.get('instrument')}")
-        readings.append(dict(rms_um=_cell(where, row, "rms_um"), skewness=_cell(where, row, "skewness"))
-                        if texture else _cell(where, row, "value"))
+            raise ValueError(f"{where}: {headings['instrument']} {row['instrument']!r}, "
+                             f"but {name} names {record.get('instrument')}")
+        readings.append(dict(rms_um=_cell(where, row, "rms_um", headings),
+                             skewness=_cell(where, row, "skewness", headings))
+                        if texture else _cell(where, row, "value", headings))
     missing = [i for i in source.ids if i not in found]
     if missing:
         raise ValueError(f"{name}: {export.file} has no rows with id {', '.join(missing)}")

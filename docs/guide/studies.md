@@ -238,10 +238,21 @@ records:
 | `id` | Required. The inspection system's feature or point id. A record takes every row whose id it lists. |
 | `value` | A reading in the record's unit. Or: |
 | `rms_um`, `skewness` | A texture reading. An export holds one kind. |
-| `unit` | Optional. `mm`, or `um` or `µm`. Each row a record takes must be in the record's unit; for texture the unit is that of rms. |
+| `unit` | Optional. `mm`, or `um`, `µm` (micro sign) or `μm` (Greek mu). Each row a record takes must be in the record's unit; for texture the unit is that of rms. |
 | `instrument` | Optional. Each row a record takes must name the record's instrument. |
 
 Other columns, such as a point number, date or operator, are ignored, and so are rows that no record lists.
+
+**Another layout.** An export whose headings differ is read as it is, so its hash still holds. Give the export `columns`, the heading for each role it should read. The example's texture export uses the ISO 25178 names:
+
+```yaml
+  texture:
+    file: atr42_wing_texture.csv
+    sha256: ea02fdf964652c78afdfc4fef3cfa6dedb3359f278f07c315345278613796a44
+    columns: {id: Patch, rms_um: "Sq [um]", skewness: Ssk, unit: Unit, instrument: Gauge}
+```
+
+With `columns`, only the mapped headings are read: `id`, and `value` or both `rms_um` and `skewness`, with `unit` and `instrument` checked only if mapped. Each mapped heading must appear exactly once; other headings may repeat or be blank. Headings match exactly, apart from surrounding spaces, and errors name the file's own heading. Quote ids and headings that YAML would read as a number or a yes/no, such as `"101"` or `"No"`; unquoted, they are refused. The mapped column must hold the reading itself in the record's unit. A deviation from nominal is not a reading, and nothing adds it to a nominal. The file must still be comma-separated with decimal points and one heading line; a semicolon or tab delimiter, decimal commas and preamble lines are not read.
 
 - **Identity.** The file sits beside the measurement file and is named without a folder. If its bytes do not match the stated SHA-256 the study stops, so no reading changes unless the measurement file changes too. Compute the hash with `sha256sum file.csv` or `python -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" file.csv`. Keep the bytes as exported: an editor or checkout that converts line endings changes the hash.
 - **Order.** Rows are read in file order, whatever the order of `ids`, so the readings equal a listed file written in that order.
