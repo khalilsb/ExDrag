@@ -21,7 +21,7 @@
   "flight_state": null,
   "input_sha256": "a463a2383e73c3dc636e310943e8bacbf17dd7b03fe4d1ff98439fbd7bf128e1",
   "missing_effects": [],
-  "package_version": "0.7.0",
+  "package_version": "0.8.0",
   "q_inf_Pa": 5000.0,
   "rows": [
     {
