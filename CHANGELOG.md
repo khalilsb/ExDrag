@@ -1,8 +1,15 @@
 # Release history
 
-## Unreleased · v0.8 development
+## 0.8.0 · Instrument bias, gauge uncertainty, listed values, guard-banded limits
 
-Version 0.8.0.dev0.
+**Format change, measurements and studies only.** The case schema (0.3), inventory plan and catalog are unchanged, and no drag value changed. Measurement files and as-built results are version 2. Uncertainty statements stay at version 1 and gain the `gauge` kind and the `empirical` shape. The reference bundles were regenerated for the version string only.
+
+### Migration from 0.7
+
+- Cases and plans need no change.
+- In each measurement file, set `version: "2"`, add `instruments: {<name>: {description: <the old instrument text>}}`, and set each record's `instrument` to that name. Add a `bias` and `calibration` where a calibration exists.
+- `gauge` is now a source kind: rename any uncertainty source called `gauge`. Statements need no other change.
+- 0.7 case folders still verify under 0.8.0. Study folders replay their cases, which carry the package version, so verify 0.7 study folders with 0.7.0; an as-built folder also fails on its version 1 measurement snapshot. Reruns carry the new package version.
 
 ### Added
 
@@ -14,11 +21,6 @@ Version 0.8.0.dev0.
 ### Changed
 
 - Measurement files are version 2. Each record's `instrument` names an entry of the new `instruments` table instead of describing it. As-built results are version 2: `records.csv` gains the instrument's bias and calibration, and `nonconforming` and `indeterminate` counts; `readings.csv` gains `raw_value`, `true_low`, `true_high` and `conformance`; `summary.csv` gains `readings_nonconforming` and `readings_indeterminate`. With no bias stated, every value and every ledger is unchanged.
-
-### Migration from 0.7
-
-- In each measurement file, set `version: "2"`, add `instruments: {<name>: {description: <the old instrument text>}}`, and set each record's `instrument` to that name. Add a `bias` and `calibration` where a calibration exists.
-- `gauge` is now a source kind, so an uncertainty source may not be named `gauge`.
 
 ## 0.7.0 · Increment tables, uncertainty batches, as-built uncertainty
 
