@@ -86,6 +86,36 @@ class Incompressible(unittest.TestCase):
         self.assertIsNone(shift)
         self.assertRegex(reason, r"too short to test the edge .* Extend it to 1\.6 delta99")
 
+    def test_synthetic_lines_quoted_in_the_quality_checks(self):
+        # The table under "Quality checks" in docs/theory/flow.md: each line ends at 2.5, 4 and 6
+        # delta_e. Edge disagreement grows on a good line and is zero on a wrong one; the shift does
+        # the opposite, except on the shortest wrong line.
+        def line(top, shape):
+            y = grid(400, top)
+            if shape == "curved":
+                outer = [UE*(1 + 20*yi) for yi in y]
+                return y, [o*seventh(yi) for o, yi in zip(outer, y)], [P0 - .5*RHO*o*o for o in outer]
+            rise = .005 if shape == "rising" else 0.0
+            return y, [UE*seventh(yi)*(1 + rise*max(0.0, yi/DELTA_E - 1)) for yi in y], [P0]*len(y)
+
+        expected = dict(uniform=[(1, 0, 0), (1, 0, 0), (1, 0, 0)],
+                        curved=[(1, 1.60, 0), (1, 3.19, 0), (1, 5.32, 0)],
+                        rising=[(1.05, 0, .022), (2.11, 0, .49), (4.24, 0, None)])
+        for shape, rows in expected.items():
+            for top, (size, disagreement, shift) in zip((2.5, 4, 6), rows):
+                with self.subTest(shape=shape, top=top):
+                    y, u, p = line(top, shape)
+                    r = reduce_profile(y, u, p=p, rho=[RHO])
+                    self.assertIsNone(r.rejection)
+                    self.assertAlmostEqual(r.delta99_m/EDGE99, size, places=2)
+                    self.assertAlmostEqual(r.edge_disagreement, disagreement, places=2)
+                    moved, reason = edge_shift(r, y, u, p=p, rho=[RHO])
+                    if shift is None:
+                        self.assertIsNone(moved)
+                        self.assertIn("too short to test the edge", reason)
+                    else:
+                        self.assertAlmostEqual(moved, shift, places=2)
+
     def test_interpolation_error_falls_with_resolution(self):
         def error(n):
             y = grid(n)
