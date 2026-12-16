@@ -13,7 +13,7 @@ from html import escape
 from math import fsum, isclose, sqrt
 from random import Random
 from statistics import quantiles, variance
-from typing import Annotated, Literal
+from typing import Annotated, ClassVar, Literal
 
 from pydantic import Field, model_validator
 
@@ -37,7 +37,7 @@ RESERVED = {"phase", "level", "set", "sample", "in_scope", "force_N", "counts", 
 TAIL_SAMPLES = 200
 
 
-class Distribution(Record):
+class Bounded(Record):
     """Bounded only, so no draw needs truncation and no geometry can leave its declared range by chance."""
     shape: Literal["uniform", "triangular"]
     low: float
@@ -58,6 +58,29 @@ class Distribution(Record):
         if self.shape == "uniform":
             return [rng.uniform(self.low, self.high) for _ in range(n)]
         return [rng.triangular(self.low, self.high, self.mode) for _ in range(n)]
+
+
+class Empirical(Record):
+    """Values observed or derived elsewhere, such as air-data errors or test-to-prediction ratios, each equally
+    likely. A draw picks one value by its own rng.random(), so it never leaves the observed range."""
+    shape: Literal["empirical"]
+    values: list[float] = Field(min_length=2)
+
+    @property
+    def low(self):
+        return min(self.values)
+
+    @property
+    def high(self):
+        return max(self.values)
+
+    mode: ClassVar[None] = None
+
+    def draws(self, rng, n):
+        return [self.values[int(rng.random() * len(self.values))] for _ in range(n)]
+
+
+Distribution = Annotated[Bounded | Empirical, Field(discriminator="shape")]
 
 
 class Metrology(Record):
@@ -462,7 +485,10 @@ def render(result, plan, study, measurements=None):
             return ["gauge", escape(f"{s.instrument} {bias.form} bias · {', '.join(served)}"),
                     f"uniform {low:g} to {high:g}", escape(s.source)]
         d = s.distribution
-        mode = "" if d.mode is None else f", mode {d.mode:g}"
+        if d.shape == "empirical":
+            mode = f", {len(d.values)} values"
+        else:
+            mode = "" if d.mode is None else f", mode {d.mode:g}"
         if s.kind == "metrology":
             target = f"{', '.join(s.effects)} · {s.dimension}"
         elif s.kind == "batch":

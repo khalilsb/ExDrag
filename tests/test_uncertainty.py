@@ -212,6 +212,61 @@ class Uncertainty(unittest.TestCase):
                 verify(out)
 
 
+class EmpiricalValues(unittest.TestCase):
+    """Listed values, each equally likely: one per draw by a written-out index rule, never outside the list."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plan = load_inventory(PLAN)
+        cls.nominal = evaluate(cls.plan.build("cruise", "nominal"))
+        cls.counts = cls.nominal["evaluated_subtotal"]["counts"]
+
+    def test_draws_pick_listed_values_by_the_index_rule(self):
+        ratios = [0.82, 0.95, 1.0, 1.07, 1.21]
+        study = spec(dict(j=dict(joint_factor(0, 0), distribution=dict(shape="empirical", values=ratios))),
+                     samples=400)
+        rng = Random(int.from_bytes(sha256(b"7:j").digest()[:8], "big"))
+        draws = study.draws()["j"]
+        self.assertEqual(draws, [ratios[int(rng.random() * 5)] for _ in range(400)])
+        for value in ratios:   # each listed value about a fifth of the time
+            self.assertLess(abs(draws.count(value) / 400 - 0.2), 4 * sqrt(0.2 * 0.8 / 400))
+
+    def test_a_listed_model_factor_scales_its_method(self):
+        ratios = [0.9, 1.1, 1.3]
+        study = spec(dict(j=dict(joint_factor(0, 0), distribution=dict(shape="empirical", values=ratios))),
+                     samples=20)
+        joints = fsum(r["counts"] for r in self.nominal["rows"]
+                      if r["action"] == "add" and r["method"] == "hoerner_fig10_c_v1")
+        result = _results(self.plan, study)
+        for r, factor in zip(rows(result, "model"), study.draws()["j"]):
+            self.assertIn(factor, ratios)
+            self.assertAlmostEqual(r["counts"], self.counts + (factor - 1) * joints, places=12)
+
+    def test_listed_offsets_on_the_operating_point(self):
+        errors = [-2.5, -0.5, 0.0, 1.5, 3.0]
+        study = spec(dict(v=dict(speed(0, 0), distribution=dict(shape="empirical", values=errors))), samples=20)
+        result = _results(self.plan, study)
+        for r, error in zip(rows(result, "operating_point"), study.draws()["v"]):
+            self.assertEqual(r["v"], error)
+            point = self.plan.points["cruise"]
+            moved = self.plan.model_copy(update={"points": {**self.plan.points, "cruise": point.model_copy(
+                update={"ktas": point.ktas + error})}})
+            self.assertEqual(r["counts"], evaluate(moved.build("cruise", "nominal"))["evaluated_subtotal"]["counts"])
+
+    def test_the_listed_range_obeys_the_same_rules(self):
+        listed = lambda values: dict(shape="empirical", values=values)
+        bad = [dict(j=dict(joint_factor(0, 0), distribution=listed([1.0]))),
+               dict(j=dict(joint_factor(0, 0), distribution=listed([-0.1, 1.0]))),
+               dict(r=dict(rings(0, 0), distribution=listed([-0.1, 0.8]))),
+               dict(j=dict(joint_factor(0, 0), distribution=dict(listed([0.9, 1.1]), low=0.9))),
+               dict(t=batch(["body.rings"], 0, 0) | dict(distribution=listed([1.1, 1.2])))]
+        for sources in bad:
+            with self.subTest(sources=sources), self.assertRaises(ValueError):
+                spec(sources)
+        with self.assertRaisesRegex(ValueError, "outside the stated range"):
+            _results(self.plan, spec(dict(r=dict(rings(0, 0), distribution=listed([0.85, 0.9]))), samples=10))
+
+
 class Batches(unittest.TestCase):
     """A batch moves every listed effect from its own plan value with one draw; separate batches draw apart."""
 
