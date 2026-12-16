@@ -332,6 +332,24 @@ def _headings(file, head, columns):
     return columns.value is None, headings
 
 
+def _records(reader, file, offset):
+    """Each record of an export with its line number in the file. A record must sit on one line: an unbalanced quote
+    would otherwise join the lines after it into one cell and hide their rows. Parser errors name the line."""
+    last = 0
+    while True:
+        try:
+            cells = next(reader)
+        except StopIteration:
+            return
+        except csv.Error as exc:
+            raise ValueError(f"{file} line {reader.line_num + offset}: {exc}") from None
+        if reader.line_num != last + 1:
+            raise ValueError(f"{file} line {last + 1 + offset}: a quoted cell runs on to line {reader.line_num + offset}; "
+                             "an unbalanced quote would hide the rows after it")
+        last = reader.line_num
+        yield reader.line_num + offset, cells
+
+
 def _read_export(folder, name, export):
     """The kind of an export (number or texture), the headings read and its rows by role with their line numbers,
     once its bytes match."""
@@ -345,22 +363,24 @@ def _read_export(folder, name, export):
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise ValueError(f"Export {name}: {export.file} is not UTF-8 text") from None
+    if "\x00" in text:
+        raise ValueError(f"Export {name}: {export.file} contains a NUL character")
     stream = StringIO(text, newline="")
     for _ in range(export.heading_line - 1):
         if not stream.readline():
             raise ValueError(f"{export.file} ends before its heading line {export.heading_line}")
     offset = export.heading_line - 1
-    reader = csv.reader(stream, delimiter=DELIMITERS[export.delimiter])
-    head = [h.strip() for h in next(reader, [])]
+    records = _records(csv.reader(stream, delimiter=DELIMITERS[export.delimiter]), export.file, offset)
+    head = [h.strip() for h in next(records, (0, []))[1]]
     texture, headings = _headings(export.file, head, export.columns)
     index = {role: head.index(heading) for role, heading in headings.items()}
     rows = []
-    for cells in reader:
+    for line, cells in records:
         if not cells:
             continue
         if len(cells) != len(head):
-            raise ValueError(f"{export.file} line {reader.line_num + offset}: {len(cells)} cells for {len(head)} columns")
-        rows.append((reader.line_num + offset, {role: cells[i].strip() for role, i in index.items()}))
+            raise ValueError(f"{export.file} line {line}: {len(cells)} cells for {len(head)} columns")
+        rows.append((line, {role: cells[i].strip() for role, i in index.items()}))
     return texture, headings, rows
 
 

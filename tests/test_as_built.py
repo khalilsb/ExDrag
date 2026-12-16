@@ -521,6 +521,27 @@ class Exports(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "pattern"):
                 load_measurements(exported(folder, GAUGE, export=dict(file="survey.xlsx")))
 
+    def test_the_parser_cannot_hide_or_garble_rows(self):
+        quoted = 'id,value,note\nA,0.52,"a remark, with a comma"\nB,0.55,""\nA,0.48,plain\n'
+        bad = [
+            # An unbalanced quote in an unread column would join the next lines into one cell and drop A = 0.9.
+            ('id,value,note\nA,0.52,"oops\nB,0.9,x\nA,0.48,y"\nB,0.55,\n',
+             'line 2: a quoted cell runs on to line 4; an unbalanced quote would hide the rows after it'),
+            ('id,value,note\nA,0.52,"one\ntwo"\nB,0.55,\n', "line 2: a quoted cell runs on to line 3"),
+            ("id,value,note\nA,0.52," + "x" * 200_000 + "\nB,0.55,\n", "line 2: field larger than field limit"),
+            (GAUGE.replace("0.52", "0.5\x002"), "contains a NUL character"),
+        ]
+        with TemporaryDirectory() as folder:
+            self.assertEqual(load_measurements(exported(folder, quoted)).records["c"].readings, [0.52, 0.55, 0.48])
+            for text, message in bad:
+                with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                    load_measurements(exported(folder, text))
+            report = "Report\nFEATURE;READING\nA;0,52\nB;0,55\n"
+            with self.assertRaisesRegex(ValueError, "line 4: a quoted cell runs on to line 6"):
+                load_measurements(exported(folder, report.replace("B;0,55\n", 'B;"0,55\n\nA;0,4"\n'), export=dict(
+                    delimiter="semicolon", decimal="comma", heading_line=2,
+                    columns=dict(id="FEATURE", value="READING"))))
+
     def test_micro_sign_and_greek_mu_both_read_as_um(self):
         patch = dict(effect="wing_L.finish", dimension="texture", reduction="mean", drawing_revision="DEMO-WING-A",
                      inspection_station="t", instrument="t", readings=dict(export="survey", ids=["P"]))
