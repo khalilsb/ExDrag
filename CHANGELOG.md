@@ -1,5 +1,9 @@
 # Release history
 
+## Unreleased · v0.8 development
+
+Version 0.8.0.dev0.
+
 ## 0.7.0 · Increment tables, uncertainty batches, as-built uncertainty
 
 **Format change, studies only.** The case schema (0.3), inventory plan and catalog are unchanged, and no drag value changed. Uncertainty results are version 2. The reference bundles were regenerated for the version string only.
