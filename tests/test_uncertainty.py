@@ -253,18 +253,34 @@ class EmpiricalValues(unittest.TestCase):
                 update={"ktas": point.ktas + error})}})
             self.assertEqual(r["counts"], evaluate(moved.build("cruise", "nominal"))["evaluated_subtotal"]["counts"])
 
-    def test_the_listed_range_obeys_the_same_rules(self):
+    def test_lists_are_for_operating_point_and_model_only(self):
+        """A listed dimension would be readings, which belong in a measurement file; a listed batch could omit the
+        plan value. Both take bounded shapes only. A listed factor obeys the factor rules."""
         listed = lambda values: dict(shape="empirical", values=values)
         bad = [dict(j=dict(joint_factor(0, 0), distribution=listed([1.0]))),
                dict(j=dict(joint_factor(0, 0), distribution=listed([-0.1, 1.0]))),
-               dict(r=dict(rings(0, 0), distribution=listed([-0.1, 0.8]))),
                dict(j=dict(joint_factor(0, 0), distribution=dict(listed([0.9, 1.1]), low=0.9))),
-               dict(t=batch(["body.rings"], 0, 0) | dict(distribution=listed([1.1, 1.2])))]
+               dict(r=dict(rings(0, 0), distribution=listed([0.75, 0.8]))),
+               dict(t=batch(["body.rings"], 0, 0) | dict(distribution=listed([0.9, 1.0, 1.2])))]
         for sources in bad:
             with self.subTest(sources=sources), self.assertRaises(ValueError):
                 spec(sources)
-        with self.assertRaisesRegex(ValueError, "outside the stated range"):
-            _results(self.plan, spec(dict(r=dict(rings(0, 0), distribution=listed([0.85, 0.9]))), samples=10))
+
+    def test_a_listed_study_replays(self):
+        sources = dict(j=dict(joint_factor(0, 0), distribution=dict(shape="empirical", values=[0.9, 1.1, 1.3])),
+                       v=dict(speed(0, 0), distribution=dict(shape="empirical", values=[-1.0, 0.5, 2.0])))
+        with TemporaryDirectory() as d:
+            folder = Path(d)
+            plan_file, spec_file, out = folder / "plan.json", folder / "unc.json", folder / "out"
+            plan_file.write_text(self.plan.model_dump_json(), encoding="utf-8")
+            spec_file.write_text(spec(sources, samples=10).model_dump_json(), encoding="utf-8")
+            run(out, plan_file, spec_file)
+            self.assertEqual(verify(out), 50)       # operating_point, model, j, v and all, 10 each
+            self.assertIn("empirical -1 to 2, 3 values", (out / "index.html").read_text(encoding="utf-8"))
+            snapshot = out / "uncertainty.snapshot.json"
+            snapshot.write_text(snapshot.read_text(encoding="utf-8").replace("1.3", "1.4"), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "uncertainty.snapshot.json"):
+                verify(out)
 
 
 class Batches(unittest.TestCase):

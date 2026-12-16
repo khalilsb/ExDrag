@@ -62,7 +62,8 @@ class Bounded(Record):
 
 class Empirical(Record):
     """Values observed or derived elsewhere, such as air-data errors or test-to-prediction ratios, each equally
-    likely. A draw picks one value by its own rng.random(), so it never leaves the observed range."""
+    likely. A draw picks one value by its own rng.random(), so it never leaves the observed range. Operating-point
+    and model sources only: listed dimensions would be readings, which belong in a measurement file."""
     shape: Literal["empirical"]
     values: list[float] = Field(min_length=2)
 
@@ -88,7 +89,7 @@ class Metrology(Record):
     kind: Literal["metrology"]
     effects: list[Key] = Field(min_length=1)
     dimension: DIMENSIONS
-    distribution: Distribution
+    distribution: Bounded
     source: str
 
     @model_validator(mode="after")
@@ -113,7 +114,7 @@ class Batch(Record):
     effects: list[Key] = Field(min_length=1)
     dimension: DIMENSIONS
     apply: Literal["offset", "factor"]
-    distribution: Distribution
+    distribution: Bounded
     source: str
 
     @model_validator(mode="after")
