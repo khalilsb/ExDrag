@@ -233,7 +233,7 @@ def _check(plan, measurements):
 
 def _conformance(true_range, tolerance):
     """Conforming only if every true value the instrument allows is inside the limits, nonconforming only if every
-    one is outside; otherwise the reading cannot decide. The default decision rule of ISO 14253-1, with the remaining bias as the uncertainty."""
+    one is outside; otherwise the reading cannot decide. Guard-banded in the manner of ISO 14253-1, with the remaining bias as the only uncertainty."""
     if tolerance is None:
         return None
     low, high = true_range
@@ -296,7 +296,7 @@ def _results(plan, measurements):
     _check(plan, measurements)
     first = {f.effect: f for f in plan.build(next(iter(plan.points)), "nominal").features if f.action != "comparison"}
     records, readings = [], []
-    outside = indeterminate = 0
+    outside = nonconforming = indeterminate = 0
     for name, r in measurements.records.items():
         tolerance = _limits(plan, r)
         field, scale = r.target()
@@ -306,6 +306,7 @@ def _results(plan, measurements):
         ranges = r.true_ranges()
         decisions = [_conformance(band, tolerance) for band in ranges]
         outside += sum(flag is False for flag in flags)
+        nonconforming += decisions.count("nonconforming")
         indeterminate += decisions.count("indeterminate")
         instrument = measurements.instruments[r.instrument]
         bias = instrument.bias
@@ -346,7 +347,8 @@ def _results(plan, measurements):
         summary.append(dict(phase=phase, drawing_counts=old, as_built_counts=new, delta_counts=new - old,
                             measured_effects=len(measured),
                             changed_rows=sum(1 for c in changes if c["delta_counts"]),
-                            readings_outside_limits=outside, readings_indeterminate=indeterminate))
+                            readings_outside_limits=outside, readings_nonconforming=nonconforming,
+                            readings_indeterminate=indeterminate))
         cases += [(drawing, before), (built, after)]
     return dict(version="2", summary=summary, effects=effects, records=records, readings=readings,
                 aggregation=aggregation), cases

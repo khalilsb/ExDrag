@@ -116,6 +116,7 @@ class AsBuilt(unittest.TestCase):
         self.assertEqual([r["conformance"] for r in result["readings"]],
                          ["nonconforming", "conforming", "conforming", "nonconforming"])
         self.assertEqual(result["summary"][0]["readings_indeterminate"], 0)
+        self.assertEqual(result["summary"][0]["readings_nonconforming"], 2)
         example, _ = _results(self.plan, load_measurements(EXAMPLE))
         heads = next(r for r in example["records"] if r["record"] == "heads")
         self.assertIsNone(heads["outside_limits"])
@@ -216,6 +217,10 @@ class Instruments(unittest.TestCase):
         self.assertAlmostEqual(r["true_low"], 0.59, places=12)
         self.assertAlmostEqual(r["true_high"], 0.63, places=12)
         self.assertEqual(r["conformance"], "indeterminate")
+        # A factor on a negative step reverses the ends; the band is still ordered: -0.2 / 0.9 to -0.2 / 1.1.
+        (low, high), = measurements(dict(c=record([-0.2])), biased("factor", 1.0, 0.1)).records["c"].true_ranges()
+        self.assertAlmostEqual(low, -0.2 / 0.9, places=12)
+        self.assertAlmostEqual(high, -0.2 / 1.1, places=12)
 
     def test_texture_bias_scales_rms(self):
         patch = dict(effect="wing_L.finish", dimension="texture", reduction="mean", drawing_revision="DEMO-WING-A",

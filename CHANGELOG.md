@@ -13,7 +13,7 @@ Version 0.8.0.dev0.
 
 ### Changed
 
-- Measurement files are version 2. Each record's `instrument` names an entry of the new `instruments` table instead of describing it. As-built results are version 2: `records.csv` gains the instrument's bias and calibration, and `nonconforming` and `indeterminate` counts; `readings.csv` gains `raw_value`, `true_low`, `true_high` and `conformance`; `summary.csv` gains `readings_indeterminate`. With no bias stated, every value and every ledger is unchanged.
+- Measurement files are version 2. Each record's `instrument` names an entry of the new `instruments` table instead of describing it. As-built results are version 2: `records.csv` gains the instrument's bias and calibration, and `nonconforming` and `indeterminate` counts; `readings.csv` gains `raw_value`, `true_low`, `true_high` and `conformance`; `summary.csv` gains `readings_nonconforming` and `readings_indeterminate`. With no bias stated, every value and every ledger is unchanged.
 
 ### Migration from 0.7
 
