@@ -1,5 +1,9 @@
 # Release history
 
+## Unreleased · v0.9 development
+
+Version 0.9.0.dev0.
+
 ## 0.8.0 · Instrument bias, gauge uncertainty, listed values, guard-banded limits
 
 **Format change, measurements and studies only.** The case schema (0.3), inventory plan and catalog are unchanged, and no drag value changed. Measurement files and as-built results are version 2. Uncertainty statements stay at version 1 and gain the `gauge` kind and the `empirical` shape. The reference bundles were regenerated for the version string only.
