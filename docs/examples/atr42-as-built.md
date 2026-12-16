@@ -59,9 +59,9 @@ Cruise, counts, about the as-built 0.770543. Every sample is in scope.
 | `paint` | 6 | +0.000504 | 0.010973 | 0.753480 | 0.789999 |
 | All | | +0.000502 | 0.011041 | 0.752833 | 0.789843 |
 
-- **Six patches do not fix the paint.** Its SD of 0.010973 counts is three quarters of the +0.014535 the article adds over the drawing, and the drawing's 0.756008 lies inside the 5% to 95% band. These readings cannot tell this wing from its drawing at that level. The spread of a resampled mean falls as $1/\sqrt{n}$, so halving it takes about four times as many patches.
+- **Six patches do not fix the paint.** Its SD of 0.010973 counts is three quarters of the +0.014535 the article adds over the drawing, and the drawing's 0.756008 lies inside the 5% to 95% band. Resampling six readings understates the spread by about 9%, so the band is if anything wider. These readings cannot tell this wing from its drawing at that level. The spread of a resampled mean falls as $1/\sqrt{n}$, so halving it takes about four times as many patches.
 - **The covers and heads are well fixed.** Twelve and twenty readings leave SDs of 0.000946 and 0.000054 counts.
-- **The mean shifts are noise.** Each is within one standard error of zero; resampling a mean does not move its centre.
+- **The mean shifts are not resolved.** Each is within one standard error of zero. The rough-wall force is curved in $k_s$, so the paint's expected shift is about its aggregation residual over $n$, $-0.000716/6 \approx -0.00012$ counts; 400 samples cannot tell that from zero.
 
 The spread is that of a finite sample of readings. It includes gauge noise as far as the readings show it, but not gauge bias, nor how well six patches represent the whole surface.
 

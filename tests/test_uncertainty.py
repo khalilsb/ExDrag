@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from exdrag import evaluate
+from exdrag.io import load_data
 from exdrag.studies.plan import load_inventory
 from exdrag.studies import as_built
 from exdrag.studies.as_built import Measurements, load_measurements
@@ -319,11 +320,25 @@ class MeasuredSources(unittest.TestCase):
         self.assertTrue(all(r["counts"] == s["nominal_counts"] and r["m"] == 0.55 for r in rows(result, "all")))
 
     def test_draw_rule_is_written_out(self):
-        study = spec(measured("heads", "heads"), samples=10, measurements="wing_l_m1")
-        values = self.readings.records["heads"].values()
-        rng = Random(int.from_bytes(sha256(b"7:heads").digest()[:8], "big"))
-        first = [values[int(rng.random() * len(values))] for _ in values]
-        self.assertEqual(study.draws(self.readings)["heads"][0], fsum(first) / len(first))
+        """Texture patches are resampled as whole patches: each pick is one patch's k_s from its rms and skewness."""
+        for record in ("heads", "paint"):
+            study = spec(measured(record, record), samples=10, measurements="wing_l_m1")
+            values = self.readings.records[record].values()
+            rng = Random(int.from_bytes(sha256(f"7:{record}".encode()).digest()[:8], "big"))
+            first = [values[int(rng.random() * len(values))] for _ in values]
+            self.assertEqual(study.draws(self.readings)[record][0], fsum(first) / len(first), record)
+
+    def test_largest_magnitude_is_one_sided(self):
+        """A resample never exceeds the largest reading, so the as-built value is the top of the distribution."""
+        data = self.readings.model_dump()
+        data["records"] = {"covers": dict(data["records"]["covers"], reduction="largest_magnitude")}
+        record = Measurements.model_validate(data)
+        draws = spec(measured("covers"), samples=400, measurements="wing_l_m1").draws(record)["m"]
+        top = record.records["covers"].reduced()
+        self.assertTrue(all(abs(d) <= abs(top) for d in draws))
+        n = len(record.records["covers"].readings)
+        share = sum(d == top for d in draws) / len(draws)
+        self.assertAlmostEqual(share, 1 - (1 - 1 / n) ** n, delta=0.1)   # the top reading is drawn at least once
 
     def test_a_resampled_mean_spreads_as_the_readings_over_root_n(self):
         n_draws = 2000
@@ -361,10 +376,13 @@ class MeasuredSources(unittest.TestCase):
                 spec(sources, **({} if len(sources) == 1 else {"measurements": "wing_l_m1"}))
 
     def test_saved_study_keeps_its_readings(self):
+        self.assertEqual(UncertaintyStudy.model_validate(load_data(AS_BUILT_SPEC)).measurements, self.readings.id)
         with TemporaryDirectory() as d:
-            out = Path(d) / "out"
-            run(out, PLAN, AS_BUILT_SPEC, READINGS)
-            self.assertEqual(verify(out), 2000)
+            out, spec_file = Path(d) / "out", Path(d) / "spec.json"
+            spec_file.write_text(spec(measured("covers"), samples=10, measurements="wing_l_m1").model_dump_json(),
+                                 encoding="utf-8")
+            run(out, PLAN, spec_file, READINGS)
+            self.assertEqual(verify(out), 30)       # measured, m and all, 10 each
             self.assertIn("as built from measurements wing_l_m1", (out / "index.html").read_text(encoding="utf-8"))
             snapshot = out / "measurements.snapshot.json"
             snapshot.write_text(snapshot.read_text(encoding="utf-8").replace("0.48", "0.49"), encoding="utf-8")
