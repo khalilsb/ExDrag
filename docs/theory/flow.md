@@ -160,6 +160,16 @@ Without static pressure only the outer-velocity edge is available. The station r
 
 Edge stability tests the assumption the reconstruction rests on: total pressure uniform outside the layer. A line that ends inside a wake, another body's layer or a slipstream takes its reference total pressure from the line top, so its edge moves with the line end; in uniform outer flow the cut changes nothing. A line that runs on through a non-uniform region into uniform flow again is stable and can still be wrong, so the check does not replace choosing where to sample.
 
+Three synthetic one-seventh lines, each ending at 2.68, 4.29 and 6.44 $\delta_{99}$ (`test_synthetic_lines_quoted_in_the_quality_checks` in `tests/test_profiles.py`):
+
+| Outer flow | $\delta_{99}$ / true | Edge disagreement | Edge shift |
+|---|---|---|---|
+| Uniform | 1.00, 1.00, 1.00 | 0, 0, 0 | 0, 0, 0 |
+| Speed rising with height, total pressure uniform (curved surface) | 1.00, 1.00, 1.00 | 1.60, 3.19, 5.32 | 0, 0, 0 |
+| Speed rising 0.5 % per $\delta_e$ above the layer at constant static pressure (total pressure rising, as in a slipstream) | 1.05, 2.11, 4.24 | 0, 0, 0 | 0.022, 0.49, too short to test |
+
+Edge disagreement rejects the good curved-flow line and passes the wrong one at any length. Edge stability does the reverse, except on the shortest wrong line, which moves 2 % and is 5 % off. No synthetic case sets the limit: `max_edge_shift` is the study's choice, and validation on real solutions is still open.
+
 The 10-sample, $`1.2\,\delta_{99}`$, 0.98 and 0.75 limits are ExDrag screening guards, set in `exdrag/profiles.py`. A rejected station falls back to a named flat plate, or every method on it is unresolved with the reason in the ledger note.
 
 ## Rough wall
