@@ -35,7 +35,9 @@ TABLES = ("summary", "effects", "records", "readings", "aggregation")
 DIMENSIONS = ("signed_height_mm", "height_mm", "length_mm", "ks_um", "texture")
 ROLES = ("id", "value", "rms_um", "skewness", "unit", "instrument")
 MICRO = {"um", "\u00b5m", "\u03bcm"}
-NUMBER = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?")
+NUMBER = {"point": re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?"),
+          "comma": re.compile(r"[+-]?(\d+,?\d*|,\d+)([eE][+-]?\d+)?")}
+DELIMITERS = {"comma": ",", "semicolon": ";", "tab": "\t"}
 Hash = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 STUDY_FILES = ("inventory.snapshot.json", "measurements.snapshot.json", "as_built.json", "index.html",
                *(f"{table}.csv" for table in TABLES))
@@ -138,11 +140,20 @@ class Columns(Record):
 
 
 class Export(Record):
-    """A controlled inspection export: a CSV file beside the measurement file, pinned by the SHA-256 of its bytes.
-    Without columns, its headings are the role names; with them, only the mapped headings are read."""
-    file: Annotated[str, Field(pattern=r"^[^/\\:]+\.csv$")]
+    """A controlled inspection export: a delimited text file beside the measurement file, pinned by the SHA-256 of
+    its bytes. Without columns, its headings are the role names; with them, only the mapped headings are read."""
+    file: Annotated[str, Field(pattern=r"^[^/\\:]+\.(?i:csv|tsv|txt)$")]
     sha256: Hash
+    delimiter: Literal["comma", "semicolon", "tab"] = "comma"
+    decimal: Literal["point", "comma"] = "point"
+    heading_line: Annotated[int, Field(ge=1)] = 1
     columns: Columns | None = None
+
+    @model_validator(mode="after")
+    def readable(self):
+        if self.decimal == "comma" and self.delimiter == "comma":
+            raise ValueError("A decimal comma needs a semicolon or tab delimiter")
+        return self
 
 
 class FromExport(Record):
@@ -266,11 +277,11 @@ class Measurements(Record):
         return self
 
 
-def _cell(where, row, role, headings):
+def _cell(where, row, role, headings, decimal):
     text = row[role]
-    if not NUMBER.fullmatch(text):
-        raise ValueError(f"{where}: {headings[role]} {text!r} is not a number")
-    return float(text)
+    if not NUMBER[decimal].fullmatch(text):
+        raise ValueError(f"{where}: {headings[role]} {text!r} is not a number with a decimal {decimal}")
+    return float(text.replace(",", "."))
 
 
 def _headings(file, head, columns):
@@ -302,7 +313,12 @@ def _read_export(folder, name, export):
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise ValueError(f"Export {name}: {export.file} is not UTF-8 text") from None
-    reader = csv.reader(StringIO(text, newline=""))
+    stream = StringIO(text, newline="")
+    for _ in range(export.heading_line - 1):
+        if not stream.readline():
+            raise ValueError(f"{export.file} ends before its heading line {export.heading_line}")
+    offset = export.heading_line - 1
+    reader = csv.reader(stream, delimiter=DELIMITERS[export.delimiter])
     head = [h.strip() for h in next(reader, [])]
     texture, headings = _headings(export.file, head, export.columns)
     index = {role: head.index(heading) for role, heading in headings.items()}
@@ -311,8 +327,8 @@ def _read_export(folder, name, export):
         if not cells:
             continue
         if len(cells) != len(head):
-            raise ValueError(f"{export.file} line {reader.line_num}: {len(cells)} cells for {len(head)} columns")
-        rows.append((reader.line_num, {role: cells[i].strip() for role, i in index.items()}))
+            raise ValueError(f"{export.file} line {reader.line_num + offset}: {len(cells)} cells for {len(head)} columns")
+        rows.append((reader.line_num + offset, {role: cells[i].strip() for role, i in index.items()}))
     return texture, headings, rows
 
 
@@ -335,9 +351,9 @@ def _from_export(name, record, source, export, texture, headings, rows):
         if "instrument" in row and row["instrument"] != record.get("instrument"):
             raise ValueError(f"{where}: {headings['instrument']} {row['instrument']!r}, "
                              f"but {name} names {record.get('instrument')}")
-        readings.append(dict(rms_um=_cell(where, row, "rms_um", headings),
-                             skewness=_cell(where, row, "skewness", headings))
-                        if texture else _cell(where, row, "value", headings))
+        readings.append(dict(rms_um=_cell(where, row, "rms_um", headings, export.decimal),
+                             skewness=_cell(where, row, "skewness", headings, export.decimal))
+                        if texture else _cell(where, row, "value", headings, export.decimal))
     missing = [i for i in source.ids if i not in found]
     if missing:
         raise ValueError(f"{name}: {export.file} has no rows with id {', '.join(missing)}")
