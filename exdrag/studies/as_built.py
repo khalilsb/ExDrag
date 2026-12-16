@@ -33,7 +33,11 @@ from .plan import Name, dimension_field, load_inventory
 
 TABLES = ("summary", "effects", "records", "readings", "aggregation")
 DIMENSIONS = ("signed_height_mm", "height_mm", "length_mm", "ks_um", "texture")
-NUMBER = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?")
+ROLES = ("id", "value", "rms_um", "skewness", "unit", "instrument")
+MICRO = {"um", "\u00b5m", "\u03bcm"}
+NUMBER = {"point": re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?"),
+          "comma": re.compile(r"[+-]?(\d+,?\d*|,\d+)([eE][+-]?\d+)?")}
+DELIMITERS = {"comma": ",", "semicolon": ";", "tab": "\t"}
 Hash = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 STUDY_FILES = ("inventory.snapshot.json", "measurements.snapshot.json", "as_built.json", "index.html",
                *(f"{table}.csv" for table in TABLES))
@@ -103,23 +107,74 @@ class Bias(Record):
         return self.correct(corrected + self.value if self.form == "offset" else corrected * self.value, actual)
 
 
+class Repeatability(Record):
+    """One standard deviation of repeat readings of one point, absolute in the readings' unit or relative to the
+    reading, and the coverage factor that widens a reading by it in the guard band."""
+    form: Literal["absolute", "relative"]
+    sd: Positive
+    coverage_factor: Positive
+
+    @model_validator(mode="after")
+    def fraction(self):
+        if self.form == "relative" and self.coverage_factor * self.sd >= 1:
+            raise ValueError("A relative sd is a fraction of the reading, not a percentage; k times it must stay below 1")
+        return self
+
+    def half_width(self, reading):
+        return self.coverage_factor * self.sd * (abs(reading) if self.form == "relative" else 1.0)
+
+
 class Instrument(Record):
-    """A named instrument. Records taken with it share its bias."""
+    """A named instrument. Records taken with it share its bias and its repeatability."""
     description: str
     calibration: str | None = None
     bias: Bias | None = None
+    gauge_study: str | None = None
+    repeatability: Repeatability | None = None
 
     @model_validator(mode="after")
     def traceable(self):
         if self.bias is not None and self.calibration is None:
             raise ValueError("A stated bias needs the calibration it comes from")
+        if self.repeatability is not None and self.gauge_study is None:
+            raise ValueError("A stated repeatability needs the gauge study it comes from")
+        return self
+
+
+class Columns(Record):
+    """The headings of an export in its own layout, by role. Only the roles named here are read."""
+    id: str
+    value: str | None = None
+    rms_um: str | None = None
+    skewness: str | None = None
+    unit: str | None = None
+    instrument: str | None = None
+
+    @model_validator(mode="after")
+    def one_kind(self):
+        if (self.rms_um is None) != (self.skewness is None) or (self.value is None) == (self.rms_um is None):
+            raise ValueError("Columns name a value, or an rms_um and a skewness")
+        headings = [h for h in self.model_dump().values() if h is not None]
+        if len(set(headings)) != len(headings):
+            raise ValueError("Two roles name one heading")
         return self
 
 
 class Export(Record):
-    """A controlled inspection export: a CSV file beside the measurement file, pinned by the SHA-256 of its bytes."""
-    file: Annotated[str, Field(pattern=r"^[^/\\:]+\.csv$")]
+    """A controlled inspection export: a delimited text file beside the measurement file, pinned by the SHA-256 of
+    its bytes. Without columns, its headings are the role names; with them, only the mapped headings are read."""
+    file: Annotated[str, Field(pattern=r"^[^/\\:]+\.(?i:csv|tsv|txt)$")]
     sha256: Hash
+    delimiter: Literal["comma", "semicolon", "tab"] = "comma"
+    decimal: Literal["point", "comma"] = "point"
+    heading_line: Annotated[int, Field(ge=1)] = 1
+    columns: Columns | None = None
+
+    @model_validator(mode="after")
+    def readable(self):
+        if self.decimal == "comma" and self.delimiter == "comma":
+            raise ValueError("A decimal comma needs a semicolon or tab delimiter")
+        return self
 
 
 class FromExport(Record):
@@ -146,6 +201,7 @@ class Measured(Record):
     instrument: Name
     source: FromExport | None = None
     _bias: Bias | None = PrivateAttr(default=None)
+    _repeatability: Repeatability | None = PrivateAttr(default=None)
 
     @model_validator(mode="after")
     def physical(self):
@@ -184,11 +240,17 @@ class Measured(Record):
         return reduce(self.values(actual), self.reduction)
 
     def true_ranges(self):
-        """For each reading, the true values its instrument allows: corrected at both ends of the remaining bias.
-        A reading from an instrument with no stated bias allows only its own value."""
-        if self._bias is None:
-            return [(v, v) for v in self.values()]
-        return [tuple(sorted(pair)) for pair in zip(*(self.values(a) for a in self._bias.range()))]
+        """For each reading, the true values its instrument allows: the reading widened by its repeatability at the
+        stated coverage, then corrected at both ends of the remaining bias. Noise acts on the reading as taken, so it
+        is widened before correction. A reading from an instrument with neither allows only its own value."""
+        ranges = []
+        for v in self.raw_values():
+            half = 0.0 if self._repeatability is None else self._repeatability.half_width(v)
+            ends = (v - half, v + half)
+            if self._bias is not None:
+                ends = [self._bias.correct(e, actual) for e in ends for actual in self._bias.range()]
+            ranges.append((min(ends), max(ends)))
+        return ranges
 
 
 class Measurements(Record):
@@ -226,6 +288,10 @@ class Measurements(Record):
                 raise ValueError(f"{name}: no instrument {r.instrument}")
             if units.setdefault(r.instrument, r.unit()) != r.unit():
                 raise ValueError(f"Instrument {r.instrument} serves records in {units[r.instrument]} and {r.unit()}")
+            if instrument.repeatability is not None and r.dimension == "texture" and (
+                    instrument.repeatability.form != "relative"):
+                raise ValueError(f"{name}: a texture repeatability must be relative to rms")
+            r._repeatability = instrument.repeatability
             bias = instrument.bias
             r._bias = bias
             if bias is None:
@@ -243,15 +309,50 @@ class Measurements(Record):
         return self
 
 
-def _cell(where, row, column):
-    text = row[column]
-    if not NUMBER.fullmatch(text):
-        raise ValueError(f"{where}: {column} {text!r} is not a number")
-    return float(text)
+def _cell(where, row, role, headings, decimal):
+    text = row[role]
+    if not NUMBER[decimal].fullmatch(text):
+        raise ValueError(f"{where}: {headings[role]} {text!r} is not a number with a decimal {decimal}")
+    return float(text.replace(",", "."))
+
+
+def _headings(file, head, columns):
+    """Each role read and the heading it is read from, with whether the export holds texture readings."""
+    if columns is None:
+        if len(set(head)) != len(head):
+            raise ValueError(f"{file}: a column is named twice")
+        texture = {"rms_um", "skewness"} <= set(head)
+        if "id" not in head or texture == ("value" in head):
+            raise ValueError(f"{file}: needs an id column and either value or rms_um and skewness")
+        return texture, {role: role for role in ROLES if role in head}
+    headings = {role: heading for role, heading in columns.model_dump().items() if heading is not None}
+    for role, heading in headings.items():
+        if head.count(heading) != 1:
+            raise ValueError(f"{file}: the {role} heading {heading!r} appears {head.count(heading)} times, not once")
+    return columns.value is None, headings
+
+
+def _records(reader, file, offset):
+    """Each record of an export with its line number in the file. A record must sit on one line: an unbalanced quote
+    would otherwise join the lines after it into one cell and hide their rows. Parser errors name the line."""
+    last = 0
+    while True:
+        try:
+            cells = next(reader)
+        except StopIteration:
+            return
+        except csv.Error as exc:
+            raise ValueError(f"{file} line {reader.line_num + offset}: {exc}") from None
+        if reader.line_num != last + 1:
+            raise ValueError(f"{file} line {last + 1 + offset}: a quoted cell runs on to line {reader.line_num + offset}; "
+                             "an unbalanced quote would hide the rows after it")
+        last = reader.line_num
+        yield reader.line_num + offset, cells
 
 
 def _read_export(folder, name, export):
-    """The kind of an export (number or texture) and its rows with their line numbers, once its bytes match."""
+    """The kind of an export (number or texture), the headings read and its rows by role with their line numbers,
+    once its bytes match."""
     try:
         data = (folder / export.file).read_bytes()
     except OSError as exc:
@@ -262,24 +363,28 @@ def _read_export(folder, name, export):
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise ValueError(f"Export {name}: {export.file} is not UTF-8 text") from None
-    reader = csv.reader(StringIO(text, newline=""))
-    head = [h.strip() for h in next(reader, [])]
-    if len(set(head)) != len(head):
-        raise ValueError(f"{export.file}: a column is named twice")
-    texture = {"rms_um", "skewness"} <= set(head)
-    if "id" not in head or texture == ("value" in head):
-        raise ValueError(f"{export.file}: needs an id column and either value or rms_um and skewness")
+    if "\x00" in text:
+        raise ValueError(f"Export {name}: {export.file} contains a NUL character")
+    stream = StringIO(text, newline="")
+    for _ in range(export.heading_line - 1):
+        if not stream.readline():
+            raise ValueError(f"{export.file} ends before its heading line {export.heading_line}")
+    offset = export.heading_line - 1
+    records = _records(csv.reader(stream, delimiter=DELIMITERS[export.delimiter]), export.file, offset)
+    head = [h.strip() for h in next(records, (0, []))[1]]
+    texture, headings = _headings(export.file, head, export.columns)
+    index = {role: head.index(heading) for role, heading in headings.items()}
     rows = []
-    for cells in reader:
+    for line, cells in records:
         if not cells:
             continue
         if len(cells) != len(head):
-            raise ValueError(f"{export.file} line {reader.line_num}: {len(cells)} cells for {len(head)} columns")
-        rows.append((reader.line_num, dict(zip(head, (c.strip() for c in cells)))))
-    return texture, rows
+            raise ValueError(f"{export.file} line {line}: {len(cells)} cells for {len(head)} columns")
+        rows.append((line, {role: cells[i].strip() for role, i in index.items()}))
+    return texture, headings, rows
 
 
-def _from_export(name, record, source, export, texture, rows):
+def _from_export(name, record, source, export, texture, headings, rows):
     """The readings an export gives one record, refusing a row whose unit or instrument disagrees with it."""
     if record.get("dimension") not in DIMENSIONS:
         raise ValueError(f"{name}: dimension must be one of {', '.join(DIMENSIONS)}")
@@ -293,12 +398,14 @@ def _from_export(name, record, source, export, texture, rows):
             continue
         found.add(row["id"])
         where = f"{export.file} line {line}"
-        if "unit" in row and row["unit"] not in {unit, "µm" if unit == "um" else unit}:
-            raise ValueError(f"{where}: unit {row['unit']!r}, but {name} is read in {unit}")
+        if "unit" in row and row["unit"] not in (MICRO if unit == "um" else {unit}):
+            raise ValueError(f"{where}: {headings['unit']} {row['unit']!r}, but {name} is read in {unit}")
         if "instrument" in row and row["instrument"] != record.get("instrument"):
-            raise ValueError(f"{where}: instrument {row['instrument']!r}, but {name} names {record.get('instrument')}")
-        readings.append(dict(rms_um=_cell(where, row, "rms_um"), skewness=_cell(where, row, "skewness"))
-                        if texture else _cell(where, row, "value"))
+            raise ValueError(f"{where}: {headings['instrument']} {row['instrument']!r}, "
+                             f"but {name} names {record.get('instrument')}")
+        readings.append(dict(rms_um=_cell(where, row, "rms_um", headings, export.decimal),
+                             skewness=_cell(where, row, "skewness", headings, export.decimal))
+                        if texture else _cell(where, row, "value", headings, export.decimal))
     missing = [i for i in source.ids if i not in found]
     if missing:
         raise ValueError(f"{name}: {export.file} has no rows with id {', '.join(missing)}")
@@ -373,7 +480,8 @@ def _check(plan, measurements):
 
 def _conformance(true_range, tolerance):
     """Conforming only if every true value the instrument allows is inside the limits, nonconforming only if every
-    one is outside; otherwise the reading cannot decide. Guard-banded in the manner of ISO 14253-1, with the remaining bias as the only uncertainty."""
+    one is outside; otherwise the reading cannot decide. Guard-banded in the manner of ISO 14253-1, with the
+    instrument's remaining bias and its stated repeatability as the uncertainty."""
     if tolerance is None:
         return None
     low, high = true_range
@@ -449,7 +557,7 @@ def _results(plan, measurements):
         nonconforming += decisions.count("nonconforming")
         indeterminate += decisions.count("indeterminate")
         instrument = measurements.instruments[r.instrument]
-        bias = instrument.bias
+        bias, repeat = instrument.bias, instrument.repeatability
         records.append(dict(record=name, effect=r.effect, dimension=r.dimension, reduction=r.reduction,
                             readings=len(values), count=first[r.effect].count, drawing_value=drawing, as_built_value=r.reduced(),
                             min_value=min(values), max_value=max(values),
@@ -462,6 +570,10 @@ def _results(plan, measurements):
                             instrument=r.instrument, bias_form=None if bias is None else bias.form,
                             bias_value=None if bias is None else bias.value,
                             bias_limit=None if bias is None else bias.limit, calibration=instrument.calibration,
+                            repeatability_form=None if repeat is None else repeat.form,
+                            repeatability_sd=None if repeat is None else repeat.sd,
+                            coverage_factor=None if repeat is None else repeat.coverage_factor,
+                            gauge_study=instrument.gauge_study,
                             export=None if r.source is None else r.source.export,
                             export_file=None if r.source is None else measurements.exports[r.source.export].file,
                             export_sha256=None if r.source is None else measurements.exports[r.source.export].sha256))
@@ -504,16 +616,20 @@ def _number(value, digits=6, sign=False):
 def _limit_text(r):
     if r["outside_limits"] is None:
         return "no limit"
-    if r["bias_limit"] is None:
+    if r["bias_limit"] is None and r["repeatability_sd"] is None:
         return f'{r["outside_limits"]} outside, no guard band'
     return (f'{r["outside_limits"]} outside; with the gauge {r["nonconforming"]} nonconforming, '
             f'{r["indeterminate"]} indeterminate')
 
 
 def _instrument(r):
-    if r["bias_form"] is None:
-        return escape(r["instrument"])
-    return escape(f'{r["instrument"]}, {r["bias_form"]} bias {r["bias_value"]:g} ± {r["bias_limit"]:g}')
+    parts = [r["instrument"]]
+    if r["bias_form"] is not None:
+        parts.append(f'{r["bias_form"]} bias {r["bias_value"]:g} ± {r["bias_limit"]:g}')
+    if r["repeatability_sd"] is not None:
+        sd = f'{r["repeatability_sd"]:g}' + (" of the reading" if r["repeatability_form"] == "relative" else "")
+        parts.append(f'repeatability SD {sd}, k = {r["coverage_factor"]:g}')
+    return escape(", ".join(parts))
 
 
 def _export(r):
@@ -557,8 +673,9 @@ th{background:#173547;color:white}aside{padding:12px;background:#fff4df;border-l
 <h2>Measured records</h2>
 <p>Each record is reduced to one value by its stated statistic, which replaces the drawing value. Readings are
 first corrected for their instrument's stated bias. Unmeasured rows keep their drawing values. Readings outside the
-plan's tolerance are priced and flagged. Where the instrument states its remaining bias, a reading is nonconforming
-only if every true value it allows is outside the limits, and indeterminate if they straddle a limit.</p>""" + table(
+plan's tolerance are priced and flagged. Where the instrument states its remaining bias or its repeatability, a
+reading is nonconforming only if every true value it allows is outside the limits, and indeterminate if they straddle
+a limit. Repeatability widens the reading by k standard deviations before the bias correction.</p>""" + table(
         ["Record", "Effect", "Dimension", "Readings for count", "Drawing", "As built", "Range", "Limits",
          "Drawing / station", "Instrument", "Readings from"], records) + """
 <h2>Pricing by reading</h2>

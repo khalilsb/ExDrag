@@ -10,6 +10,8 @@ instruments:
     description: Synthetic step gauge, two readings per cover leading edge
     calibration: Synthetic certificate DEMO-CAL-01, no correction, remaining bias within 0.02 mm
     bias: {form: offset, value: 0.0, limit: 0.02}
+    gauge_study: Synthetic repeatability study DEMO-GRR-01, ten repeat readings of one step
+    repeatability: {form: absolute, sd: 0.004, coverage_factor: 2}
   dial_gauge:
     description: Synthetic dial gauge on a bridge
     calibration: Synthetic certificate DEMO-CAL-02, no correction, remaining bias within 0.01 mm
@@ -20,7 +22,15 @@ instruments:
     bias: {form: factor, value: 1.0, limit: 0.05}
 exports:
   gauges: {file: atr42_wing_gauges.csv, sha256: c7731dc7fd1a70cf7e4ff55f0aff9d2b9f170f168cecd03ad406d2b4a3079abc}
-  texture: {file: atr42_wing_texture.csv, sha256: 926899c3547ccad5abad4eb9aa660aa7534b3dd4aec7ae550fe7c84ca024276c}
+  texture:
+    file: atr42_wing_texture.csv
+    sha256: cc6ee5e98e61165de3e8fedb38acd2d54cc8a79c5370d84aa01ba21d181ac5a7
+    delimiter: semicolon
+    decimal: comma
+    heading_line: 3
+    # A report: two lines above the headings, semicolons and decimal commas. Areal parameters by their
+    # ISO 25178 names: Sq is the rms height, Ssk the skewness.
+    columns: {id: Patch, rms_um: "Sq [um]", skewness: Ssk, unit: Unit, instrument: Gauge}
 records:
   covers:
     effect: access_L.laps

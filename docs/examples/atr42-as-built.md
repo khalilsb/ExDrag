@@ -15,7 +15,7 @@ Use `exdrag-study as-built plan.yaml measurements.yaml -o <fresh folder>` for ot
 
 | Record | Effect | Readings for count | Drawing | As built (mean) | Range | Limits |
 |---|---|---:|---:|---:|---|---|
-| `covers` | `access_L.laps`, step height | 12 for 6 covers | 0.5 mm | 0.5308 mm | 0.44 to 0.63 mm | 0.4 to 0.6 mm: 2 outside; 1 nonconforming, 1 indeterminate |
+| `covers` | `access_L.laps`, step height | 12 for 6 covers | 0.5 mm | 0.5308 mm | 0.44 to 0.63 mm | 0.4 to 0.6 mm: 2 outside; 1 nonconforming, 2 indeterminate |
 | `heads` | `wing_L.fasteners`, head height | 20 for 200 heads | 1.0 mm | 1.0445 mm | 0.97 to 1.12 mm | None in the plan |
 | `paint` | `wing_L.finish`, texture | 6 for 1 patch | $k_s$ 8 µm | $k_s$ 9.245 µm | 5.78 to 13.96 µm | None in the plan |
 
@@ -37,7 +37,7 @@ Cruise, counts:
 | `wing_L.fasteners` | 0.020018 | 0.020269 | +0.000251 | 0.020266 | −0.000003 |
 | `wing_L.finish` | 0.088535 | 0.100965 | +0.012430 | 0.100250 | −0.000716 |
 
-- **The paint drives the change.** Its mean $k_s$ is 16% above the drawing value and gives 86% of the cruise increase. Two of the twelve cover readings are outside the tolerance, but the covers add only +0.001854. Allowing for the step gauge's ±0.02 mm, only 0.63 mm is certainly outside; 0.61 mm could be 0.59 mm, so it is [indeterminate](../guide/studies.md#as-built-studies).
+- **The paint drives the change.** Its mean $k_s$ is 16% above the drawing value and gives 86% of the cruise increase. Two of the twelve cover readings are outside the tolerance, but the covers add only +0.001854. Allowing for the step gauge's ±0.02 mm bias and its repeatability, an SD of 0.004 mm at $k$ = 2, only 0.63 mm is certainly outside. 0.61 mm could be 0.582 mm, and 0.58 mm, inside the limits, could be 0.608 mm, so both are [indeterminate](../guide/studies.md#as-built-studies).
 - **The reduction matters most for the paint.** Priced reading by reading, the paint is 0.000716 counts lower than at its mean $k_s$, because the rough-wall force rises more slowly than $k_s$. The covers go the other way: the Fig. 10c force is convex in height.
 - **Every other row keeps its drawing value.** `effects.csv` marks the three measured rows; the other 67 effects are unchanged.
 

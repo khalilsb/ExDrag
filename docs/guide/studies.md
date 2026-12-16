@@ -155,7 +155,7 @@ An uncertainty study samples stated distributions through the plan's nominal sce
 |---|---|---|
 | `metrology` | `effects`, `dimension` (`signed_height_mm`, `height_mm`, `length_mm`, `ks_um`) | The drawn value replaces the dimension of every listed primary feature. The nominal must lie inside the range. |
 | `measured` | `record` (a record of the measurement file) | Each draw resamples the record's readings with replacement, as many as it holds, and reduces them by the record's own `reduction`. Texture patches are resampled whole. The spread is how firmly those readings fix the as-built value, and shrinks as readings are added. Resampling gives the readings' population spread over $`\sqrt{n}`$, a factor $`\sqrt{(n-1)/n}`$ below the usual standard error: 9% low at six readings. With `largest_magnitude` a resample never exceeds the largest reading, so the spread is one-sided and understated. |
-| `gauge` | `instrument` (an instrument of the measurement file, with a `bias`) | One uniform draw of the instrument's actual bias over its stated range (the shape is assumed; the calibration states only the limit), applied to every record taken with it, with or without a `measured` draw on the same record. It does not shrink as readings are added. Repeatability is already in the readings' scatter and is not drawn again. |
+| `gauge` | `instrument` (an instrument of the measurement file, with a `bias`) | One uniform draw of the instrument's actual bias over its stated range (the shape is assumed; the calibration states only the limit), applied to every record taken with it, with or without a `measured` draw on the same record. It does not shrink as readings are added. Repeatability is already in the readings' scatter and is not drawn again, even when the instrument states it for the guard band. |
 | `batch` | `effects`, `dimension`, `apply` (`offset` in plan units, or `factor`) | One draw moves every listed primary feature from its own plan value: a tool setting or a paint lot shared by several features. The range must contain 0 (offset) or 1 (factor), and neither end may make a height or length zero or negative, a signed height zero or of the other sign, or a roughness negative. Only the stated dimension moves; a declared frontal area, for example, stays. |
 | `operating_point` | `field` (`altitude_ft`, `ktas`, `isa_offset_K`) | An offset added to that field of every sampled phase. These are the only fields that reach a method. |
 | `model` | `method` (a method ID) | A factor on the force of every row priced by that method, applied after evaluation. Exact for a method of the form $`q\,A\,C`$. The catalog is not changed. |
@@ -197,6 +197,8 @@ An as-built study replaces drawing values in the plan's nominal scenario with me
 | `description` | What it is and how it was used |
 | `bias` | Optional. `{form, value, limit}` from calibration. A reading is the true value plus `value` (`form: offset`, in the readings' units) or times `value` (`form: factor`). `limit` is the half-width of the bias left after correction. A texture bias must be a factor; it acts on rms, and so on $k_s$ alike. |
 | `calibration` | The certificate or check the bias comes from. Required with a bias. |
+| `repeatability` | Optional. `{form, sd, coverage_factor}` from a gauge study: one standard deviation of repeat readings of one point, `absolute` in the readings' unit or `relative` to the reading, and the coverage factor $k$ that sets the guard band. `coverage_factor` is required. A relative `sd` is a fraction, not a percentage, and $k$ times it must stay below 1. A texture repeatability must be relative; it acts on rms, and so on $k_s$ alike. Used only in the guard band. |
+| `gauge_study` | The study the repeatability comes from. Required with a repeatability. |
 
 | Record field | Meaning |
 |---|---|
@@ -215,11 +217,11 @@ An as-built study replaces drawing values in the plan's nominal scenario with me
 
 **Tolerance link.** If a plan tolerance covers the effect and dimension, the record must name the same drawing revision and inspection station, or the study stops. Every reading is classified against the limits. Readings outside them are priced and counted, not refused. Where no plan tolerance covers the effect and dimension, the drawing revision and station are recorded in the row evidence but checked against nothing, and the readings have no limits.
 
-**Guard band.** A reading also gets a decision that allows for the instrument. Its `true_low` and `true_high` in `readings.csv` are the reading corrected at both ends of the remaining bias, the true values the instrument cannot tell apart. The reading is `conforming` only if that whole range is within the limits, `nonconforming` only if it is wholly outside, and `indeterminate` otherwise; this guard-bands the limits in the manner of ISO 14253-1, with the remaining bias as the only uncertainty. A range ending on a limit counts as within it. `within_limits` keeps the plain classification of the corrected value. `records.csv` counts readings outside, nonconforming and indeterminate, and `summary.csv` totals them. An instrument with no stated bias has no band, so every reading is decided as it stands. The band covers the instrument only: the readings' own repeatability and the gauge's shape are not in it. A reading with no limits gets no decision, and its record's counts are blank. Pricing is unaffected.
+**Guard band.** A reading also gets a decision that allows for the instrument. Its `true_low` and `true_high` in `readings.csv` are the reading widened by $k$ standard deviations of the instrument's repeatability, then corrected at both ends of the remaining bias: the true values the instrument cannot tell apart, at the stated coverage. Repeatability acts on the reading as taken, so it is widened before correction, and with a factor bias the band is the widest of the four corrected ends. The two add linearly, which is conservative, and with no repeatability stated the band is the bias range alone. The reading is `conforming` only if that whole range is within the limits, `nonconforming` only if it is wholly outside, and `indeterminate` otherwise; this guard-bands the limits in the manner of ISO 14253-1, with the remaining bias and the stated repeatability as the uncertainty. A range ending on a limit counts as within it. `within_limits` keeps the plain classification of the corrected value. `records.csv` counts readings outside, nonconforming and indeterminate, and `summary.csv` totals them. An instrument with neither a bias nor a repeatability has no band, so every reading is decided as it stands. The band covers the instrument only. The scatter of a record's readings is not used: they are different features, so their spread is the article's, not the gauge's. A widened end is not checked for being physical, since nothing is priced there. A reading with no limits gets no decision, and its record's counts are blank. Pricing is unaffected.
 
 **Pricing by reading.** Force is not linear in a dimension, so the force at the reduced value differs from the mean of the forces priced at each reading. `aggregation.csv` gives both and their difference, `residual_counts`, for every record and phase. The as-built total uses the reduced value.
 
-**Refusals.** The study stops for a record on an effect that is not a primary addition or has no such dimension, a signed height of the opposite sign to the drawing, two records on one target, an unknown instrument, an instrument serving records in different units, a texture bias that is not a factor, a bias without its calibration, a correction that makes a reading unphysical or changes the sign of a step, a reduced value its method cannot price, or a single reading its method cannot price. Each message names the record and effect.
+**Refusals.** The study stops for a record on an effect that is not a primary addition or has no such dimension, a signed height of the opposite sign to the drawing, two records on one target, an unknown instrument, an instrument serving records in different units, a texture bias that is not a factor, a bias without its calibration, a repeatability without its gauge study or coverage factor, a texture repeatability that is not relative, a relative SD given as a percentage, a correction that makes a reading unphysical or changes the sign of a step, a reduced value its method cannot price, or a single reading its method cannot price. Each message names the record and effect.
 
 ### Inspection exports
 
@@ -239,14 +241,37 @@ records:
 | `id` | Required. The inspection system's feature or point id. A record takes every row whose id it lists. |
 | `value` | A reading in the record's unit. Or: |
 | `rms_um`, `skewness` | A texture reading. An export holds one kind. |
-| `unit` | Optional. `mm`, or `um` or `µm`. Each row a record takes must be in the record's unit; for texture the unit is that of rms. |
+| `unit` | Optional. `mm`, or `um`, `µm` (micro sign) or `μm` (Greek mu). Each row a record takes must be in the record's unit; for texture the unit is that of rms. |
 | `instrument` | Optional. Each row a record takes must name the record's instrument. |
 
 Other columns, such as a point number, date or operator, are ignored, and so are rows that no record lists.
 
+**Another layout.** An export in another layout is read as it is, so its hash still holds. Give the export `columns`, the heading for each role it should read, and say how the file is written if it is not plain comma-separated text. The example's texture export is a report with two lines above its headings, semicolons, decimal commas and the ISO 25178 names:
+
+```yaml
+  texture:
+    file: atr42_wing_texture.csv
+    sha256: cc6ee5e98e61165de3e8fedb38acd2d54cc8a79c5370d84aa01ba21d181ac5a7
+    delimiter: semicolon
+    decimal: comma
+    heading_line: 3
+    columns: {id: Patch, rms_um: "Sq [um]", skewness: Ssk, unit: Unit, instrument: Gauge}
+```
+
+With `columns`, only the mapped headings are read: `id`, and `value` or both `rms_um` and `skewness`, with `unit` and `instrument` checked only if mapped. Each mapped heading must appear exactly once; other headings may repeat or be blank. Headings match exactly, apart from surrounding spaces, and errors name the file's own heading. Quote ids and headings that YAML would read as a number or a yes/no, such as `"101"` or `"No"`; unquoted, they are refused. The mapped column must hold the reading itself in the record's unit. A deviation from nominal is not a reading, and nothing adds it to a nominal.
+
+| Export field | Meaning |
+|---|---|
+| `file` | The file name beside the measurement file: `.csv`, `.tsv` or `.txt` in any case, with no folder. The whole file must be UTF-8, including lines and columns that are not read. |
+| `sha256` | The SHA-256 of the file's bytes |
+| `delimiter` | `comma` (default), `semicolon` or `tab` |
+| `decimal` | `point` (default) or `comma`. A decimal comma needs a semicolon or tab delimiter. With it, `1,5` reads as 1.5 and `1.5` is refused, as is any digit grouping such as `1.234,5`. |
+| `heading_line` | The line that holds the headings, counted from 1 (default). Lines above it are skipped whatever they hold; error messages count lines in the whole file. Every line below it must be a full row, so a trailer such as an end-of-report line is refused. |
+| `columns` | Optional heading for each role, above |
+
 - **Identity.** The file sits beside the measurement file and is named without a folder. If its bytes do not match the stated SHA-256 the study stops, so no reading changes unless the measurement file changes too. Compute the hash with `sha256sum file.csv` or `python -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" file.csv`. Keep the bytes as exported: an editor or checkout that converts line endings changes the hash.
 - **Order.** Rows are read in file order, whatever the order of `ids`, so the readings equal a listed file written in that order.
-- **Cells.** Each reading is a plain decimal number. Blanks, `nan`, `inf` and digit separators are refused with the file and line, as are a row of the wrong length, a unit or instrument that disagrees with the record, a listed id with no row, an id taken by two records, and an export that no record uses.
+- **Cells.** Each reading is a plain decimal number. Blanks, `nan`, `inf` and digit separators are refused with the file and line, as are a row of the wrong length, a unit or instrument that disagrees with the record, a listed id with no row, an id taken by two records, and an export that no record uses. Each row must sit on one line: a quoted cell that runs over a line end is refused, so an unbalanced quote cannot join the following lines into one cell and hide their rows. A NUL character and a cell longer than 131,072 characters are refused.
 - **Replay.** The export is read once, when the measurement file is loaded. `measurements.snapshot.json` keeps the readings, each record's `source` and the export's file and hash, so the study verifies without the CSV. A rerun needs it: a snapshot whose readings came from an export is refused as a measurement file, because the hash cannot be checked again. `records.csv` and the page name the export and hash behind each record. The cases are those of the same readings listed.
 
 ## Increment tables
@@ -277,7 +302,7 @@ An increment table evaluates the plan's nominal scenario over a grid of flight c
 | Sensitivity | `index.html`, `rankings.csv`, `reconciliation.csv`, `sensitivity.json`, `plan.snapshot.json`, a nested inventory batch in `runs/`, `sensitivity.manifest.json` |
 | Local flow | `index.html`, `rankings.csv`, `nominal.csv`, `effects.csv`, `stations.csv`, `comparison.json`, both snapshots, one inventory batch per variant, `flow.manifest.json`. With a coarse mesh also `meshes.csv` and `mesh_totals.csv`. |
 | Uncertainty | `index.html`, `summary.csv` (one row per phase, level and set, plus an `interaction` row per level), `samples.csv` (every draw and its result), `uncertainty.json`, the plan and statement snapshots, `measurements.snapshot.json` when readings are sampled, `uncertainty.manifest.json` |
-| As built | `index.html`, `summary.csv` (drawing and as-built counts by phase), `effects.csv` (matched differences, `measured` or `drawing`), `records.csv` (with the row's `count` beside the number of readings, and the export each record's readings came from), `readings.csv` (each reading against its limits, with its guard-band range and decision), `aggregation.csv` (pricing by reading), `as_built.json`, both snapshots, a drawing and an as-built case folder per phase, `as_built.manifest.json` |
+| As built | `index.html`, `summary.csv` (drawing and as-built counts by phase), `effects.csv` (matched differences, `measured` or `drawing`), `records.csv` (with the row's `count` beside the number of readings, the instrument's bias and repeatability, and the export each record's readings came from), `readings.csv` (each reading against its limits, with its guard-band range and decision), `aggregation.csv` (pricing by reading), `as_built.json`, both snapshots, a drawing and an as-built case folder per phase, `as_built.manifest.json` |
 | Increment table | `index.html` (a table of counts per phase), `increments.csv` (one row per point: flight state, $C_L$, force, drag area, $\Delta C_D$, counts, held counts, coverage), `effects.csv` (every added row at every point), `phases.csv` (the labels of each phase), `increments.json` with the metadata, both snapshots, `increments.manifest.json` |
 
 A study refuses to publish if any comparison has missing scope, undeclared keys, inconsistent baseline ownership, changed eligibility, an unpriced tolerance target, or an unmatched condition. Repair the plan before rerunning. Use a fresh destination for each controlled review.
