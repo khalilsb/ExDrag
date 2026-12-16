@@ -11,7 +11,8 @@ COMMANDS = (
     ("inventory", "Evaluate every phase and scenario of an inventory plan", ("plan",)),
     ("sensitivity", "Rank one-group-at-a-time tolerance changes", ("plan",)),
     ("flow", "Compare tolerance rankings under prescribed local-flow variants", ("plan", "flow")),
-    ("uncertainty", "Sample declared metrology, batch, operating-point and model uncertainty", ("plan", "spec")),
+    ("uncertainty", "Sample declared metrology, measured, batch, operating-point and model uncertainty",
+     ("plan", "spec")),
     ("as-built", "Rebuild the plan from measured readings and compare it with the drawing", ("plan", "measurements")),
     ("increments", "Tabulate the drag increment over a grid of flight conditions", ("plan", "grid")),
 )
@@ -24,6 +25,8 @@ def _parser():
         sub = commands.add_parser(name, help=help_text, description=help_text)
         for item in inputs:
             sub.add_argument(item, type=Path, nargs="?", help=f"{item.capitalize()} YAML or JSON")
+        if name == "uncertainty":
+            sub.add_argument("--measurements", type=Path, help="As-built measurements YAML or JSON, sampled as built")
         sub.add_argument("-o", "--output", type=Path, help="Destination folder for a new study")
         sub.add_argument("--verify", type=Path, metavar="FOLDER", help="Check and replay a saved study")
     return parser
@@ -35,7 +38,7 @@ def main(argv=None):
     inputs = [getattr(args, item) for item in next(names for study, _, names in COMMANDS if study == args.study)]
     try:
         if args.verify:
-            if any(inputs) or args.output:
+            if any(inputs) or args.output or getattr(args, "measurements", None):
                 parser.error("Use --verify by itself")
             if args.study == "inventory":
                 print(f"Verified {inventory.verify(args.verify)} inventory cases in {args.verify}")
@@ -69,7 +72,7 @@ def main(argv=None):
             print(f"Saved {len(result['records'])} measured records and {len(result['summary'])} phases in "
                   f"{args.output}")
         else:
-            result = uncertainty.run(args.output, args.plan, args.spec)
+            result = uncertainty.run(args.output, args.plan, args.spec, args.measurements)
             print(f"Saved {len(result['samples'])} uncertainty samples in {args.output}")
     except ERRORS as exc:
         parser.error(str(exc))

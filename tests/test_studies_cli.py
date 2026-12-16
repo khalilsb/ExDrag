@@ -52,6 +52,7 @@ class StudyCommandLine(unittest.TestCase):
             (("flow", INPUT, "-o", out), "Supply the input files"),
             (("uncertainty", INPUT, "-o", out), "Supply the input files"),
             (("uncertainty", "--verify", self.root), "uncertainty.manifest.json"),
+            (("uncertainty", "--verify", self.root, "--measurements", MEASUREMENTS), "Use --verify by itself"),
             (("as-built", INPUT, "-o", out), "Supply the input files"),
             (("increments", INPUT, "-o", out), "Supply the input files"),
             (("increments", "--verify", self.root), "increments.manifest.json"),
@@ -88,8 +89,8 @@ class StudyCommandLine(unittest.TestCase):
         self.assertIn("exists", err)
 
     def test_example_runners_keep_their_names(self):
-        from examples import (atr42, atr42_as_built, atr42_flow, atr42_increments, atr42_inventory, atr42_sensitivity,
-                              atr42_uncertainty)
+        from examples import (atr42, atr42_as_built, atr42_as_built_uncertainty, atr42_flow, atr42_increments,
+                              atr42_inventory, atr42_sensitivity, atr42_uncertainty)
         from exdrag.studies import as_built, common, flow, increments, inventory, sensitivity, uncertainty
         self.assertIs(atr42.compare, common.compare)
         self.assertIs(atr42_inventory.write_csv, common.write_csv)
@@ -103,6 +104,8 @@ class StudyCommandLine(unittest.TestCase):
         self.assertEqual(atr42_uncertainty.SPEC, SPEC)
         self.assertIs(atr42_as_built.verify, as_built.verify)
         self.assertEqual(atr42_as_built.MEASUREMENTS, MEASUREMENTS)
+        self.assertIs(atr42_as_built_uncertainty.verify, uncertainty.verify)
+        self.assertEqual(atr42_as_built_uncertainty.SPEC, ROOT / "cases" / "atr42_as_built_uncertainty.yaml")
         self.assertIs(atr42_increments.verify, increments.verify)
         self.assertEqual(atr42_increments.GRID, GRID)
         self.assertEqual(atr42_inventory.INPUT, INPUT)

@@ -41,4 +41,28 @@ Cruise, counts:
 - **The reduction matters most for the paint.** Priced reading by reading, the paint is 0.000716 counts lower than at its mean $k_s$, because the rough-wall force rises more slowly than $k_s$. The covers go the other way: the Fig. 10c force is convex in height.
 - **Every other row keeps its drawing value.** `effects.csv` marks the three measured rows; the other 67 effects are unchanged.
 
+## How firmly the readings fix it
+
+An [uncertainty study](../guide/studies.md#uncertainty-studies) with [`atr42_as_built_uncertainty.yaml`](../../cases/atr42_as_built_uncertainty.yaml) resamples each record's readings with replacement, 400 times, and reduces each resample by the record's mean. The nominal is the article as built.
+
+```sh
+python -m examples.atr42_as_built_uncertainty                                     # 2,000 samples: 5 sets × 400
+python -m examples.atr42_as_built_uncertainty --verify results/atr42_as_built_uncertainty
+```
+
+Cruise, counts, about the as-built 0.770543. Every sample is in scope.
+
+| Set | Readings | Mean shift | SD | 5% | 95% |
+|---|---:|---:|---:|---:|---:|
+| `covers` | 12 | −0.000005 | 0.000946 | 0.769086 | 0.772178 |
+| `heads` | 20 | +0.000002 | 0.000054 | 0.770454 | 0.770628 |
+| `paint` | 6 | +0.000504 | 0.010973 | 0.753480 | 0.789999 |
+| All | | +0.000502 | 0.011041 | 0.752833 | 0.789843 |
+
+- **Six patches do not fix the paint.** Its SD of 0.010973 counts is three quarters of the +0.014535 the article adds over the drawing, and the drawing's 0.756008 lies inside the 5% to 95% band. Resampling six readings understates the spread by about 9%, so the band is if anything wider. These readings cannot tell this wing from its drawing at that level. The spread of a resampled mean falls as $1/\sqrt{n}$, so halving it takes about four times as many patches.
+- **The covers and heads are well fixed.** Twelve and twenty readings leave SDs of 0.000946 and 0.000054 counts.
+- **The mean shifts are not resolved.** Each is within one standard error of zero. The rough-wall force is curved in $k_s$, so the paint's expected shift is about its aggregation residual over $n$, $-0.000716/6 \approx -0.00012$ counts; 400 samples cannot tell that from zero.
+
+The spread is that of a finite sample of readings. It includes gauge noise as far as the readings show it, but not gauge bias, nor how well six patches represent the whole surface.
+
 Replace the synthetic readings with a controlled inspection record before using any of these numbers.

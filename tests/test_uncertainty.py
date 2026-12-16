@@ -4,18 +4,25 @@ import csv
 import os
 import subprocess
 import sys
-from math import fsum
-from statistics import variance
+from hashlib import sha256
+from math import fsum, sqrt
+from random import Random
+from statistics import pvariance, variance
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
 from exdrag import evaluate
+from exdrag.io import load_data
 from exdrag.studies.plan import load_inventory
+from exdrag.studies import as_built
+from exdrag.studies.as_built import Measurements, load_measurements
 from exdrag.studies.uncertainty import UncertaintyStudy, _case, _results, run, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT / "cases" / "atr42_inventory.yaml"
+READINGS = ROOT / "cases" / "atr42_wing_measurements.yaml"
+AS_BUILT_SPEC = ROOT / "cases" / "atr42_as_built_uncertainty.yaml"
 
 
 def spec(sources, samples=40, **extra):
@@ -283,6 +290,107 @@ class Batches(unittest.TestCase):
                 spec(sources)
         # A batch and a measured dimension on different dimensions of one effect may coexist.
         spec(dict(r=rings(.7, .9), t=batch(["body.rings"], .9, 1.1, dimension="length_mm")))
+
+
+def measured(record, name="m"):
+    return {name: dict(kind="measured", record=record, source="t")}
+
+
+class MeasuredSources(unittest.TestCase):
+    """Resampled as-built readings: the as-built nominal, the draw rule, the spread of a mean, and the linkage."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plan = load_inventory(PLAN)
+        cls.readings = load_measurements(READINGS)
+
+    def test_the_nominal_is_the_as_built_article(self):
+        result = _results(self.plan, spec(measured("covers"), samples=10, measurements="wing_l_m1"), self.readings)
+        built, _ = as_built._results(self.plan, self.readings)
+        cruise = next(r for r in built["summary"] if r["phase"] == "cruise")
+        self.assertEqual(stats(result, "all")["nominal_counts"], cruise["as_built_counts"])
+
+    def test_identical_readings_give_no_spread(self):
+        data = self.readings.model_dump()
+        data["records"] = {"covers": dict(data["records"]["covers"], readings=[0.55] * 5)}
+        same = Measurements.model_validate(data)
+        result = _results(self.plan, spec(measured("covers"), samples=10, measurements="wing_l_m1"), same)
+        s = stats(result, "all")
+        self.assertEqual(s["variance_counts2"], 0)
+        self.assertTrue(all(r["counts"] == s["nominal_counts"] and r["m"] == 0.55 for r in rows(result, "all")))
+
+    def test_draw_rule_is_written_out(self):
+        """Texture patches are resampled as whole patches: each pick is one patch's k_s from its rms and skewness."""
+        for record in ("heads", "paint"):
+            study = spec(measured(record, record), samples=10, measurements="wing_l_m1")
+            values = self.readings.records[record].values()
+            rng = Random(int.from_bytes(sha256(f"7:{record}".encode()).digest()[:8], "big"))
+            first = [values[int(rng.random() * len(values))] for _ in values]
+            self.assertEqual(study.draws(self.readings)[record][0], fsum(first) / len(first), record)
+
+    def test_largest_magnitude_is_one_sided(self):
+        """A resample never exceeds the largest reading, so the as-built value is the top of the distribution."""
+        data = self.readings.model_dump()
+        data["records"] = {"covers": dict(data["records"]["covers"], reduction="largest_magnitude")}
+        record = Measurements.model_validate(data)
+        draws = spec(measured("covers"), samples=400, measurements="wing_l_m1").draws(record)["m"]
+        top = record.records["covers"].reduced()
+        self.assertTrue(all(abs(d) <= abs(top) for d in draws))
+        n = len(record.records["covers"].readings)
+        share = sum(d == top for d in draws) / len(draws)
+        self.assertAlmostEqual(share, 1 - (1 - 1 / n) ** n, delta=0.1)   # the top reading is drawn at least once
+
+    def test_a_resampled_mean_spreads_as_the_readings_over_root_n(self):
+        n_draws = 2000
+        for record in ("covers", "heads"):
+            values = self.readings.records[record].values()
+            draws = spec(measured(record), samples=n_draws, measurements="wing_l_m1").draws(self.readings)["m"]
+            expected = pvariance(values) / len(values)
+            # The sample variance of n_draws values has a relative standard error of sqrt(2 / (n_draws - 1)).
+            self.assertLess(abs(variance(draws) / expected - 1), 4 * sqrt(2 / (n_draws - 1)), record)
+
+    def test_texture_is_resampled_by_patch(self):
+        draws = spec(measured("paint"), samples=50, measurements="wing_l_m1").draws(self.readings)["m"]
+        record = self.readings.records["paint"]
+        self.assertTrue(all(min(record.values()) <= d <= max(record.values()) for d in draws))
+        self.assertGreater(len(set(draws)), 10)
+
+    def test_statements_and_file_must_name_each_other(self):
+        good = dict(sources=measured("covers"), samples=10)
+        cases = [
+            (spec(**good, measurements="wing_l_m1"), None, "supply that file"),
+            (spec(**good, measurements="other"), self.readings, "not wing_l_m1"),
+            (spec(dict(r=rings(.7, .9)), samples=10), self.readings, "the statements name none"),
+            (spec(measured("absent"), samples=10, measurements="wing_l_m1"), self.readings, "no record absent"),
+            (spec(dict(b=batch(["wing_L.fasteners"], -.1, .1, apply="offset", dimension="height_mm")), samples=10,
+                  measurements="wing_l_m1"), self.readings, "is measured in wing_l_m1"),
+            (spec(dict(t=dict(kind="metrology", effects=["wing_L.finish"], dimension="ks_um", source="t",
+                              distribution=dict(shape="uniform", low=1, high=9))), samples=10,
+                  measurements="wing_l_m1"), self.readings, "is measured in wing_l_m1"),
+        ]
+        for study, readings, message in cases:
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                _results(self.plan, study, readings)
+        for sources in (measured("covers"), {**measured("covers", "a"), **measured("covers", "b")}):
+            with self.subTest(sources=sources), self.assertRaises(ValueError):
+                spec(sources, **({} if len(sources) == 1 else {"measurements": "wing_l_m1"}))
+
+    def test_saved_study_keeps_its_readings(self):
+        self.assertEqual(UncertaintyStudy.model_validate(load_data(AS_BUILT_SPEC)).measurements, self.readings.id)
+        with TemporaryDirectory() as d:
+            out, spec_file = Path(d) / "out", Path(d) / "spec.json"
+            spec_file.write_text(spec(measured("covers"), samples=10, measurements="wing_l_m1").model_dump_json(),
+                                 encoding="utf-8")
+            run(out, PLAN, spec_file, READINGS)
+            self.assertEqual(verify(out), 30)       # measured, m and all, 10 each
+            self.assertIn("as built from measurements wing_l_m1", (out / "index.html").read_text(encoding="utf-8"))
+            snapshot = out / "measurements.snapshot.json"
+            snapshot.write_text(snapshot.read_text(encoding="utf-8").replace("0.48", "0.49"), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "measurements.snapshot.json"):
+                verify(out)
+            snapshot.unlink()
+            with self.assertRaisesRegex(ValueError, "incomplete uncertainty manifest"):
+                verify(out)
 
 
 if __name__ == "__main__":

@@ -22,7 +22,7 @@ flowchart LR
 | Inventory | `exdrag-study inventory plan.yaml -o out` | phases × scenarios |
 | Sensitivity | `exdrag-study sensitivity plan.yaml -o out` | phases × (scenarios + 2 per tolerance group) |
 | Local flow | `exdrag-study flow plan.yaml flow.yaml -o out` | 3 flow variants × the sensitivity cases, or 4 when an extracted line has a coarse mesh |
-| Uncertainty | `exdrag-study uncertainty plan.yaml spec.yaml -o out` | phases × (one set per source kind + one per source + `all`) × `samples` |
+| Uncertainty | `exdrag-study uncertainty plan.yaml spec.yaml [--measurements readings.yaml] -o out` | phases × (one set per source kind + one per source + `all`) × `samples` |
 | As built | `exdrag-study as-built plan.yaml measurements.yaml -o out` | phases × (drawing + as built) |
 | Increment table | `exdrag-study increments plan.yaml grid.yaml -o out` | phases × altitudes × speeds × ISA offsets |
 
@@ -138,7 +138,7 @@ Give `p` whenever you have it. Without it only the outer-velocity edge is possib
 
 ## Uncertainty studies
 
-An uncertainty study samples stated distributions through the plan's nominal scenario and reports the spread in counts by source kind and by single source. See [`atr42_uncertainty.yaml`](../../cases/atr42_uncertainty.yaml) and the [worked example](../examples/atr42-uncertainty.md).
+An uncertainty study samples stated distributions through the plan's nominal scenario and reports the spread in counts by source kind and by single source. See [`atr42_uncertainty.yaml`](../../cases/atr42_uncertainty.yaml) and the [worked example](../examples/atr42-uncertainty.md). With `--measurements`, it samples an [as-built](#as-built-studies) article instead: see [`atr42_as_built_uncertainty.yaml`](../../cases/atr42_as_built_uncertainty.yaml) and [how firmly the readings fix it](../examples/atr42-as-built.md#how-firmly-the-readings-fix-it).
 
 | Field | Meaning |
 |---|---|
@@ -148,15 +148,19 @@ An uncertainty study samples stated distributions through the plan's nominal sce
 | `phases` | Plan phases to sample |
 | `sources` | Named statements, below. Each needs a `source`. A name may not be a kind, `all`, `interaction` or a table column. |
 | `max_standard_error_counts` | Optional. Publication stops if the standard error of the mean of the `all` set exceeds it in any phase. |
+| `measurements` | Optional. The `id` of the measurement file given with `--measurements`. Required by a `measured` source, and refused without the file or with another one. |
 
 | Kind | Fields | Applied as |
 |---|---|---|
 | `metrology` | `effects`, `dimension` (`signed_height_mm`, `height_mm`, `length_mm`, `ks_um`) | The drawn value replaces the dimension of every listed primary feature. The nominal must lie inside the range. |
+| `measured` | `record` (a record of the measurement file) | Each draw resamples the record's readings with replacement, as many as it holds, and reduces them by the record's own `reduction`. Texture patches are resampled whole. The spread is how firmly those readings fix the as-built value, and shrinks as readings are added. Resampling gives the readings' population spread over $`\sqrt{n}`$, a factor $`\sqrt{(n-1)/n}`$ below the usual standard error: 9% low at six readings. With `largest_magnitude` a resample never exceeds the largest reading, so the spread is one-sided and understated. |
 | `batch` | `effects`, `dimension`, `apply` (`offset` in plan units, or `factor`) | One draw moves every listed primary feature from its own plan value: a tool setting or a paint lot shared by several features. The range must contain 0 (offset) or 1 (factor), and neither end may make a height or length zero or negative, a signed height zero or of the other sign, or a roughness negative. Only the stated dimension moves; a declared frontal area, for example, stays. |
 | `operating_point` | `field` (`altitude_ft`, `ktas`, `isa_offset_K`) | An offset added to that field of every sampled phase. These are the only fields that reach a method. |
 | `model` | `method` (a method ID) | A factor on the force of every row priced by that method, applied after evaluation. Exact for a method of the form $`q\,A\,C`$. The catalog is not changed. |
 
 Each `distribution` is `{shape: uniform, low, high}` or `{shape: triangular, low, mode, high}`. Only bounded shapes are accepted, so no draw leaves its range. Nothing has a default: an undeclared quantity stays at its plan value. Plan tolerance limits carry no probability and are not sampled; use the [sensitivity ranking](#sensitivity-ranking) for them. Metrology here means the uncertainty of a stated dimension; part-to-part scatter shared by a batch is a `batch`. A feature's dimension takes at most one metrology or batch statement; they are never stacked. A batch moves whole rows, so scatter between the items of one row, such as 200 heads in `wing_L.fasteners`, is not represented; independent batches need one statement each.
+
+**As built.** Given a measurement file, the nominal of every phase is the article as built: each record's reduced value replaces the drawing value, exactly as in the [as-built study](#as-built-studies), with the same linkage checks. Records with no `measured` source stay at their reduced value. A `metrology` or `batch` statement may not act on a dimension the file measures. The measurement file is saved as `measurements.snapshot.json`, so the study replays without it. A measured spread mixes gauge noise with part scatter, and holds neither gauge bias nor how well the readings represent the surface.
 
 **Draws.** Each source has its own random stream, seeded from SHA-256 of `"<seed>:<name>"`. Adding, removing or reordering another source leaves its draws unchanged, and so does the Python hash seed.
 
@@ -229,7 +233,7 @@ An increment table evaluates the plan's nominal scenario over a grid of flight c
 | Inventory | `index.html`, `matrix.csv` (conditions, subtotals, coverage), `effects.csv` (matched differences by key), `inventory.snapshot.json`, one case folder per case, `study.manifest.json` |
 | Sensitivity | `index.html`, `rankings.csv`, `reconciliation.csv`, `sensitivity.json`, `plan.snapshot.json`, a nested inventory batch in `runs/`, `sensitivity.manifest.json` |
 | Local flow | `index.html`, `rankings.csv`, `nominal.csv`, `effects.csv`, `stations.csv`, `comparison.json`, both snapshots, one inventory batch per variant, `flow.manifest.json`. With a coarse mesh also `meshes.csv` and `mesh_totals.csv`. |
-| Uncertainty | `index.html`, `summary.csv` (one row per phase, level and set, plus an `interaction` row per level), `samples.csv` (every draw and its result), `uncertainty.json`, both snapshots, `uncertainty.manifest.json` |
+| Uncertainty | `index.html`, `summary.csv` (one row per phase, level and set, plus an `interaction` row per level), `samples.csv` (every draw and its result), `uncertainty.json`, the plan and statement snapshots, `measurements.snapshot.json` when readings are sampled, `uncertainty.manifest.json` |
 | As built | `index.html`, `summary.csv` (drawing and as-built counts by phase), `effects.csv` (matched differences, `measured` or `drawing`), `records.csv` (with the row's `count` beside the number of readings), `readings.csv` (each reading against its limits), `aggregation.csv` (pricing by reading), `as_built.json`, both snapshots, a drawing and an as-built case folder per phase, `as_built.manifest.json` |
 | Increment table | `index.html` (a table of counts per phase), `increments.csv` (one row per point: flight state, $C_L$, force, drag area, $\Delta C_D$, counts, held counts, coverage), `effects.csv` (every added row at every point), `phases.csv` (the labels of each phase), `increments.json` with the metadata, both snapshots, `increments.manifest.json` |
 
