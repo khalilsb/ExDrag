@@ -78,7 +78,7 @@ The solver writes only the surface solution. This block ran unchanged with FUN3D
 /
 ```
 
-Keep the restart (`<project>.flow`). The profiles are then sampled from grid and restart, with `heartcfd-viz bl` (`tools/cfd-viz` in the `aero-cfd-hpc` repository), which writes each line as a `kind: extracted` entry:
+Keep the restart (`<project>.flow`). The profiles are then sampled from grid and restart by a boundary-layer sampler, which writes each line as a `kind: extracted` entry. The sampler used here works as follows:
 
 - **Samples.** Along the wall normal of the surface solution, one sample in the middle of each grid layer the line crosses, plus the no-slip wall point. `u` is along the velocity at the line top, `v` along the normal, `w` across.
 - **Checks.** A line is not exported when $`\mu_w u_1/y_1`$ of its first sample differs from the surface wall shear by more than 10 %, or its first sample is not in the grid's first cell.
@@ -98,7 +98,7 @@ FUN3D's compressible path writes nondimensional values. Map them to the [extract
 | `rho` | $\rho_{ref}$ | `density_scale_kg_m3` |
 | `shear_x`, `shear_y`, `shear_z` | Already SI | Divide the streamwise shear by `pressure_scale_Pa` to give `tau_wall` |
 
-The incompressible path uses the reference flow speed in place of $a_{ref}$. FUN3D velocities are in grid axes. ExDrag needs `y` along the wall normal, `u` tangential to the wall in the local flow direction, and `v` along the normal. `heartcfd-viz bl` writes the entries in these scales, with $a_{ref}$, $\rho_{ref}$ and $\mu$ from the namelist's Mach number, temperature and Reynolds number (Sutherland's law).
+The incompressible path uses the reference flow speed in place of $a_{ref}$. FUN3D velocities are in grid axes. ExDrag needs `y` along the wall normal, `u` tangential to the wall in the local flow direction, and `v` along the normal. The sampler writes the entries in these scales, with $a_{ref}$, $\rho_{ref}$ and $\mu$ from the namelist's Mach number, temperature and Reynolds number (Sutherland's law).
 
 ## Package each case
 
