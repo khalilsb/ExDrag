@@ -266,12 +266,12 @@ if __name__ == "__main__":
 GAUGE = "id,point,value,unit,instrument\nA,1,0.52,mm,t\nB,1,0.55,mm,t\nA,2,0.48,mm,t\nZ,1,9.9,in,other\n"
 
 
-def exported(folder, text, readings=None, export=None, records=None, **changes):
+def exported(folder, text, readings=None, export=None, records=None, name="survey.csv", **changes):
     """Write a CSV export and a measurement file that takes one cover record from it; return the file's path."""
     folder = Path(folder)
     data = text.encode("utf-8") if isinstance(text, str) else text
-    (folder / "survey.csv").write_bytes(data)
-    stated = dict(file="survey.csv", sha256=hashlib.sha256(data).hexdigest()) | (export or {})
+    (folder / name).write_bytes(data)
+    stated = dict(file=name, sha256=hashlib.sha256(data).hexdigest()) | (export or {})
     file = dict(version="2", id="test", article="t", date="t", applicability="Test only",
                 instruments=dict(t=dict(description="t")), exports=dict(survey=stated),
                 records=records or dict(c=record(readings or dict(export="survey", ids=["A", "B"]), **changes)))
@@ -405,6 +405,33 @@ class Exports(unittest.TestCase):
             for mapping, message in bad:
                 with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
                     load_measurements(exported(folder, text, export=dict(columns=mapping)))
+
+    def test_delimiters_decimal_commas_and_lines_above_the_headings(self):
+        report = ("Survey report;wing\nOperator;x;y;z\n\nFEATURE;READING;UNIT\n"
+                  "A;0,52;mm\nB;0,55;mm\nA;0,48;mm\n")
+        report_export = dict(delimiter="semicolon", decimal="comma", heading_line=4,
+                             columns=dict(id="FEATURE", value="READING", unit="UNIT"))
+        with TemporaryDirectory() as folder:
+            m = load_measurements(exported(folder, report, export=report_export))
+            self.assertEqual(m.records["c"].readings, [0.52, 0.55, 0.48])
+            tabs = GAUGE.replace(",", "\t")
+            m = load_measurements(exported(folder, tabs, export=dict(delimiter="tab"), name="survey.txt"))
+            self.assertEqual(m.records["c"].readings, [0.52, 0.55, 0.48])
+            # Errors count lines in the file, preamble included.
+            with self.assertRaisesRegex(ValueError, "line 6: READING '0.55' is not a number with a decimal comma"):
+                load_measurements(exported(folder, report.replace("0,55", "0.55"), export=report_export))
+            with self.assertRaisesRegex(ValueError, "READING '1.234,5' is not a number with a decimal comma"):
+                load_measurements(exported(folder, report.replace("0,55", "1.234,5"), export=report_export))
+            with self.assertRaisesRegex(ValueError, "survey.csv ends before its heading line 9"):
+                load_measurements(exported(folder, report, export=report_export | dict(heading_line=9)))
+            with self.assertRaisesRegex(ValueError, "A decimal comma needs a semicolon or tab delimiter"):
+                load_measurements(exported(folder, GAUGE, export=dict(decimal="comma")))
+            with self.assertRaisesRegex(ValueError, "the id heading 'FEATURE' appears 0 times"):
+                load_measurements(exported(folder, report, export=report_export | dict(heading_line=3)))
+            with self.assertRaisesRegex(ValueError, "Input should be 'comma', 'semicolon' or 'tab'"):
+                load_measurements(exported(folder, GAUGE, export=dict(delimiter="|")))
+            with self.assertRaisesRegex(ValueError, "pattern"):
+                load_measurements(exported(folder, GAUGE, export=dict(file="survey.xlsx")))
 
     def test_micro_sign_and_greek_mu_both_read_as_um(self):
         patch = dict(effect="wing_L.finish", dimension="texture", reduction="mean", drawing_revision="DEMO-WING-A",

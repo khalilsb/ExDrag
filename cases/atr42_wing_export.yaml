@@ -22,8 +22,12 @@ exports:
   gauges: {file: atr42_wing_gauges.csv, sha256: c7731dc7fd1a70cf7e4ff55f0aff9d2b9f170f168cecd03ad406d2b4a3079abc}
   texture:
     file: atr42_wing_texture.csv
-    sha256: ea02fdf964652c78afdfc4fef3cfa6dedb3359f278f07c315345278613796a44
-    # Areal parameters by their ISO 25178 names: Sq is the rms height, Ssk the skewness.
+    sha256: cc6ee5e98e61165de3e8fedb38acd2d54cc8a79c5370d84aa01ba21d181ac5a7
+    delimiter: semicolon
+    decimal: comma
+    heading_line: 3
+    # A report: two lines above the headings, semicolons and decimal commas. Areal parameters by their
+    # ISO 25178 names: Sq is the rms height, Ssk the skewness.
     columns: {id: Patch, rms_um: "Sq [um]", skewness: Ssk, unit: Unit, instrument: Gauge}
 records:
   covers:
