@@ -10,9 +10,11 @@ Version 0.9.0.dev0.
 - [Export column mapping](docs/guide/studies.md#inspection-exports). An export in another layout is read as it is, keeping its hash: `columns` names the heading for each role, and only mapped headings are read. The example's texture export now uses the ISO 25178 names `Sq` and `Ssk`.
 - Export [delimiters, decimal commas and heading line](docs/guide/studies.md#inspection-exports). An export states `delimiter` (comma, semicolon or tab), `decimal` (point, or comma with a semicolon or tab delimiter) and `heading_line`, and may be named `.tsv` or `.txt`. The example's texture export is now a semicolon report with decimal commas and two lines above its headings.
 
+- [Repeatability in the guard band](docs/guide/studies.md#as-built-studies). An instrument may state its repeatability from a gauge study, as an absolute or relative standard deviation with a required coverage factor. Each reading is widened by it before the bias correction, so decisions allow for gauge noise as well as calibration. With no repeatability stated every decision is unchanged. In the example the step gauge's SD of 0.004 mm at $k$ = 2 makes a second cover reading indeterminate. No drag value changed.
+
 ### Changed
 
-- As-built results are version 3: `records.csv` gains `export`, `export_file` and `export_sha256`, empty for listed readings, and the page names them. The measurement snapshot gains `exports` and each record's `source`. Measurement files need no change, and with listed readings every other value is unchanged.
+- As-built results are version 3: `records.csv` gains `export`, `export_file` and `export_sha256`, empty for listed readings, and the instrument's `repeatability_form`, `repeatability_sd`, `coverage_factor` and `gauge_study`; the page names them. The measurement snapshot gains `exports`, each record's `source`, and each instrument's `gauge_study` and `repeatability`. Measurement files need no change, and with listed readings every other value is unchanged.
 
 ## 0.8.0 · Instrument bias, gauge uncertainty, listed values, guard-banded limits
 

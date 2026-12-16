@@ -107,16 +107,37 @@ class Bias(Record):
         return self.correct(corrected + self.value if self.form == "offset" else corrected * self.value, actual)
 
 
+class Repeatability(Record):
+    """One standard deviation of repeat readings of one point, absolute in the readings' unit or relative to the
+    reading, and the coverage factor that widens a reading by it in the guard band."""
+    form: Literal["absolute", "relative"]
+    sd: Positive
+    coverage_factor: Positive
+
+    @model_validator(mode="after")
+    def fraction(self):
+        if self.form == "relative" and self.coverage_factor * self.sd >= 1:
+            raise ValueError("A relative sd is a fraction of the reading, not a percentage; k times it must stay below 1")
+        return self
+
+    def half_width(self, reading):
+        return self.coverage_factor * self.sd * (abs(reading) if self.form == "relative" else 1.0)
+
+
 class Instrument(Record):
-    """A named instrument. Records taken with it share its bias."""
+    """A named instrument. Records taken with it share its bias and its repeatability."""
     description: str
     calibration: str | None = None
     bias: Bias | None = None
+    gauge_study: str | None = None
+    repeatability: Repeatability | None = None
 
     @model_validator(mode="after")
     def traceable(self):
         if self.bias is not None and self.calibration is None:
             raise ValueError("A stated bias needs the calibration it comes from")
+        if self.repeatability is not None and self.gauge_study is None:
+            raise ValueError("A stated repeatability needs the gauge study it comes from")
         return self
 
 
@@ -180,6 +201,7 @@ class Measured(Record):
     instrument: Name
     source: FromExport | None = None
     _bias: Bias | None = PrivateAttr(default=None)
+    _repeatability: Repeatability | None = PrivateAttr(default=None)
 
     @model_validator(mode="after")
     def physical(self):
@@ -218,11 +240,17 @@ class Measured(Record):
         return reduce(self.values(actual), self.reduction)
 
     def true_ranges(self):
-        """For each reading, the true values its instrument allows: corrected at both ends of the remaining bias.
-        A reading from an instrument with no stated bias allows only its own value."""
-        if self._bias is None:
-            return [(v, v) for v in self.values()]
-        return [tuple(sorted(pair)) for pair in zip(*(self.values(a) for a in self._bias.range()))]
+        """For each reading, the true values its instrument allows: the reading widened by its repeatability at the
+        stated coverage, then corrected at both ends of the remaining bias. Noise acts on the reading as taken, so it
+        is widened before correction. A reading from an instrument with neither allows only its own value."""
+        ranges = []
+        for v in self.raw_values():
+            half = 0.0 if self._repeatability is None else self._repeatability.half_width(v)
+            ends = (v - half, v + half)
+            if self._bias is not None:
+                ends = [self._bias.correct(e, actual) for e in ends for actual in self._bias.range()]
+            ranges.append((min(ends), max(ends)))
+        return ranges
 
 
 class Measurements(Record):
@@ -260,6 +288,10 @@ class Measurements(Record):
                 raise ValueError(f"{name}: no instrument {r.instrument}")
             if units.setdefault(r.instrument, r.unit()) != r.unit():
                 raise ValueError(f"Instrument {r.instrument} serves records in {units[r.instrument]} and {r.unit()}")
+            if instrument.repeatability is not None and r.dimension == "texture" and (
+                    instrument.repeatability.form != "relative"):
+                raise ValueError(f"{name}: a texture repeatability must be relative to rms")
+            r._repeatability = instrument.repeatability
             bias = instrument.bias
             r._bias = bias
             if bias is None:
@@ -428,7 +460,8 @@ def _check(plan, measurements):
 
 def _conformance(true_range, tolerance):
     """Conforming only if every true value the instrument allows is inside the limits, nonconforming only if every
-    one is outside; otherwise the reading cannot decide. Guard-banded in the manner of ISO 14253-1, with the remaining bias as the only uncertainty."""
+    one is outside; otherwise the reading cannot decide. Guard-banded in the manner of ISO 14253-1, with the
+    instrument's remaining bias and its stated repeatability as the uncertainty."""
     if tolerance is None:
         return None
     low, high = true_range
@@ -504,7 +537,7 @@ def _results(plan, measurements):
         nonconforming += decisions.count("nonconforming")
         indeterminate += decisions.count("indeterminate")
         instrument = measurements.instruments[r.instrument]
-        bias = instrument.bias
+        bias, repeat = instrument.bias, instrument.repeatability
         records.append(dict(record=name, effect=r.effect, dimension=r.dimension, reduction=r.reduction,
                             readings=len(values), count=first[r.effect].count, drawing_value=drawing, as_built_value=r.reduced(),
                             min_value=min(values), max_value=max(values),
@@ -517,6 +550,10 @@ def _results(plan, measurements):
                             instrument=r.instrument, bias_form=None if bias is None else bias.form,
                             bias_value=None if bias is None else bias.value,
                             bias_limit=None if bias is None else bias.limit, calibration=instrument.calibration,
+                            repeatability_form=None if repeat is None else repeat.form,
+                            repeatability_sd=None if repeat is None else repeat.sd,
+                            coverage_factor=None if repeat is None else repeat.coverage_factor,
+                            gauge_study=instrument.gauge_study,
                             export=None if r.source is None else r.source.export,
                             export_file=None if r.source is None else measurements.exports[r.source.export].file,
                             export_sha256=None if r.source is None else measurements.exports[r.source.export].sha256))
@@ -559,16 +596,20 @@ def _number(value, digits=6, sign=False):
 def _limit_text(r):
     if r["outside_limits"] is None:
         return "no limit"
-    if r["bias_limit"] is None:
+    if r["bias_limit"] is None and r["repeatability_sd"] is None:
         return f'{r["outside_limits"]} outside, no guard band'
     return (f'{r["outside_limits"]} outside; with the gauge {r["nonconforming"]} nonconforming, '
             f'{r["indeterminate"]} indeterminate')
 
 
 def _instrument(r):
-    if r["bias_form"] is None:
-        return escape(r["instrument"])
-    return escape(f'{r["instrument"]}, {r["bias_form"]} bias {r["bias_value"]:g} ± {r["bias_limit"]:g}')
+    parts = [r["instrument"]]
+    if r["bias_form"] is not None:
+        parts.append(f'{r["bias_form"]} bias {r["bias_value"]:g} ± {r["bias_limit"]:g}')
+    if r["repeatability_sd"] is not None:
+        sd = f'{r["repeatability_sd"]:g}' + (" of the reading" if r["repeatability_form"] == "relative" else "")
+        parts.append(f'repeatability SD {sd}, k = {r["coverage_factor"]:g}')
+    return escape(", ".join(parts))
 
 
 def _export(r):
@@ -612,8 +653,9 @@ th{background:#173547;color:white}aside{padding:12px;background:#fff4df;border-l
 <h2>Measured records</h2>
 <p>Each record is reduced to one value by its stated statistic, which replaces the drawing value. Readings are
 first corrected for their instrument's stated bias. Unmeasured rows keep their drawing values. Readings outside the
-plan's tolerance are priced and flagged. Where the instrument states its remaining bias, a reading is nonconforming
-only if every true value it allows is outside the limits, and indeterminate if they straddle a limit.</p>""" + table(
+plan's tolerance are priced and flagged. Where the instrument states its remaining bias or its repeatability, a
+reading is nonconforming only if every true value it allows is outside the limits, and indeterminate if they straddle
+a limit. Repeatability widens the reading by k standard deviations before the bias correction.</p>""" + table(
         ["Record", "Effect", "Dimension", "Readings for count", "Drawing", "As built", "Range", "Limits",
          "Drawing / station", "Instrument", "Readings from"], records) + """
 <h2>Pricing by reading</h2>
