@@ -7,6 +7,7 @@ Version 0.9.0.dev0.
 ### Added
 
 - [Inspection exports](docs/guide/studies.md#inspection-exports). A measurement file can take a record's readings from a CSV export, by the ids it lists, instead of listing them. The export is pinned by the SHA-256 of its bytes, and the study stops if they differ. Cells are read strictly, and units and instruments, where the export gives them, are checked against the record. The snapshot keeps the readings and the export's identity, so replay needs no CSV. The example's readings, taken from two synthetic exports, give identical cases and tables.
+- [Export column mapping](docs/guide/studies.md#inspection-exports). An export in another layout is read as it is, keeping its hash: `columns` names the heading for each role, and only mapped headings are read. The example's texture export now uses the ISO 25178 names `Sq` and `Ssk`.
 
 ### Changed
 
