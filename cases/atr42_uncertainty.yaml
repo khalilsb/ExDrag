@@ -19,6 +19,20 @@ sources:
     dimension: ks_um
     distribution: {shape: triangular, low: 8, mode: 10, high: 14}
     source: Synthetic profilometer-to-ks conversion spread
+  wing_rivet_tool:
+    kind: batch
+    effects: [wing_L.fasteners, wing_R.fasteners]
+    dimension: height_mm
+    apply: offset
+    distribution: {shape: uniform, low: -0.1, high: 0.1}
+    source: Synthetic setting spread of one head-forming tool used on both wings
+  paint_lot:
+    kind: batch
+    effects: [wing_L.finish, wing_R.finish, tail_L.finish, tail_R.finish]
+    dimension: ks_um
+    apply: factor
+    distribution: {shape: triangular, low: 0.8, mode: 1.0, high: 1.5}
+    source: Synthetic lot-to-lot spread of one paint batch on the wings and tail
   airspeed:
     kind: operating_point
     field: ktas

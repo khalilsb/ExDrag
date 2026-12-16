@@ -1,8 +1,8 @@
-"""Propagate declared metrology, operating-point and model uncertainty through an inventory plan by seeded sampling.
+"""Propagate declared metrology, batch, operating-point and model uncertainty through an inventory plan by seeded sampling.
 
 Every source states a bounded distribution and where it comes from. Nothing is assumed: plan tolerance limits
-carry no probability and are not sampled here. Each kind of source is sampled alone and then all together, on the
-same draws, so the spread from each kind and their interaction can be told apart.
+carry no probability and are not sampled here. Each kind of source, and each source, is sampled alone and then all
+are sampled together, on the same draws, so the spread from each and their interaction can be told apart.
 """
 from hashlib import sha256
 from html import escape
@@ -21,11 +21,12 @@ from ..provenance import serialize
 from ..records import Key, Positive, Record
 from .plan import Name, dimension_field, load_inventory
 
-KINDS = ("metrology", "operating_point", "model")
+KINDS = ("metrology", "batch", "operating_point", "model")
+DIMENSIONS = Literal["signed_height_mm", "height_mm", "length_mm", "ks_um"]
 TABLES = ("summary", "samples")
 FILES = ("inventory.snapshot.json", "uncertainty.snapshot.json", "uncertainty.json", "index.html",
          *(f"{table}.csv" for table in TABLES))
-RESERVED = {"phase", "set", "sample", "in_scope", "force_N", "counts"}
+RESERVED = {"phase", "level", "set", "sample", "in_scope", "force_N", "counts", "all", "interaction", *KINDS}
 # Below this many in-scope samples a 5% tail holds fewer than ten draws, so no tail percentile is reported.
 TAIL_SAMPLES = 200
 
@@ -57,7 +58,7 @@ class Metrology(Record):
     """Uncertainty of a stated dimension, in plan units. One draw applies to every listed effect."""
     kind: Literal["metrology"]
     effects: list[Key] = Field(min_length=1)
-    dimension: Literal["signed_height_mm", "height_mm", "length_mm", "ks_um"]
+    dimension: DIMENSIONS
     distribution: Distribution
     source: str
 
@@ -74,6 +75,31 @@ class Metrology(Record):
 
     def target(self):
         return dimension_field(self.dimension)
+
+
+class Batch(Record):
+    """One production batch, such as a tool setting or a paint lot: one draw moves every listed effect from its own
+    plan value, together. An offset is in plan units; a factor multiplies. The plan value must be a possible outcome."""
+    kind: Literal["batch"]
+    effects: list[Key] = Field(min_length=1)
+    dimension: DIMENSIONS
+    apply: Literal["offset", "factor"]
+    distribution: Distribution
+    source: str
+
+    @model_validator(mode="after")
+    def contains_plan_value(self):
+        d, identity = self.distribution, 0.0 if self.apply == "offset" else 1.0
+        if not d.low <= identity <= d.high:
+            raise ValueError(f"A batch {self.apply} range must contain {identity:g}, so the plan value can occur")
+        return self
+
+    def target(self):
+        return dimension_field(self.dimension)
+
+    def value(self, plan_value, draw):
+        """The geometry value, in SI, of an effect whose plan value is plan_value, for one draw."""
+        return plan_value + draw / self.target()[1] if self.apply == "offset" else plan_value * draw
 
 
 class OperatingPointSource(Record):
@@ -98,7 +124,7 @@ class Model(Record):
         return self
 
 
-Source = Annotated[Metrology | OperatingPointSource | Model, Field(discriminator="kind")]
+Source = Annotated[Metrology | Batch | OperatingPointSource | Model, Field(discriminator="kind")]
 
 
 class UncertaintyStudy(Record):
@@ -117,8 +143,9 @@ class UncertaintyStudy(Record):
             raise ValueError(f"Source names may not be {', '.join(sorted(RESERVED))}")
         seen = set()
         for name, s in self.sources.items():
-            if s.kind == "metrology":
-                keys = [("metrology", effect, s.dimension) for effect in s.effects]
+            if s.kind in ("metrology", "batch"):
+                # A measured dimension and a production batch on the same dimension are never stacked.
+                keys = [("dimension", effect, s.dimension) for effect in s.effects]
             elif s.kind == "operating_point":
                 keys = [("operating_point", s.field)]
             else:
@@ -170,12 +197,21 @@ def _case(plan, phase, study, values):
     case = plan.model_copy(update={"points": {**plan.points, phase: point}}).build(phase, "nominal")
     primary = {f.effect: f for f in case.features if f.action != "comparison"}
     for name, s in study.sources.items():
-        if s.kind != "metrology" or name not in values:
+        if s.kind not in ("metrology", "batch") or name not in values:
             continue
         field, scale = s.target()
         for effect in s.effects:
-            setattr(primary[effect].geometry, field, values[name] / scale)
+            geometry = primary[effect].geometry
+            value = values[name] / scale if s.kind == "metrology" else s.value(getattr(geometry, field), values[name])
+            setattr(geometry, field, value)
     return case
+
+
+def _physical(dimension, plan_value, value):
+    """The rules Metrology.physical applies to a stated range, applied to one drawn geometry value."""
+    if dimension == "signed_height_mm":
+        return value * plan_value > 0
+    return value > 0 if dimension in ("height_mm", "length_mm") else value >= 0
 
 
 def _check_targets(plan, study, nominal):
@@ -183,7 +219,7 @@ def _check_targets(plan, study, nominal):
     case = plan.build(study.phases[0], "nominal")
     primary = {f.effect: f for f in case.features if f.action != "comparison"}
     for name, s in study.sources.items():
-        if s.kind == "metrology":
+        if s.kind in ("metrology", "batch"):
             field, scale = s.target()
             for effect in s.effects:
                 row = primary.get(effect)
@@ -196,8 +232,13 @@ def _check_targets(plan, study, nominal):
                     if not any(r["effect"] == effect and r["force_N"] is not None for r in result["rows"]):
                         raise ValueError(f"{name}: {effect} is not priced at nominal {phase}")
                 d = s.distribution
-                if not (d.low <= value * scale <= d.high or isclose(value * scale, d.low)
-                        or isclose(value * scale, d.high)):
+                if s.kind == "batch":
+                    for extreme in (s.value(value, d.low), s.value(value, d.high)):
+                        if not _physical(s.dimension, value, extreme):
+                            raise ValueError(f"{name}: {effect} {s.dimension} {value * scale:g} would reach "
+                                             f"{extreme * scale:g} at the end of the batch range")
+                elif not (d.low <= value * scale <= d.high or isclose(value * scale, d.low)
+                          or isclose(value * scale, d.high)):
                     raise ValueError(f"{name}: the plan's {effect} {s.dimension} {value * scale:g} "
                                      f"lies outside the stated range")
         elif s.kind == "model":
@@ -206,11 +247,11 @@ def _check_targets(plan, study, nominal):
                 raise ValueError(f"{name}: method {s.method} prices no row in the sampled phases")
 
 
-def _stats(phase, kind, nominal, totals, out_of_scope):
+def _stats(phase, level, kind, nominal, totals, out_of_scope):
     counts = [t["counts"] for t in totals]
     forces = [t["force_N"] for t in totals]
     n = len(counts)
-    row = dict(phase=phase, set=kind, samples=n + out_of_scope, in_scope=n, out_of_scope=out_of_scope,
+    row = dict(phase=phase, level=level, set=kind, samples=n + out_of_scope, in_scope=n, out_of_scope=out_of_scope,
                nominal_counts=nominal["counts"], nominal_force_N=nominal["force_N"])
     if n < 2:
         return dict(row, mean_counts=None, mean_shift_counts=None, sd_counts=None, variance_counts2=None,
@@ -227,17 +268,17 @@ def _stats(phase, kind, nominal, totals, out_of_scope):
                 mean_force_N=fsum(forces) / n, sd_force_N=sqrt(variance(forces)))
 
 
-def _interaction(nominal, paired, kinds):
-    """What the kinds do not add up to, sample by sample on shared draws.
+def _interaction(nominal, paired, parts):
+    """What the parts (kinds, or single sources) do not add up to, sample by sample on shared draws.
 
-    The additive prediction of sample i is the nominal plus each kind's own change on the same draws. Comparing
-    variances of the joint and additive samples, rather than subtracting the kinds' variances, cancels the chance
-    covariance between independent kinds, which at finite n can be as large as the interaction itself.
+    The additive prediction of sample i is the nominal plus each part's own change on the same draws. Comparing
+    variances of the joint and additive samples, rather than subtracting the parts' variances, cancels the chance
+    covariance between independent parts, which at finite n can be as large as the interaction itself.
     """
-    if any(paired[k] is None for k in [*kinds, "all"]):
+    if any(paired[k] is None for k in [*parts, "all"]):
         return dict(mean_shift_counts=None, variance_counts2=None)
     joint = paired["all"]
-    additive = [nominal + fsum(paired[k][i] - nominal for k in kinds) for i in range(len(joint))]
+    additive = [nominal + fsum(paired[k][i] - nominal for k in parts) for i in range(len(joint))]
     return dict(mean_shift_counts=(fsum(joint) - fsum(additive)) / len(joint),
                 variance_counts2=variance(joint) - variance(additive))
 
@@ -251,33 +292,40 @@ def _results(plan, study):
     draws = study.draws()
     names = list(study.sources)
     summary, samples = [], []
+    kinds = study.kinds()
+    sets = [("kind", k, [n for n in names if study.sources[n].kind == k]) for k in kinds]
+    sets += [("source", n, [n]) for n in names] + [("all", "all", names)]
     for phase in study.phases:
         base = nominal[phase]
         reference = _total(base, {})
         scope = _scope(base)
-        paired = {}
-        for kind in [*study.kinds(), "all"]:
-            active = [n for n in names if kind == "all" or study.sources[n].kind == kind]
-            case_changing = [n for n in active if study.sources[n].kind != "model"]
-            totals, out = [], 0
-            for i in range(study.samples):
-                values = {n: draws[n][i] for n in active}
-                factors = {study.sources[n].method: values[n] for n in active if study.sources[n].kind == "model"}
-                result = evaluate(_case(plan, phase, study, values)) if case_changing else base
-                in_scope = _scope(result) == scope
-                total = _total(result, factors) if in_scope else None
-                if in_scope:
-                    totals.append(total)
-                else:
-                    out += 1
-                samples.append(dict(phase=phase, set=kind, sample=i, in_scope=in_scope,
+        paired, evaluated = {}, {}
+        for level, name, active in sets:
+            # A set drawing the same sources as an earlier one, such as a kind with one source, reuses its samples.
+            if frozenset(active) not in evaluated:
+                case_changing = [n for n in active if study.sources[n].kind != "model"]
+                rows = []
+                for i in range(study.samples):
+                    values = {n: draws[n][i] for n in active}
+                    factors = {study.sources[n].method: values[n] for n in active
+                               if study.sources[n].kind == "model"}
+                    result = evaluate(_case(plan, phase, study, values)) if case_changing else base
+                    in_scope = _scope(result) == scope
+                    rows.append((values, _total(result, factors) if in_scope else None))
+                evaluated[frozenset(active)] = rows
+            rows = evaluated[frozenset(active)]
+            totals = [t for _, t in rows if t is not None]
+            out = len(rows) - len(totals)
+            for i, (values, total) in enumerate(rows):
+                samples.append(dict(phase=phase, level=level, set=name, sample=i, in_scope=total is not None,
                                     force_N=None if total is None else total["force_N"],
                                     counts=None if total is None else total["counts"],
                                     **{n: values.get(n) for n in names}))
-            stats = _stats(phase, kind, reference, totals, out)
-            summary.append(stats)
-            paired[kind] = [t["counts"] for t in totals] if out == 0 else None
-        summary.append(dict(phase=phase, set="interaction", **_interaction(reference["counts"], paired, study.kinds())))
+            summary.append(_stats(phase, level, name, reference, totals, out))
+            paired[name] = [t["counts"] for t in totals] if out == 0 else None
+        for level, parts in (("kind", kinds), ("source", names)):
+            summary.append(dict(phase=phase, level=level, set="interaction",
+                                **_interaction(reference["counts"], paired, parts)))
     limit = study.max_standard_error_counts
     if limit is not None:
         for row in summary:
@@ -286,7 +334,7 @@ def _results(plan, study):
                                  f"{row['se_mean_counts']} counts exceeds the limit {limit:g}")
     columns = list(summary[0])
     summary = [{c: row.get(c) for c in columns} for row in summary]
-    return dict(version="1", summary=summary, samples=samples)
+    return dict(version="2", summary=summary, samples=samples)
 
 
 def _number(value, digits=6, sign=False):
@@ -304,6 +352,8 @@ def render(result, plan, study):
         mode = "" if d.mode is None else f", mode {d.mode:g}"
         if s.kind == "metrology":
             target = f"{', '.join(s.effects)} · {s.dimension}"
+        elif s.kind == "batch":
+            target = f"{', '.join(s.effects)} · {s.dimension} {s.apply}"
         elif s.kind == "operating_point":
             target = f"{s.field} offset"
         else:
@@ -315,10 +365,11 @@ def render(result, plan, study):
     rows = []
     for r in result["summary"]:
         if r["set"] == "interaction":
-            rows.append([r["phase"], "interaction", "", "", _number(r["mean_shift_counts"], sign=True), "", "",
-                         _number(r["variance_counts2"], 9, True), "", ""])
+            rows.append([r["phase"], f'interaction by {r["level"]}', "", "", _number(r["mean_shift_counts"], sign=True),
+                         "", "", _number(r["variance_counts2"], 9, True), "", ""])
             continue
-        rows.append([r["phase"], r["set"].replace("_", " "), f'{r["in_scope"]} / {r["samples"]}',
+        label = r["set"].replace("_", " ") if r["level"] != "source" else f'<code>{escape(r["set"])}</code>'
+        rows.append([r["phase"], label, f'{r["in_scope"]} / {r["samples"]}',
                      _number(r["nominal_counts"]), _number(r["mean_shift_counts"], sign=True), _number(r["sd_counts"]),
                      _number(r["se_mean_counts"]), _number(r["variance_counts2"], 9), _number(r["p05_counts"]),
                      _number(r["p95_counts"])])
@@ -334,10 +385,11 @@ th{background:#173547;color:white}aside{padding:12px;background:#fff4df;border-l
         f"{study.samples} samples per set</p><aside>{escape(study.applicability)}</aside>" + """
 <p><a href="summary.csv">Summary</a> · <a href="samples.csv">Every sample</a> · <a href="uncertainty.json">Full results</a></p>
 <h2>Sources</h2>""" + table(["Name", "Kind", "Target", "Distribution", "Source"], sources) + """
-<h2>Drag counts by source kind</h2>
-<p>Each kind is sampled alone, then all together, on the same draws. Counts are on each sample's own
+<h2>Drag counts by source kind and by source</h2>
+<p>Each kind and each source is sampled alone, then all together, on the same draws. Counts are on each sample's own
 freestream pressure; <a href="summary.csv">the summary</a> also gives force. Interaction compares all
-together with the nominal plus each kind's own change on the same draw: the difference in mean and in variance.
+together with the nominal plus each kind's, or each source's, own change on the same draw: the difference in mean and
+in variance.
 Tail percentiles need at least """ + str(TAIL_SAMPLES) + """
 in-scope samples. A sample that changes coverage is out of scope and is never averaged.</p>""" + table(
         ["Phase", "Set", "In scope", "Nominal", "Mean shift", "SD", "SE of mean", "Variance", "P5", "P95"], rows) \
