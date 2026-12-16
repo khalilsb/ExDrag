@@ -259,11 +259,11 @@ With `columns`, only the mapped headings are read: `id`, and `value` or both `rm
 
 | Export field | Meaning |
 |---|---|
-| `file` | The file name beside the measurement file: `.csv`, `.tsv` or `.txt`, with no folder |
+| `file` | The file name beside the measurement file: `.csv`, `.tsv` or `.txt` in any case, with no folder. The whole file must be UTF-8, including lines and columns that are not read. |
 | `sha256` | The SHA-256 of the file's bytes |
 | `delimiter` | `comma` (default), `semicolon` or `tab` |
 | `decimal` | `point` (default) or `comma`. A decimal comma needs a semicolon or tab delimiter. With it, `1,5` reads as 1.5 and `1.5` is refused, as is any digit grouping such as `1.234,5`. |
-| `heading_line` | The line that holds the headings, counted from 1 (default). Lines above it are skipped whatever they hold; error messages count lines in the whole file. |
+| `heading_line` | The line that holds the headings, counted from 1 (default). Lines above it are skipped whatever they hold; error messages count lines in the whole file. Every line below it must be a full row, so a trailer such as an end-of-report line is refused. |
 | `columns` | Optional heading for each role, above |
 
 - **Identity.** The file sits beside the measurement file and is named without a folder. If its bytes do not match the stated SHA-256 the study stops, so no reading changes unless the measurement file changes too. Compute the hash with `sha256sum file.csv` or `python -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" file.csv`. Keep the bytes as exported: an editor or checkout that converts line endings changes the hash.

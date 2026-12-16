@@ -412,8 +412,9 @@ class Exports(unittest.TestCase):
         report_export = dict(delimiter="semicolon", decimal="comma", heading_line=4,
                              columns=dict(id="FEATURE", value="READING", unit="UNIT"))
         with TemporaryDirectory() as folder:
-            m = load_measurements(exported(folder, report, export=report_export))
-            self.assertEqual(m.records["c"].readings, [0.52, 0.55, 0.48])
+            for text in (report, report.replace("\n", "\r\n")):
+                m = load_measurements(exported(folder, text, export=report_export, name="REPORT.CSV"))
+                self.assertEqual(m.records["c"].readings, [0.52, 0.55, 0.48])
             tabs = GAUGE.replace(",", "\t")
             m = load_measurements(exported(folder, tabs, export=dict(delimiter="tab"), name="survey.txt"))
             self.assertEqual(m.records["c"].readings, [0.52, 0.55, 0.48])
@@ -422,6 +423,12 @@ class Exports(unittest.TestCase):
                 load_measurements(exported(folder, report.replace("0,55", "0.55"), export=report_export))
             with self.assertRaisesRegex(ValueError, "READING '1.234,5' is not a number with a decimal comma"):
                 load_measurements(exported(folder, report.replace("0,55", "1.234,5"), export=report_export))
+            # Only lines above the headings are skipped: a trailer below the data must still be a full row.
+            with self.assertRaisesRegex(ValueError, "line 8: 1 cells for 3 columns"):
+                load_measurements(exported(folder, report + "End of report\n", export=report_export))
+            with self.assertRaisesRegex(ValueError, "survey.csv is not UTF-8 text"):
+                load_measurements(exported(folder, ("Temp 20\xb0C\n" + report).encode("cp1252"),
+                                           export=report_export | dict(heading_line=5)))
             with self.assertRaisesRegex(ValueError, "survey.csv ends before its heading line 9"):
                 load_measurements(exported(folder, report, export=report_export | dict(heading_line=9)))
             with self.assertRaisesRegex(ValueError, "A decimal comma needs a semicolon or tab delimiter"):

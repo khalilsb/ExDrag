@@ -142,7 +142,7 @@ class Columns(Record):
 class Export(Record):
     """A controlled inspection export: a delimited text file beside the measurement file, pinned by the SHA-256 of
     its bytes. Without columns, its headings are the role names; with them, only the mapped headings are read."""
-    file: Annotated[str, Field(pattern=r"^[^/\\:]+\.(csv|tsv|txt)$")]
+    file: Annotated[str, Field(pattern=r"^[^/\\:]+\.(?i:csv|tsv|txt)$")]
     sha256: Hash
     delimiter: Literal["comma", "semicolon", "tab"] = "comma"
     decimal: Literal["point", "comma"] = "point"
