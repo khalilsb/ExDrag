@@ -1,8 +1,13 @@
 # Release history
 
-## Unreleased · v0.9 development
+## 0.9.0 · Inspection exports, repeatability in the guard band, CFD edge stability
 
-Version 0.9.0.dev0.
+**Format change, as-built results and flow stations only.** The case schema (0.3), inventory plan, measurement files (version 2), uncertainty statements and catalog are unchanged, and no drag value changed. As-built results are version 3, and the flow study's `stations.csv` gains `edge_shift`. The reference bundles were regenerated for the version string only.
+
+### Migration from 0.8
+
+- Cases, plans, measurement files, uncertainty statements and flow inputs need no change. An extracted line that sets `max_edge_disagreement` is priced as before; consider adding `max_edge_shift`.
+- 0.8 case folders and uncertainty study folders verify under 0.9.0. Inventory, flow and as-built study folders replay their cases, which carry the package version, so verify them with 0.8.0. Reruns carry the new package version; their ledgers are unchanged.
 
 ### Added
 
