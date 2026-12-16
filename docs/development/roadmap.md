@@ -6,7 +6,7 @@ At every design review the program needs three answers. Which physical features 
 
 The priorities below set exit criteria. Dates, acceptance tolerances and ownership belong to the program.
 
-## Status · 0.9 development
+## Status · 0.9.0
 
 | Capability | State |
 |---|---|
@@ -17,7 +17,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | Manufacturing sensitivity ranking | Released in 0.5. See the [inventory example](../examples/atr42-inventory.md#tolerance-ranking). |
 | Prescribed local flow and supplied profiles | Released in 0.5. See the [local-flow example](../examples/atr42-local-flow.md). |
 | Typed flight condition (schema 0.2), with attitude, CG, flap and power per propeller | Released in 0.5. See [operating point](../guide/cases.md#operating-point). |
-| CFD profile reduction: edge, thickness, quality, and mesh checks on the station and on the drag | Released in 0.5. See [extracted CFD profiles](../theory/flow.md#extracted-cfd-profiles). |
+| CFD profile reduction: edge, thickness, quality, and mesh checks on the station and on the drag | Released in 0.5. See [extracted CFD profiles](../theory/flow.md#extracted-cfd-profiles). Edge stability added in 0.9. |
 | Bodies on walls: effective pressure below and above the layer, Hoerner's square plate, supplied coefficients | Released in 0.6. See [wall body](../theory/methods.md#bodies-on-walls). Plane-wall drag only; installed antenna and probe data are still needed. |
 | Partially overlapping transition footprints (schema 0.3) | Released in 0.6. See [transition strip](../theory/methods.md#surfaces-and-transition). Known perturbations conserve transition area. |
 | Critical-onset comparison for rough walls | Released in 0.5. See the [onset regime](../theory/flow.md#rough-wall). The priced closure is unchanged until coupon data decide the onset. |
@@ -27,8 +27,8 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | Seeded uncertainty: metrology, operating point and model, separated by kind, with convergence | Released in 0.6. See [uncertainty studies](../guide/studies.md#uncertainty-studies). The distributions in the example are synthetic. The performance export is not started. |
 | Shared tooling and finish batches, and sets by single source | Released in 0.7. A batch moves whole rows; scatter between the items of one row is not represented. |
 | Listed values as an uncertainty distribution | Released in 0.8. See [uncertainty studies](../guide/studies.md#uncertainty-studies). |
-| Inspection exports read directly, pinned by SHA-256 | In 0.9 development. See [inspection exports](../guide/studies.md#inspection-exports). An export in another layout maps its headings and states its delimiter, decimal mark and heading line. No lines below the data. Spreadsheet workbooks and text aligned without a delimiter are not read. |
-| Instrument bias correction and gauge uncertainty, one draw per instrument | Released in 0.8. See [as-built studies](../guide/studies.md#as-built-studies). Repeatability is taken from the readings. Limits are also decided with a [guard band](../guide/studies.md#as-built-studies) from the remaining bias and, in 0.9 development, a stated repeatability. Repeatability is not yet computed from marked repeat readings. |
+| Inspection exports read directly, pinned by SHA-256 | Released in 0.9. See [inspection exports](../guide/studies.md#inspection-exports). An export in another layout maps its headings and states its delimiter, decimal mark and heading line. No lines below the data. Spreadsheet workbooks and text aligned without a delimiter are not read. |
+| Instrument bias correction and gauge uncertainty, one draw per instrument | Released in 0.8. See [as-built studies](../guide/studies.md#as-built-studies). Repeatability is taken from the readings. Limits are also decided with a [guard band](../guide/studies.md#as-built-studies) from the remaining bias and, from 0.9, a stated repeatability. Repeatability is not yet computed from marked repeat readings. |
 | As-built uncertainty from resampled readings | Released in 0.7. See [how firmly the readings fix it](../examples/atr42-as-built.md#how-firmly-the-readings-fix-it). Gauge bias is added in 0.8; surface representativeness is not included. |
 
 ## Priorities

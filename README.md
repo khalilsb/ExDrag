@@ -1,6 +1,6 @@
 # ExDrag
 
-**Traceable excrescence drag buildup for aircraft programs · v0.9 development · Python 3.10+**
+**Traceable excrescence drag buildup for aircraft programs · v0.9.0 · Python 3.10+**
 
 ExDrag estimates the drag of small surface features: steps, gaps, fasteners, finish, lost laminar flow and cooling flows. Each feature is reported as force, drag area, $\Delta C_D$ and drag counts against a named aerodynamic baseline. Every row keeps its method, pressure and area basis, owner and coverage status. Engineers can then explain each change in drag between design revisions, production surveys and flight-test configurations.
 
