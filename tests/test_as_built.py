@@ -265,7 +265,7 @@ if __name__ == "__main__":
 
 def repeatable(form, sd, coverage, bias=None):
     """Instrument t with a stated repeatability and, optionally, a bias from biased()."""
-    instrument = dict(description="t", gauge_study="t", repeatability=dict(form=form, sd=sd, coverage=coverage))
+    instrument = dict(description="t", gauge_study="t", repeatability=dict(form=form, sd=sd, coverage_factor=coverage))
     return {"t": instrument | ({k: v for k, v in bias["t"].items() if k != "description"} if bias else {})}
 
 
@@ -297,7 +297,7 @@ class Repeatability(unittest.TestCase):
         self.assertEqual([r["conformance"] for r in result["readings"]],
                          ["conforming", "indeterminate", "nonconforming"])
         row = result["records"][0]
-        self.assertEqual((row["bias_limit"], row["repeatability_sd"], row["coverage"]), (None, 0.005, 2))
+        self.assertEqual((row["bias_limit"], row["repeatability_sd"], row["coverage_factor"]), (None, 0.005, 2))
         self.assertEqual((row["nonconforming"], row["indeterminate"]), (1, 1))
 
     def test_pricing_and_the_plain_classification_are_unchanged(self):
@@ -330,16 +330,17 @@ class Repeatability(unittest.TestCase):
     def test_repeatability_is_well_formed(self):
         with self.assertRaisesRegex(ValueError, "needs the gauge study it comes from"):
             measurements(dict(c=record([0.5])), {"t": dict(description="t", repeatability=dict(
-                form="absolute", sd=0.01, coverage=2))})
-        for change, message in ((dict(sd=0), "greater than 0"), (dict(coverage=0), "greater than 0"),
+                form="absolute", sd=0.01, coverage_factor=2))})
+        for change, message in ((dict(sd=0), "greater than 0"), (dict(coverage_factor=0), "greater than 0"),
+                                (dict(form="relative", sd=5), "not a percentage"),
                                 (dict(form="percent"), "'absolute' or 'relative'")):
             stated = repeatable("absolute", 0.01, 2)
             stated["t"]["repeatability"] |= change
             with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
                 measurements(dict(c=record([0.5])), stated)
         missing = repeatable("absolute", 0.01, 2)
-        del missing["t"]["repeatability"]["coverage"]
-        with self.assertRaisesRegex(ValueError, "coverage"):
+        del missing["t"]["repeatability"]["coverage_factor"]
+        with self.assertRaisesRegex(ValueError, "coverage_factor"):
             measurements(dict(c=record([0.5])), missing)
 
 

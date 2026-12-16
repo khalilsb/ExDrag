@@ -112,10 +112,16 @@ class Repeatability(Record):
     reading, and the coverage factor that widens a reading by it in the guard band."""
     form: Literal["absolute", "relative"]
     sd: Positive
-    coverage: Positive
+    coverage_factor: Positive
+
+    @model_validator(mode="after")
+    def fraction(self):
+        if self.form == "relative" and self.coverage_factor * self.sd >= 1:
+            raise ValueError("A relative sd is a fraction of the reading, not a percentage; k times it must stay below 1")
+        return self
 
     def half_width(self, reading):
-        return self.coverage * self.sd * (abs(reading) if self.form == "relative" else 1.0)
+        return self.coverage_factor * self.sd * (abs(reading) if self.form == "relative" else 1.0)
 
 
 class Instrument(Record):
@@ -546,7 +552,8 @@ def _results(plan, measurements):
                             bias_limit=None if bias is None else bias.limit, calibration=instrument.calibration,
                             repeatability_form=None if repeat is None else repeat.form,
                             repeatability_sd=None if repeat is None else repeat.sd,
-                            coverage=None if repeat is None else repeat.coverage, gauge_study=instrument.gauge_study,
+                            coverage_factor=None if repeat is None else repeat.coverage_factor,
+                            gauge_study=instrument.gauge_study,
                             export=None if r.source is None else r.source.export,
                             export_file=None if r.source is None else measurements.exports[r.source.export].file,
                             export_sha256=None if r.source is None else measurements.exports[r.source.export].sha256))
@@ -601,7 +608,7 @@ def _instrument(r):
         parts.append(f'{r["bias_form"]} bias {r["bias_value"]:g} ± {r["bias_limit"]:g}')
     if r["repeatability_sd"] is not None:
         sd = f'{r["repeatability_sd"]:g}' + (" of the reading" if r["repeatability_form"] == "relative" else "")
-        parts.append(f'repeatability SD {sd}, k = {r["coverage"]:g}')
+        parts.append(f'repeatability SD {sd}, k = {r["coverage_factor"]:g}')
     return escape(", ".join(parts))
 
 

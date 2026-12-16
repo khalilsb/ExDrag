@@ -14,7 +14,7 @@ Version 0.9.0.dev0.
 
 ### Changed
 
-- As-built results are version 3: `records.csv` gains `export`, `export_file` and `export_sha256`, empty for listed readings, and the instrument's `repeatability_form`, `repeatability_sd`, `coverage` and `gauge_study`; the page names them. The measurement snapshot gains `exports` and each record's `source`. Measurement files need no change, and with listed readings every other value is unchanged.
+- As-built results are version 3: `records.csv` gains `export`, `export_file` and `export_sha256`, empty for listed readings, and the instrument's `repeatability_form`, `repeatability_sd`, `coverage_factor` and `gauge_study`; the page names them. The measurement snapshot gains `exports`, each record's `source`, and each instrument's `gauge_study` and `repeatability`. Measurement files need no change, and with listed readings every other value is unchanged.
 
 ## 0.8.0 · Instrument bias, gauge uncertainty, listed values, guard-banded limits
 
