@@ -1,8 +1,15 @@
 # Release history
 
-## Unreleased · v0.7 development
+## 0.7.0 · Increment tables, uncertainty batches, as-built uncertainty
 
-Version 0.7.0.dev0.
+**Format change, studies only.** The case schema (0.3), inventory plan and catalog are unchanged, and no drag value changed. Uncertainty results are version 2. The reference bundles were regenerated for the version string only.
+
+### Migration from 0.6
+
+- Cases, plans and measurement files need no change.
+- In uncertainty statements, rename any source called after a kind, `all`, `interaction` or `level`.
+- Readers of uncertainty `summary.csv` and `samples.csv` should select rows by the new `level` column; `interaction` appears once per level.
+- Verify 0.6 run folders with 0.6.0 before upgrading. Reruns under 0.7.0 carry new package and input identities.
 
 ### Added
 
