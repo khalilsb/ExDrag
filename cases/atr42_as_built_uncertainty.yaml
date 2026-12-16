@@ -1,4 +1,4 @@
-# Synthetic: how well the synthetic left-wing readings fix the as-built drag. The readings are those of
+# Synthetic: how well the synthetic left-wing readings and gauges fix the as-built drag. The readings are those of
 # atr42_wing_measurements.yaml; nothing here is measured. Read docs/guide/studies.md#uncertainty-studies.
 version: "1"
 id: atr42_as_built_uncertainty
@@ -20,3 +20,15 @@ sources:
     kind: measured
     record: paint
     source: Record paint, six synthetic texture patches
+  step_gauge:
+    kind: gauge
+    instrument: step_gauge
+    source: Instrument step_gauge, synthetic remaining bias within 0.02 mm
+  dial_gauge:
+    kind: gauge
+    instrument: dial_gauge
+    source: Instrument dial_gauge, synthetic remaining bias within 0.01 mm
+  profilometer:
+    kind: gauge
+    instrument: profilometer
+    source: Instrument profilometer, synthetic rms scale within 5%

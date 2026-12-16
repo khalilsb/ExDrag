@@ -20,9 +20,11 @@ def record(readings, reduction="mean", **changes):
     return {**COVER, "reduction": reduction, "readings": readings, **changes}
 
 
-def measurements(records):
-    return Measurements.model_validate(dict(version="1", id="test", article="t", date="t", applicability="Test only",
-                                            records=records))
+def measurements(records, instruments=None):
+    """Every named instrument without a bias unless instruments states it."""
+    stated = {r["instrument"]: dict(description="t") for r in records.values()} | (instruments or {})
+    return Measurements.model_validate(dict(version="2", id="test", article="t", date="t", applicability="Test only",
+                                            instruments=stated, records=records))
 
 
 def ledger(result):
@@ -52,7 +54,7 @@ class AsBuilt(unittest.TestCase):
                 records[effect.replace(".", "_").lower()] = dict(
                     effect=effect, dimension=tolerance.dimension, reduction="mean", readings=[tolerance.low],
                     drawing_revision=tolerance.drawing_revision, inspection_station=tolerance.inspection_station,
-                    instrument="t")
+                    instrument="t_" + tolerance.dimension.rsplit("_", 1)[1])
         result, cases = _results(self.plan, measurements(records))
         for phase, (_, built) in zip(self.plan.points, cases[1::2]):
             low = ledger(evaluate(self.plan.build(phase, "low")))
@@ -154,6 +156,65 @@ class AsBuilt(unittest.TestCase):
                     verify(out)
                 path.write_bytes(original)
             self.assertEqual(verify(out), 6)
+
+
+def biased(form, value, limit=0.0):
+    return {"t": dict(description="t", calibration="t", bias=dict(form=form, value=value, limit=limit))}
+
+
+class Instruments(unittest.TestCase):
+    """A stated bias corrects every reading taken with the instrument, exactly as if the readings were corrected."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plan = load_inventory(PLAN)
+
+    def test_a_known_bias_equals_corrected_readings(self):
+        raw = [0.52, 0.58, 0.61]
+        for form, value, corrected in (("offset", 0.03, [h - 0.03 for h in raw]),
+                                       ("factor", 1.04, [h / 1.04 for h in raw])):
+            with self.subTest(form=form):
+                biased_result, biased_cases = _results(self.plan, measurements(dict(c=record(raw)), biased(form, value)))
+                plain_result, plain_cases = _results(self.plan, measurements(dict(c=record(corrected))))
+                for x, y in zip(biased_cases, plain_cases):
+                    for key, row in ledger(x[1]).items():
+                        self.assertAlmostEqual(row["force_N"] or 0, ledger(y[1])[key]["force_N"] or 0, places=12)
+                self.assertEqual([r["raw_value"] for r in biased_result["readings"]], raw)
+                for r, c in zip(biased_result["readings"], corrected):
+                    self.assertAlmostEqual(r["value"], c, places=15)
+                built = next(f for f in biased_cases[1][0].features if f.effect == "access_L.laps")
+                self.assertIn(f"corrected for t {form} bias", built.evidence)
+                self.assertEqual(biased_result["records"][0]["bias_value"], value)
+
+    def test_texture_bias_scales_rms(self):
+        patch = dict(effect="wing_L.finish", dimension="texture", reduction="mean", drawing_revision="DEMO-WING-A",
+                     inspection_station="t", instrument="t", readings=[dict(rms_um=1.6, skewness=0.1)])
+        m = measurements(dict(p=patch), biased("factor", 1.1))
+        expected = equivalent_sand_grain(rms_m=1.6e-6 / 1.1, skewness=0.1) * 1e6
+        self.assertAlmostEqual(m.records["p"].reduced(), expected, places=12)
+        with self.assertRaisesRegex(ValueError, "texture bias must be a factor"):
+            measurements(dict(p=patch), biased("offset", 0.1))
+
+    def test_instruments_are_well_formed(self):
+        bad = [
+            (dict(c=record([0.5])), {"t": dict(description="t", bias=dict(form="offset", value=0, limit=0.1))},
+             "calibration"),
+            (dict(c=record([0.5])), biased("factor", 0.5, 0.5), "stay positive"),
+            (dict(c=record([0.5])), biased("offset", 0.4, 0.2), "corrected for a t bias of 0.6"),
+            (dict(c=record([0.5], instrument="absent")), {"absent": None}, ""),
+            (dict(c=record([0.5]), h=dict(effect="wing_L.fasteners", dimension="height_mm", reduction="mean",
+                                          readings=[1.0], drawing_revision="t", inspection_station="t",
+                                          instrument="t"),
+                  f=dict(effect="wing_L.finish", dimension="ks_um", reduction="mean", readings=[8.0],
+                         drawing_revision="t", inspection_station="t", instrument="t")), None, "serves records in mm"),
+        ]
+        for records, instruments, message in bad:
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                if instruments == {"absent": None}:
+                    Measurements.model_validate(dict(version="2", id="x", article="t", date="t", applicability="t",
+                                                     instruments={"t": dict(description="t")}, records=records))
+                else:
+                    measurements(records, instruments)
 
 
 if __name__ == "__main__":

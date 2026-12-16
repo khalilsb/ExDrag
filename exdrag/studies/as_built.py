@@ -10,14 +10,14 @@ from math import fsum, isclose
 from statistics import median
 from typing import Annotated, Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, PrivateAttr, model_validator
 
 from ..accounting import evaluate, normalize
 from ..artifacts import check_manifest, write_csv, write_manifest
 from ..io import load_data, verify_results, write_results
 from ..methods import Unsupported, calculate
 from ..provenance import serialize
-from ..records import Key, Positive, Record
+from ..records import Key, Nonnegative, Positive, Record
 from ..roughness import equivalent_sand_grain
 from ..schema import Case
 from .common import compare
@@ -46,29 +46,87 @@ def reduce(values, reduction):
     return max(values, key=abs)
 
 
+def _physical(dimension, values):
+    """Refuse values no surface can have: a zero or mixed-sign step, a nonpositive size, a negative roughness."""
+    if dimension == "signed_height_mm":
+        if any(v == 0 for v in values) or len({v > 0 for v in values}) > 1:
+            raise ValueError("Signed heights must be nonzero and share one sign")
+    elif dimension in ("height_mm", "length_mm") and min(values) <= 0:
+        raise ValueError(f"{dimension} readings must be positive")
+    elif dimension == "ks_um" and min(values) < 0:
+        raise ValueError("Roughness readings may not be negative")
+
+
+class Bias(Record):
+    """A calibrated instrument bias: a reading is the true value plus value (offset) or times value (factor).
+
+    Readings are corrected by value. Limit is the half-width of the bias left after correction; nothing is assumed
+    about its distribution here. The units are those of the readings, and a factor on a texture acts on rms.
+    """
+    form: Literal["offset", "factor"]
+    value: float
+    limit: Nonnegative
+
+    @model_validator(mode="after")
+    def positive_factor(self):
+        if self.form == "factor" and self.value - self.limit <= 0:
+            raise ValueError("A factor bias must stay positive over its limit")
+        return self
+
+    def range(self):
+        return self.value - self.limit, self.value + self.limit
+
+    def corrects(self):
+        """Whether the stated bias changes a reading."""
+        return self.value != (0.0 if self.form == "offset" else 1.0)
+
+    def correct(self, reading, actual=None):
+        """The true value of one reading, for the stated bias or a given actual one."""
+        bias = self.value if actual is None else actual
+        return reading - bias if self.form == "offset" else reading / bias
+
+    def redraw(self, corrected, actual):
+        """A value corrected for the stated bias, corrected instead for an actual one. Exact for any reduction,
+        because an offset or a positive factor commutes with mean, median and largest magnitude of one sign."""
+        return self.correct(corrected + self.value if self.form == "offset" else corrected * self.value, actual)
+
+
+class Instrument(Record):
+    """A named instrument. Records taken with it share its bias."""
+    description: str
+    calibration: str | None = None
+    bias: Bias | None = None
+
+    @model_validator(mode="after")
+    def traceable(self):
+        if self.bias is not None and self.calibration is None:
+            raise ValueError("A stated bias needs the calibration it comes from")
+        return self
+
+
 class Measured(Record):
-    """Raw readings of one dimension of one primary effect, in plan units, with where they were taken."""
+    """Raw readings of one dimension of one primary effect, in plan units, with where and how they were taken."""
     effect: Key
     dimension: Literal["signed_height_mm", "height_mm", "length_mm", "ks_um", "texture"]
     reduction: Literal["mean", "median", "largest_magnitude"]
     readings: list[float] | list[Texture] = Field(min_length=1)
     drawing_revision: str
     inspection_station: str
-    instrument: str
+    instrument: Name
+    _bias: Bias | None = PrivateAttr(default=None)
 
     @model_validator(mode="after")
     def physical(self):
         texture = self.dimension == "texture"
         if any(isinstance(r, Texture) != texture for r in self.readings):
             raise ValueError("Texture readings are {rms_um, skewness}; every other dimension takes numbers")
-        if self.dimension == "signed_height_mm":
-            if any(r == 0 for r in self.readings) or len({r > 0 for r in self.readings}) > 1:
-                raise ValueError("Signed heights must be nonzero and share one sign")
-        elif self.dimension in ("height_mm", "length_mm") and min(self.readings) <= 0:
-            raise ValueError(f"{self.dimension} readings must be positive")
-        elif self.dimension == "ks_um" and min(self.readings) < 0:
-            raise ValueError("Roughness readings may not be negative")
+        if not texture:
+            _physical(self.dimension, self.readings)
         return self
+
+    def unit(self):
+        """What an instrument must measure to serve this record."""
+        return "texture" if self.dimension == "texture" else self.dimension.rsplit("_", 1)[1]
 
     def limit_dimension(self):
         """The tolerance dimension these readings are checked against."""
@@ -77,29 +135,58 @@ class Measured(Record):
     def target(self):
         return dimension_field(self.limit_dimension())
 
-    def values(self):
-        """Each reading in the plan unit of its limit dimension (µm of ks for texture)."""
+    def raw_values(self):
+        """Each reading as taken, in the plan unit of its limit dimension (µm of ks for texture)."""
         if self.dimension == "texture":
             return [r.ks_m() * 1e6 for r in self.readings]
         return list(self.readings)
 
-    def reduced(self):
-        return reduce(self.values(), self.reduction)
+    def values(self, actual=None):
+        """Each reading corrected for its instrument's stated bias, or for a given actual bias."""
+        if self._bias is None:
+            return self.raw_values()
+        # A texture bias is a factor on rms; k_s is proportional to rms, so it scales k_s alike.
+        return [self._bias.correct(v, actual) for v in self.raw_values()]
+
+    def reduced(self, actual=None):
+        return reduce(self.values(actual), self.reduction)
 
 
 class Measurements(Record):
-    version: Literal["1"]
+    version: Literal["2"]
     id: Name
     article: str
     date: str
     applicability: str
+    instruments: dict[Name, Instrument] = Field(min_length=1)
     records: dict[Name, Measured] = Field(min_length=1)
 
     @model_validator(mode="after")
-    def one_record_per_target(self):
+    def linked(self):
         targets = [(r.effect, r.target()[0]) for r in self.records.values()]
         if len(set(targets)) != len(targets):
             raise ValueError("Two records measure the same dimension of one effect")
+        units = {}
+        for name, r in self.records.items():
+            instrument = self.instruments.get(r.instrument)
+            if instrument is None:
+                raise ValueError(f"{name}: no instrument {r.instrument}")
+            if units.setdefault(r.instrument, r.unit()) != r.unit():
+                raise ValueError(f"Instrument {r.instrument} serves records in {units[r.instrument]} and {r.unit()}")
+            bias = instrument.bias
+            r._bias = bias
+            if bias is None:
+                continue
+            if r.dimension == "texture" and bias.form != "factor":
+                raise ValueError(f"{name}: a texture bias must be a factor on rms")
+            for actual in (bias.value, *bias.range()):
+                try:
+                    corrected = r.values(actual)
+                    _physical(r.limit_dimension(), corrected)
+                    if r.dimension == "signed_height_mm" and corrected[0] * r.readings[0] < 0:
+                        raise ValueError("A correction may not change the sign of a step")
+                except ValueError as exc:
+                    raise ValueError(f"{name}: corrected for a {r.instrument} bias of {actual:g}: {exc}") from None
         return self
 
 
@@ -126,7 +213,7 @@ def _check(plan, measurements):
         drawing = getattr(row.geometry, field, None)
         if drawing is None:
             raise ValueError(f"{name}: {r.effect} has no {field}")
-        if r.dimension == "signed_height_mm" and r.readings[0] * drawing < 0:
+        if r.dimension == "signed_height_mm" and r.values()[0] * drawing < 0:
             raise ValueError(f"{name}: readings on {r.effect} have the opposite sign to the drawing")
         tolerance = _limits(plan, r)
         if tolerance is not None and (tolerance.drawing_revision, tolerance.inspection_station) != (
@@ -157,6 +244,9 @@ def _as_built(plan, phase, measurements):
         label = "ks_um from texture" if r.dimension == "texture" else r.dimension
         trace = (f"As built {measurements.id} / {name} / {r.drawing_revision} / {r.inspection_station} / "
                  f"{label}={value:g} ({r.reduction} of {len(r.readings)})")
+        bias = measurements.instruments[r.instrument].bias
+        if bias is not None and bias.corrects():
+            trace += f", corrected for {r.instrument} {bias.form} bias {bias.value:g}"
         row["evidence"] = f"{row['evidence']}. {trace}" if row["evidence"] else trace
     return Case.model_validate(data)
 
@@ -192,6 +282,8 @@ def _results(plan, measurements):
         values = r.values()
         flags = [_within(v, tolerance) for v in values]
         outside += sum(flag is False for flag in flags)
+        instrument = measurements.instruments[r.instrument]
+        bias = instrument.bias
         records.append(dict(record=name, effect=r.effect, dimension=r.dimension, reduction=r.reduction,
                             readings=len(values), count=first[r.effect].count, drawing_value=drawing, as_built_value=r.reduced(),
                             min_value=min(values), max_value=max(values),
@@ -199,10 +291,12 @@ def _results(plan, measurements):
                             tolerance_high=None if tolerance is None else tolerance.high,
                             outside_limits=None if tolerance is None else flags.count(False),
                             drawing_revision=r.drawing_revision, inspection_station=r.inspection_station,
-                            instrument=r.instrument))
-        for i, (value, flag) in enumerate(zip(values, flags), 1):
+                            instrument=r.instrument, bias_form=None if bias is None else bias.form,
+                            bias_value=None if bias is None else bias.value,
+                            bias_limit=None if bias is None else bias.limit, calibration=instrument.calibration))
+        for i, (raw, value, flag) in enumerate(zip(r.raw_values(), values, flags), 1):
             texture = r.readings[i - 1] if r.dimension == "texture" else None
-            readings.append(dict(record=name, effect=r.effect, reading=i, value=value,
+            readings.append(dict(record=name, effect=r.effect, reading=i, raw_value=raw, value=value,
                                  rms_um=None if texture is None else texture.rms_um,
                                  skewness=None if texture is None else texture.skewness, within_limits=flag))
     measured = {r.effect for r in measurements.records.values()}
@@ -225,12 +319,18 @@ def _results(plan, measurements):
                             changed_rows=sum(1 for c in changes if c["delta_counts"]),
                             readings_outside_limits=outside))
         cases += [(drawing, before), (built, after)]
-    return dict(version="1", summary=summary, effects=effects, records=records, readings=readings,
+    return dict(version="2", summary=summary, effects=effects, records=records, readings=readings,
                 aggregation=aggregation), cases
 
 
 def _number(value, digits=6, sign=False):
     return "—" if value is None else f"{value:+.{digits}f}" if sign else f"{value:.{digits}f}"
+
+
+def _instrument(r):
+    if r["bias_form"] is None:
+        return escape(r["instrument"])
+    return escape(f'{r["instrument"]}, {r["bias_form"]} bias {r["bias_value"]:g} ± {r["bias_limit"]:g}')
 
 
 def render(result, plan, measurements):
@@ -245,7 +345,8 @@ def render(result, plan, measurements):
                 f'{r["drawing_value"]:g}', f'{r["as_built_value"]:.4g} ({escape(r["reduction"])})',
                 f'{r["min_value"]:.4g} to {r["max_value"]:.4g}',
                 "no limit" if r["outside_limits"] is None else f'{r["outside_limits"]} outside',
-                escape(f'{r["drawing_revision"]} / {r["inspection_station"]}')] for r in result["records"]]
+                escape(f'{r["drawing_revision"]} / {r["inspection_station"]}'), _instrument(r)]
+               for r in result["records"]]
     rows = [[escape(r["phase"]), escape(r["effect"]), _number(r["reduced_counts"]),
              _number(r["mean_of_readings_counts"]), _number(r["residual_counts"], sign=True)]
             for r in result["aggregation"]]
@@ -265,10 +366,11 @@ th{background:#173547;color:white}aside{padding:12px;background:#fff4df;border-l
 <h2>Drag counts, drawing and as built</h2>""" + table(
         ["Phase", "Drawing", "As built", "Change", "Rows changed"], summary) + """
 <h2>Measured records</h2>
-<p>Each record is reduced to one value by its stated statistic, which replaces the drawing value. Unmeasured rows
-keep their drawing values. Readings outside the plan's tolerance are priced and flagged.</p>""" + table(
+<p>Each record is reduced to one value by its stated statistic, which replaces the drawing value. Readings are
+first corrected for their instrument's stated bias. Unmeasured rows keep their drawing values. Readings outside the
+plan's tolerance are priced and flagged.</p>""" + table(
         ["Record", "Effect", "Dimension", "Readings for count", "Drawing", "As built", "Range", "Limits",
-         "Drawing / station"], records) + """
+         "Drawing / station", "Instrument"], records) + """
 <h2>Pricing by reading</h2>
 <p>The as-built counts use the reduced value. Drag is not linear in a dimension, so the mean of the counts
 priced at each reading differs; the residual is that difference.</p>""" + table(

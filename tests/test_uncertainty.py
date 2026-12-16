@@ -393,5 +393,93 @@ class MeasuredSources(unittest.TestCase):
                 verify(out)
 
 
+def gauge(instrument, name="g"):
+    return {name: dict(kind="gauge", instrument=instrument, source="t")}
+
+
+class GaugeSources(unittest.TestCase):
+    """The bias left after calibration: one draw per instrument, shared by its records, independent of the count."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plan = load_inventory(PLAN)
+        cls.readings = load_measurements(READINGS)
+
+    def with_instruments(self, instruments, **records):
+        data = self.readings.model_dump()
+        data["instruments"] = {**data["instruments"], **instruments}
+        for name, changes in records.items():
+            data["records"][name] = {**data["records"][name], **changes}
+        return Measurements.model_validate(data)
+
+    def geometry(self, study, m, values):
+        case = _case(self.plan, "cruise", study, values, m)
+        return {f.effect: f.geometry for f in case.features if f.action != "comparison"}
+
+    def test_an_offset_draw_moves_the_as_built_value(self):
+        study = spec(gauge("step_gauge"), samples=10, measurements="wing_l_m1")
+        covers = self.readings.records["covers"]
+        for actual in study.draws(self.readings)["g"][:3]:
+            got = self.geometry(study, self.readings, {"g": actual})["access_L.laps"].signed_height_m
+            self.assertAlmostEqual(got, (covers.reduced() - actual) / 1e3, places=15)
+            self.assertLessEqual(abs(actual), 0.02)
+
+    def test_a_factor_draw_scales_texture(self):
+        study = spec(gauge("profilometer"), samples=10, measurements="wing_l_m1")
+        paint = self.readings.records["paint"]
+        for actual in study.draws(self.readings)["g"][:3]:
+            got = self.geometry(study, self.readings, {"g": actual})["wing_L.finish"].ks_m
+            self.assertAlmostEqual(got, paint.reduced() / actual / 1e6, places=15)
+            self.assertAlmostEqual(got, paint.reduced(actual) / 1e6, places=15)
+
+    def test_one_instrument_moves_its_records_together(self):
+        shared = self.with_instruments({}, heads=dict(instrument="step_gauge"))
+        study = spec(gauge("step_gauge"), samples=10, measurements="wing_l_m1")
+        for actual in study.draws(shared)["g"][:3]:
+            g = self.geometry(study, shared, {"g": actual})
+            self.assertAlmostEqual(g["access_L.laps"].signed_height_m,
+                                   (shared.records["covers"].reduced() - actual) / 1e3, places=15)
+            self.assertAlmostEqual(g["wing_L.fasteners"].height_m,
+                                   (shared.records["heads"].reduced() - actual) / 1e3, places=15)
+        apart = _results(self.plan, spec({**gauge("step_gauge"), **gauge("dial_gauge", "h")}, samples=20,
+                                         measurements="wing_l_m1"), self.readings)
+        draws = spec({**gauge("step_gauge"), **gauge("dial_gauge", "h")}, samples=20,
+                     measurements="wing_l_m1").draws(self.readings)
+        self.assertNotEqual(draws["g"], draws["h"])
+        self.assertEqual(stats(apart, "all")["out_of_scope"], 0)
+
+    def test_more_readings_shrink_the_scatter_not_the_gauge(self):
+        covers = self.readings.records["covers"].readings
+        doubled = self.with_instruments({}, covers=dict(readings=covers * 2))
+        study = spec({**measured("covers"), **gauge("step_gauge")}, samples=2000, measurements="wing_l_m1")
+        once, twice = study.draws(self.readings), study.draws(doubled)
+        self.assertEqual(once["g"], twice["g"])
+        ratio = variance(twice["m"]) / variance(once["m"])
+        self.assertLess(abs(ratio - 0.5), 4 * sqrt(2 * 2 / 2000) * 0.5)
+
+    def test_both_on_one_record_compose(self):
+        study = spec({**measured("covers"), **gauge("step_gauge")}, samples=10, measurements="wing_l_m1")
+        draws = study.draws(self.readings)
+        for i in range(3):
+            got = self.geometry(study, self.readings, {"m": draws["m"][i], "g": draws["g"][i]})
+            self.assertAlmostEqual(got["access_L.laps"].signed_height_m, (draws["m"][i] - draws["g"][i]) / 1e3,
+                                   places=15)
+
+    def test_gauge_statements_are_checked(self):
+        bare = self.with_instruments({"bare": dict(description="t")}, covers=dict(instrument="bare"))
+        idle = self.with_instruments({"spare": dict(description="t", calibration="t",
+                                                    bias=dict(form="offset", value=0.0, limit=0.01))})
+        for study, m, message in (
+                (spec(gauge("absent"), samples=10, measurements="wing_l_m1"), self.readings, "no instrument absent"),
+                (spec(gauge("bare"), samples=10, measurements="wing_l_m1"), bare, "states no calibrated bias"),
+                (spec(gauge("spare"), samples=10, measurements="wing_l_m1"), idle, "took no reading")):
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                _results(self.plan, study, m)
+        for sources in (gauge("step_gauge"), {"gauge": dict(rings(.7, .9))},
+                        {**gauge("step_gauge"), **gauge("step_gauge", "h")}):
+            with self.subTest(sources=sources), self.assertRaises(ValueError):
+                spec(sources, **({"measurements": "wing_l_m1"} if "h" in sources else {}))
+
+
 if __name__ == "__main__":
     unittest.main()
