@@ -11,7 +11,7 @@ Version 0.7.0.dev0.
 
 ### Changed
 
-- Uncertainty results are version 2: `summary.csv` and `samples.csv` gain a `level` column (`kind`, `source`, `all`), and each level has its own `interaction` row. The statement file stays at version 1. For the previous example statements every kind, `all` and interaction value and every sample is unchanged.
+- Uncertainty results are version 2: `summary.csv` and `samples.csv` gain a `level` column (`kind`, `source`, `all`), and each level has its own `interaction` row. The statement file stays at version 1; source names may no longer be a kind, `all`, `interaction` or `level`. For the previous example statements every kind, `all` and interaction value and every sample is unchanged.
 
 ## 0.6.0 · As-built and uncertainty studies, wall bodies, transition footprints
 
