@@ -7,7 +7,7 @@
 ### Migration from 0.8
 
 - Cases, plans, measurement files, uncertainty statements and flow inputs need no change. An extracted line that sets `max_edge_disagreement` is priced as before; consider adding `max_edge_shift`.
-- 0.8 case folders and uncertainty study folders verify under 0.9.0. Inventory, flow and as-built study folders replay their cases, which carry the package version, so verify them with 0.8.0. Reruns carry the new package version; their ledgers are unchanged.
+- 0.8 case folders and uncertainty study folders, with or without measurements, verify under 0.9.0. Inventory, sensitivity, flow, as-built and increment study folders replay their cases, which carry the package version, so verify them with 0.8.0. Reruns carry the new package version; their ledgers and tables are unchanged.
 
 ### Added
 
