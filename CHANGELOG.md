@@ -6,6 +6,7 @@ Version 0.8.0.dev0.
 
 ### Added
 
+- [Listed values](docs/guide/studies.md#uncertainty-studies) as an uncertainty distribution: `{shape: empirical, values: [...]}`, each value equally likely, for operating-point and model sources such as air-data errors or method test-to-prediction ratios. No existing output changed.
 - [Instrument bias](docs/guide/studies.md#as-built-studies). A measurement file names its instruments, and an instrument may state a calibrated bias, as an offset or a factor, with the half-width left after correction. Every reading is corrected before limits, reduction and pricing. `readings.csv` gives each reading as taken and corrected.
 - [Gauge uncertainty](docs/guide/studies.md#uncertainty-studies). A `gauge` source draws an instrument's remaining bias once per sample for every reading taken with it, beside the `measured` resampling. In the [example](docs/examples/atr42-as-built.md#how-firmly-the-readings-fix-it) the step gauge's ±0.02 mm is three quarters of the covers' reading scatter.
 
