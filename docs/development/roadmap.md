@@ -27,6 +27,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | Seeded uncertainty: metrology, operating point and model, separated by kind, with convergence | Released in 0.6. See [uncertainty studies](../guide/studies.md#uncertainty-studies). The distributions in the example are synthetic. The performance export is not started. |
 | Shared tooling and finish batches, and sets by single source | Released in 0.7. A batch moves whole rows; scatter between the items of one row is not represented. |
 | Listed values as an uncertainty distribution | Released in 0.8. See [uncertainty studies](../guide/studies.md#uncertainty-studies). |
+| Inspection exports read directly, pinned by SHA-256 | In 0.9 development. See [inspection exports](../guide/studies.md#inspection-exports). The layout is ExDrag's own; an export in another layout needs its columns renamed first. |
 | Instrument bias correction and gauge uncertainty, one draw per instrument | Released in 0.8. See [as-built studies](../guide/studies.md#as-built-studies). Repeatability is taken from the readings. Limits are also decided with a [guard band](../guide/studies.md#as-built-studies) from the remaining bias. |
 | As-built uncertainty from resampled readings | Released in 0.7. See [how firmly the readings fix it](../examples/atr42-as-built.md#how-firmly-the-readings-fix-it). Gauge bias is added in 0.8; surface representativeness is not included. |
 
@@ -37,7 +38,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | P0 · Source quality | Independently repeat the [Hoerner readings](../theory/sources.md) and reconcile them with TM 1299. Find a matched test for the cruise groove at $e/\delta = 0.30$. Record transforms, pressure basis, geometry and reading precision. | Two independent readings agree within a documented tolerance. A held-back series reports force and count errors. |
 | P1 · Flow interface, remainder | Confirm the provisional [standard CFD output](../guide/cfd-output.md) on one FUN3D case, then read it into extracted lines. | One real solution reduced at inboard, propwash and outboard stations, repeated on two meshes |
 | P1 · Seals and cooling | Matched-lift hinge and side-gap data, leakage paths, coupled heat-exchanger maps, interfaces to propulsion and thermal | Exterior force, stream force, recovery, mass and heat reconcile at two flow settings, with no duplicate ram drag, fan power or core loss |
-| P1 · Manufacturing, remainder | Read controlled inspection exports directly. Measured waviness and seam gaps once methods exist for them. | Rebuild one as-built wing strip from a controlled survey. |
+| P1 · Manufacturing, remainder | Measured waviness and seam gaps once methods exist for them. | Rebuild one as-built wing strip from a controlled survey. |
 | P1 · Archived formats | A reader for archived case schemas once controlled program data exist | Every archived bundle replays after a format change |
 | P2 · Uncertainty and performance, remainder | Measured gauge capability, air-data tolerance and method validation in place of the synthetic example; as-built readings, instrument bias and listed values can already carry them. An adapter from the increment table to the performance tool's input format. | Mission energy reconciles with independent phase calculations. |
 

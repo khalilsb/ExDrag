@@ -6,12 +6,18 @@ import unittest
 
 from exdrag import evaluate
 from exdrag.roughness import equivalent_sand_grain
+import hashlib
+import shutil
+
+import yaml
+
 from exdrag.studies.as_built import Measurements, _results, load_measurements, run, verify
 from exdrag.studies.plan import load_inventory
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT / "cases" / "atr42_inventory.yaml"
 EXAMPLE = ROOT / "cases" / "atr42_wing_measurements.yaml"
+EXPORTED = ROOT / "cases" / "atr42_wing_export.yaml"
 COVER = dict(effect="access_L.laps", dimension="signed_height_mm", drawing_revision="DEMO-COVER-A",
              inspection_station="Six cover leading edges per wing", instrument="t")
 
@@ -255,3 +261,112 @@ class Instruments(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+GAUGE = "id,point,value,unit,instrument\nA,1,0.52,mm,t\nB,1,0.55,mm,t\nA,2,0.48,mm,t\nZ,1,9.9,in,other\n"
+
+
+def exported(folder, text, readings=None, export=None, records=None, **changes):
+    """Write a CSV export and a measurement file that takes one cover record from it; return the file's path."""
+    folder = Path(folder)
+    data = text.encode("utf-8") if isinstance(text, str) else text
+    (folder / "survey.csv").write_bytes(data)
+    stated = dict(file="survey.csv", sha256=hashlib.sha256(data).hexdigest()) | (export or {})
+    file = dict(version="2", id="test", article="t", date="t", applicability="Test only",
+                instruments=dict(t=dict(description="t")), exports=dict(survey=stated),
+                records=records or dict(c=record(readings or dict(export="survey", ids=["A", "B"]), **changes)))
+    path = folder / "measurements.yaml"
+    path.write_text(yaml.safe_dump(file), encoding="utf-8")
+    return path
+
+
+class Exports(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.plan = load_inventory(PLAN)
+
+    def test_the_exported_example_equals_the_listed_one(self):
+        listed, taken = load_measurements(EXAMPLE), load_measurements(EXPORTED)
+        self.assertEqual({n: r.readings for n, r in listed.records.items()},
+                         {n: r.readings for n, r in taken.records.items()})
+        (a, cases_a), (b, cases_b) = _results(self.plan, listed), _results(self.plan, taken)
+        self.assertEqual([evaluated for _, evaluated in cases_a], [evaluated for _, evaluated in cases_b])
+        for table in ("summary", "effects", "readings", "aggregation"):
+            self.assertEqual(a[table], b[table], table)
+        provenance = ("export", "export_file", "export_sha256")
+        self.assertEqual([{k: v for k, v in r.items() if k not in provenance} for r in a["records"]],
+                         [{k: v for k, v in r.items() if k not in provenance} for r in b["records"]])
+        self.assertEqual({r["export"] for r in a["records"]}, {None})
+        self.assertEqual([r["export_file"] for r in b["records"]],
+                         ["atr42_wing_gauges.csv", "atr42_wing_gauges.csv", "atr42_wing_texture.csv"])
+
+    def test_rows_are_taken_in_file_order_and_others_ignored(self):
+        with TemporaryDirectory() as folder:
+            m = load_measurements(exported(folder, GAUGE, dict(export="survey", ids=["B", "A"])))
+            self.assertEqual(m.records["c"].readings, [0.52, 0.55, 0.48])
+            self.assertEqual(m.records["c"].source.ids, ["B", "A"])
+            # A byte-order mark and Windows line endings are read alike; the hash covers the bytes as they are.
+            m = load_measurements(exported(folder, b"\xef\xbb\xbf" + GAUGE.replace("\n", "\r\n").encode()))
+            self.assertEqual(m.records["c"].readings, [0.52, 0.55, 0.48])
+
+    def test_texture_export(self):
+        text = "id,rms_um,skewness\nP,1.6,0.1\nP,2.2,-0.05\n"
+        patch = dict(effect="wing_L.finish", dimension="texture", reduction="mean", drawing_revision="DEMO-WING-A",
+                     inspection_station="t", instrument="t", readings=dict(export="survey", ids=["P"]))
+        with TemporaryDirectory() as folder:
+            m = load_measurements(exported(folder, text, records=dict(p=patch)))
+            self.assertEqual([(t.rms_um, t.skewness) for t in m.records["p"].readings], [(1.6, 0.1), (2.2, -0.05)])
+            with self.assertRaisesRegex(ValueError, "holds texture readings, not signed_height_mm"):
+                load_measurements(exported(folder, text, dict(export="survey", ids=["P"])))
+
+    def test_the_export_must_match_its_hash(self):
+        with TemporaryDirectory() as folder:
+            path = exported(folder, GAUGE, export=dict(sha256="0" * 64))
+            with self.assertRaisesRegex(ValueError, "survey.csv has SHA-256 [0-9a-f]{64}, not the stated 0{64}"):
+                load_measurements(path)
+            with self.assertRaisesRegex(ValueError, "cannot read missing.csv"):
+                load_measurements(exported(folder, GAUGE, export=dict(file="missing.csv")))
+
+    def test_malformed_exports_are_refused(self):
+        bad = [
+            ("id,value\nA,1_000\n", {}, "line 2: value '1_000' is not a number"),
+            ("id,value\nA,nan\n", {}, "value 'nan' is not a number"),
+            ("id,value\nA,inf\n", {}, "value 'inf' is not a number"),
+            ("id,value\nA,\n", {}, "value '' is not a number"),
+            ("id,value\nA,0.5,1\n", {}, "line 2: 3 cells for 2 columns"),
+            ("id,value,value\nA,0.5,0.6\n", {}, "a column is named twice"),
+            ("id,reading\nA,0.5\n", {}, "needs an id column and either value or rms_um and skewness"),
+            ("id,value,rms_um,skewness\nA,0.5,1,0\n", {}, "either value or rms_um and skewness"),
+            ("id,value,unit\nA,0.5,in\n", {}, "unit 'in', but c is read in mm"),
+            ("id,value,instrument\nA,0.5,other\n", {}, "instrument 'other', but c names t"),
+            ("id,value\nA,0.5\n", {}, "c: survey.csv has no rows with id B"),
+            ("id,value\nA,0.5\nB,0.6\n", dict(ids=["A", "A"]), "distinct"),
+            ("id,value\nA,0.5\nB,0.6\n", dict(ids=["A", ""]), "at least 1 character"),
+            ("id,value\nA,0.5\nB,0.6\n", dict(export="other"), "c: no export other"),
+        ]
+        with TemporaryDirectory() as folder:
+            for text, change, message in bad:
+                with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                    load_measurements(exported(folder, text, dict(export="survey", ids=["A", "B"]) | change))
+            with self.assertRaisesRegex(ValueError, "pattern"):
+                load_measurements(exported(folder, GAUGE, export=dict(file="../survey.csv")))
+            with self.assertRaisesRegex(ValueError, "source is written on import"):
+                load_measurements(exported(folder, GAUGE, source=dict(export="survey", ids=["A"])))
+            with self.assertRaisesRegex(ValueError, "No record takes readings from export survey"):
+                load_measurements(exported(folder, GAUGE, [0.5]))
+            two = dict(c=record(dict(export="survey", ids=["A"])),
+                       h=dict(effect="wing_L.fasteners", dimension="height_mm", reduction="mean", instrument="t",
+                              drawing_revision="t", inspection_station="t", readings=dict(export="survey", ids=["A"])))
+            with self.assertRaisesRegex(ValueError, "id A feeds both c and h"):
+                load_measurements(exported(folder, GAUGE, records=two))
+
+    def test_a_saved_study_replays_without_the_export(self):
+        with TemporaryDirectory() as tmp:
+            source = Path(tmp) / "in"
+            source.mkdir()
+            for name in ("atr42_wing_export.yaml", "atr42_wing_gauges.csv", "atr42_wing_texture.csv"):
+                shutil.copyfile(ROOT / "cases" / name, source / name)
+            out = Path(tmp) / "out"
+            run(out, PLAN, source / "atr42_wing_export.yaml")
+            shutil.rmtree(source)
+            self.assertEqual(verify(out), 6)

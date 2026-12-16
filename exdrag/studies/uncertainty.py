@@ -23,7 +23,7 @@ from ..conditions import OperatingPoint
 from ..io import load_data
 from ..provenance import serialize
 from ..records import Key, Positive, Record
-from .as_built import _as_built, _check as _check_measurements, load_measurements, reduce
+from .as_built import _as_built, _check as _check_measurements, load_measurements, load_snapshot, reduce
 from .plan import Name, dimension_field, load_inventory
 
 KINDS = ("metrology", "measured", "gauge", "batch", "operating_point", "model")
@@ -569,7 +569,7 @@ def verify(out):
     if names != _files(study):
         raise ValueError("The saved statements and measurement snapshot do not belong together")
     plan = load_inventory(out / "inventory.snapshot.json")
-    measurements = None if study.measurements is None else load_measurements(out / MEASUREMENTS)
+    measurements = None if study.measurements is None else load_snapshot(out / MEASUREMENTS)
     result = _results(plan, study, measurements)
     if load_data(out / "uncertainty.json") != result:
         raise ValueError("Uncertainty replay mismatch")

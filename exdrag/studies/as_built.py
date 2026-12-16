@@ -4,19 +4,27 @@ The measurement file keeps raw readings. Each record names one primary effect an
 readings to one value by a stated statistic. That value replaces the drawing value in an ordinary case, which
 replays like any other. Drag is not linear in a dimension, so each reading is also priced on its own and the
 difference from the force at the reduced value is reported beside it.
+
+Readings may be listed in the file or taken from a controlled inspection export: a CSV beside the measurement file,
+pinned by its SHA-256. The export is read once, when the file is loaded; the snapshot keeps the readings and the
+export's identity, so a study replays without it.
 """
+import csv
+import re
 from html import escape
+from io import StringIO
 from math import fsum, isclose
+from pathlib import Path
 from statistics import median
 from typing import Annotated, Literal
 
-from pydantic import Field, PrivateAttr, model_validator
+from pydantic import Field, PrivateAttr, field_validator, model_validator
 
 from ..accounting import evaluate, normalize
 from ..artifacts import check_manifest, write_csv, write_manifest
 from ..io import load_data, verify_results, write_results
 from ..methods import Unsupported, calculate
-from ..provenance import serialize
+from ..provenance import digest, serialize
 from ..records import Key, Nonnegative, Positive, Record
 from ..roughness import equivalent_sand_grain
 from ..schema import Case
@@ -24,6 +32,8 @@ from .common import compare
 from .plan import Name, dimension_field, load_inventory
 
 TABLES = ("summary", "effects", "records", "readings", "aggregation")
+NUMBER = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?")
+Hash = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 STUDY_FILES = ("inventory.snapshot.json", "measurements.snapshot.json", "as_built.json", "index.html",
                *(f"{table}.csv" for table in TABLES))
 
@@ -105,6 +115,25 @@ class Instrument(Record):
         return self
 
 
+class Export(Record):
+    """A controlled inspection export: a CSV file beside the measurement file, pinned by the SHA-256 of its bytes."""
+    file: Annotated[str, Field(pattern=r"^[^/\\]+\.csv$")]
+    sha256: Hash
+
+
+class FromExport(Record):
+    """Where a record's readings came from: the rows of one export whose id is listed, in file order."""
+    export: Name
+    ids: list[str] = Field(min_length=1)
+
+    @field_validator("ids")
+    @classmethod
+    def distinct(cls, ids):
+        if len(set(ids)) != len(ids):
+            raise ValueError("Export ids must be distinct")
+        return ids
+
+
 class Measured(Record):
     """Raw readings of one dimension of one primary effect, in plan units, with where and how they were taken."""
     effect: Key
@@ -114,6 +143,7 @@ class Measured(Record):
     drawing_revision: str
     inspection_station: str
     instrument: Name
+    source: FromExport | None = None
     _bias: Bias | None = PrivateAttr(default=None)
 
     @model_validator(mode="after")
@@ -167,6 +197,7 @@ class Measurements(Record):
     date: str
     applicability: str
     instruments: dict[Name, Instrument] = Field(min_length=1)
+    exports: dict[Name, Export] = Field(default_factory=dict)
     records: dict[Name, Measured] = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -174,6 +205,19 @@ class Measurements(Record):
         targets = [(r.effect, r.target()[0]) for r in self.records.values()]
         if len(set(targets)) != len(targets):
             raise ValueError("Two records measure the same dimension of one effect")
+        claimed = {}
+        for name, r in self.records.items():
+            if r.source is None:
+                continue
+            if r.source.export not in self.exports:
+                raise ValueError(f"{name}: no export {r.source.export}")
+            for i in r.source.ids:
+                other = claimed.setdefault((r.source.export, i), name)
+                if other != name:
+                    raise ValueError(f"Export {r.source.export} id {i} feeds both {other} and {name}")
+        unused = set(self.exports) - {export for export, _ in claimed}
+        if unused:
+            raise ValueError(f"No record takes readings from export {', '.join(sorted(unused))}")
         units = {}
         for name, r in self.records.items():
             instrument = self.instruments.get(r.instrument)
@@ -198,7 +242,90 @@ class Measurements(Record):
         return self
 
 
+def _cell(where, row, column):
+    text = row[column]
+    if not NUMBER.fullmatch(text):
+        raise ValueError(f"{where}: {column} {text!r} is not a number")
+    return float(text)
+
+
+def _read_export(folder, name, export):
+    """The kind of an export (number or texture) and its rows with their line numbers, once its bytes match."""
+    try:
+        data = (folder / export.file).read_bytes()
+    except OSError as exc:
+        raise ValueError(f"Export {name}: cannot read {export.file}: {exc.strerror}") from None
+    if digest(data) != export.sha256:
+        raise ValueError(f"Export {name}: {export.file} has SHA-256 {digest(data)}, not the stated {export.sha256}")
+    reader = csv.reader(StringIO(data.decode("utf-8-sig"), newline=""))
+    head = [h.strip() for h in next(reader, [])]
+    if len(set(head)) != len(head):
+        raise ValueError(f"{export.file}: a column is named twice")
+    texture = {"rms_um", "skewness"} <= set(head)
+    if "id" not in head or texture == ("value" in head):
+        raise ValueError(f"{export.file}: needs an id column and either value or rms_um and skewness")
+    rows = []
+    for cells in reader:
+        if not cells:
+            continue
+        if len(cells) != len(head):
+            raise ValueError(f"{export.file} line {reader.line_num}: {len(cells)} cells for {len(head)} columns")
+        rows.append((reader.line_num, dict(zip(head, (c.strip() for c in cells)))))
+    return texture, rows
+
+
+def _from_export(name, record, source, export, texture, rows):
+    """The readings an export gives one record, refusing a row whose unit or instrument disagrees with it."""
+    if texture != (record.get("dimension") == "texture"):
+        raise ValueError(f"{name}: {export.file} holds {'texture' if texture else 'number'} readings, "
+                         f"not {record.get('dimension')}")
+    unit = "um" if texture or record["dimension"] == "ks_um" else record["dimension"].rsplit("_", 1)[1]
+    wanted, found, readings = set(source.ids), set(), []
+    for line, row in rows:
+        if row["id"] not in wanted:
+            continue
+        found.add(row["id"])
+        where = f"{export.file} line {line}"
+        if "unit" in row and row["unit"] not in {unit, "µm" if unit == "um" else unit}:
+            raise ValueError(f"{where}: unit {row['unit']!r}, but {name} is read in {unit}")
+        if "instrument" in row and row["instrument"] != record.get("instrument"):
+            raise ValueError(f"{where}: instrument {row['instrument']!r}, but {name} names {record.get('instrument')}")
+        readings.append(dict(rms_um=_cell(where, row, "rms_um"), skewness=_cell(where, row, "skewness"))
+                        if texture else _cell(where, row, "value"))
+    missing = [i for i in source.ids if i not in found]
+    if missing:
+        raise ValueError(f"{name}: {export.file} has no rows with id {', '.join(missing)}")
+    return readings
+
+
 def load_measurements(path):
+    """Read a measurement file. A record whose readings are {export, ids} takes them from that export's CSV, which
+    must sit beside the file and match its stated SHA-256."""
+    path = Path(path)
+    data = load_data(path)
+    records = data.get("records") if isinstance(data, dict) else None
+    exports = data.get("exports") or {}
+    read = {}
+    for name, record in (records or {}).items():
+        if not isinstance(record, dict):
+            continue
+        if "source" in record:
+            raise ValueError(f"{name}: source is written on import; give readings: {{export: <name>, ids: [...]}}")
+        if not isinstance(record.get("readings"), dict):
+            continue
+        source = FromExport.model_validate(record["readings"])
+        if source.export not in exports:
+            raise ValueError(f"{name}: no export {source.export}")
+        export = Export.model_validate(exports[source.export])
+        if source.export not in read:
+            read[source.export] = _read_export(path.parent, source.export, export)
+        records[name] = {**record, "readings": _from_export(name, record, source, export, *read[source.export]),
+                         "source": source.model_dump()}
+    return Measurements.model_validate(data)
+
+
+def load_snapshot(path):
+    """Read the measurements a study saved, with every reading already in place."""
     return Measurements.model_validate(load_data(path))
 
 
@@ -321,7 +448,10 @@ def _results(plan, measurements):
                             drawing_revision=r.drawing_revision, inspection_station=r.inspection_station,
                             instrument=r.instrument, bias_form=None if bias is None else bias.form,
                             bias_value=None if bias is None else bias.value,
-                            bias_limit=None if bias is None else bias.limit, calibration=instrument.calibration))
+                            bias_limit=None if bias is None else bias.limit, calibration=instrument.calibration,
+                            export=None if r.source is None else r.source.export,
+                            export_file=None if r.source is None else measurements.exports[r.source.export].file,
+                            export_sha256=None if r.source is None else measurements.exports[r.source.export].sha256))
         for i, (raw, value, flag, band, decision) in enumerate(zip(r.raw_values(), values, flags, ranges, decisions),
                                                                1):
             texture = r.readings[i - 1] if r.dimension == "texture" else None
@@ -350,7 +480,7 @@ def _results(plan, measurements):
                             readings_outside_limits=outside, readings_nonconforming=nonconforming,
                             readings_indeterminate=indeterminate))
         cases += [(drawing, before), (built, after)]
-    return dict(version="2", summary=summary, effects=effects, records=records, readings=readings,
+    return dict(version="3", summary=summary, effects=effects, records=records, readings=readings,
                 aggregation=aggregation), cases
 
 
@@ -373,6 +503,12 @@ def _instrument(r):
     return escape(f'{r["instrument"]}, {r["bias_form"]} bias {r["bias_value"]:g} ± {r["bias_limit"]:g}')
 
 
+def _export(r):
+    if r["export"] is None:
+        return "this file"
+    return escape(f'{r["export_file"]}, SHA-256 {r["export_sha256"][:12]}…')
+
+
 def render(result, plan, measurements):
     def table(head, rows):
         return ('<div class="scroll"><table><thead><tr>' + "".join(f"<th>{h}</th>" for h in head)
@@ -385,7 +521,7 @@ def render(result, plan, measurements):
                 f'{r["drawing_value"]:g}', f'{r["as_built_value"]:.4g} ({escape(r["reduction"])})',
                 f'{r["min_value"]:.4g} to {r["max_value"]:.4g}',
                 _limit_text(r),
-                escape(f'{r["drawing_revision"]} / {r["inspection_station"]}'), _instrument(r)]
+                escape(f'{r["drawing_revision"]} / {r["inspection_station"]}'), _instrument(r), _export(r)]
                for r in result["records"]]
     rows = [[escape(r["phase"]), escape(r["effect"]), _number(r["reduced_counts"]),
              _number(r["mean_of_readings_counts"]), _number(r["residual_counts"], sign=True)]
@@ -411,7 +547,7 @@ first corrected for their instrument's stated bias. Unmeasured rows keep their d
 plan's tolerance are priced and flagged. Where the instrument states its remaining bias, a reading is nonconforming
 only if every true value it allows is outside the limits, and indeterminate if they straddle a limit.</p>""" + table(
         ["Record", "Effect", "Dimension", "Readings for count", "Drawing", "As built", "Range", "Limits",
-         "Drawing / station", "Instrument"], records) + """
+         "Drawing / station", "Instrument", "Readings from"], records) + """
 <h2>Pricing by reading</h2>
 <p>The as-built counts use the reduced value. Drag is not linear in a dimension, so the mean of the counts
 priced at each reading differs; the residual is that difference.</p>""" + table(
@@ -446,7 +582,7 @@ def verify(out):
     plan = load_inventory(out / "inventory.snapshot.json")
     files = set(STUDY_FILES) | {f"{case_id}/manifest.json" for case_id in _case_ids(plan)}
     check_manifest(out, hashes, files, "as-built")
-    result, cases = _results(plan, load_measurements(out / "measurements.snapshot.json"))
+    result, cases = _results(plan, load_snapshot(out / "measurements.snapshot.json"))
     for case, evaluated in cases:
         if verify_results(out / case.case.id) != evaluated:
             raise ValueError(f"As-built replay mismatch for {case.case.id}")

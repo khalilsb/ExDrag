@@ -8,3 +8,5 @@ sample_outputs/** -text
 *.json text eol=lf
 *.svg text eol=lf
 *.yml text eol=lf
+# Inspection exports are pinned by the SHA-256 of their bytes.
+cases/atr42_wing_*.csv -text

@@ -4,6 +4,14 @@
 
 Version 0.9.0.dev0.
 
+### Added
+
+- [Inspection exports](docs/guide/studies.md#inspection-exports). A measurement file can take a record's readings from a CSV export, by the ids it lists, instead of listing them. The export is pinned by the SHA-256 of its bytes, and the study stops if they differ. Cells are read strictly, and units and instruments are checked against the record. The snapshot keeps the readings and the export's identity, so replay needs no CSV. The example's readings, taken from two synthetic exports, give identical cases and tables.
+
+### Changed
+
+- As-built results are version 3: `records.csv` gains `export`, `export_file` and `export_sha256`, empty for listed readings, and the page names them. The measurement snapshot gains `exports` and each record's `source`. Measurement files need no change, and with listed readings every other value is unchanged.
+
 ## 0.8.0 · Instrument bias, gauge uncertainty, listed values, guard-banded limits
 
 **Format change, measurements and studies only.** The case schema (0.3), inventory plan and catalog are unchanged, and no drag value changed. Measurement files and as-built results are version 2. Uncertainty statements stay at version 1 and gain the `gauge` kind and the `empirical` shape. The reference bundles were regenerated for the version string only.
