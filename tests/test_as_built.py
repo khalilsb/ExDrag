@@ -524,7 +524,8 @@ class Exports(unittest.TestCase):
     def test_the_parser_cannot_hide_or_garble_rows(self):
         quoted = 'id,value,note\nA,0.52,"a remark, with a comma"\nB,0.55,""\nA,0.48,plain\n'
         bad = [
-            # An unbalanced quote in an unread column would join the next lines into one cell and drop A = 0.9.
+            # An unbalanced quote in an unread column would join the next lines into one cell and drop B = 0.9 and
+            # A = 0.48.
             ('id,value,note\nA,0.52,"oops\nB,0.9,x\nA,0.48,y"\nB,0.55,\n',
              'line 2: a quoted cell runs on to line 4; an unbalanced quote would hide the rows after it'),
             ('id,value,note\nA,0.52,"one\ntwo"\nB,0.55,\n', "line 2: a quoted cell runs on to line 3"),
@@ -541,6 +542,40 @@ class Exports(unittest.TestCase):
                 load_measurements(exported(folder, report.replace("B;0,55\n", 'B;"0,55\n\nA;0,4"\n'), export=dict(
                     delimiter="semicolon", decimal="comma", heading_line=2,
                     columns=dict(id="FEATURE", value="READING"))))
+
+    def test_stated_encodings(self):
+        text = "Temp 20\u00b0C\nid,value,unit\nA,0.52,\u00b5m\nB,0.55,\u00b5m\nA,0.48,\u00b5m\n"
+        patch = dict(effect="wing_L.finish", dimension="ks_um", reduction="mean", drawing_revision="DEMO-WING-A",
+                     inspection_station="t", instrument="t", readings=dict(export="survey", ids=["A", "B"]))
+        read = dict(records=dict(p=patch))
+        with TemporaryDirectory() as folder:
+            for encoding, data in (("utf-8", text.encode("utf-8")), ("windows-1252", text.encode("cp1252")),
+                                   ("iso-8859-1", text.encode("latin-1")), ("utf-16", text.encode("utf-16")),
+                                   ("utf-16", b"\xfe\xff" + text.encode("utf-16-be"))):
+                with self.subTest(encoding=encoding, bom=data[:2]):
+                    m = load_measurements(exported(folder, data, export=dict(encoding=encoding, heading_line=2), **read))
+                    self.assertEqual(m.records["p"].readings, [0.52, 0.55, 0.48])
+            refused = [
+                (text.encode("cp1252"), "utf-8", "is not UTF-8 text"),
+                (text.encode("utf-16-le"), "utf-16", "no UTF-16 byte-order mark"),
+                (text.encode("utf-16"), "utf-8", "is not UTF-8 text"),
+                (b"\x81" + text.encode("cp1252"), "windows-1252", "is not WINDOWS-1252 text"),
+                # Every byte is defined in a single-byte encoding, so a UTF-16 file stated as one is stopped by its NULs.
+                (text.encode("utf-16"), "iso-8859-1", "contains a NUL character"),
+                (text.encode("utf-16"), "windows-1252", "contains a NUL character"),
+            ]
+            for data, encoding, message in refused:
+                with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                    load_measurements(exported(folder, data, export=dict(encoding=encoding, heading_line=2), **read))
+            # A UTF-8 file declared as Windows-1252 still gives the same numbers; its unit is garbled and refused.
+            garbled = dict(encoding="windows-1252", heading_line=2)
+            with self.assertRaisesRegex(ValueError, "line 3: unit '\u00c2\u00b5m', but p is read in um"):
+                load_measurements(exported(folder, text.encode("utf-8"), export=garbled, **read))
+            no_unit = text.replace(",\u00b5m", "").replace(",unit", "").encode("utf-8")
+            m = load_measurements(exported(folder, no_unit, export=garbled, **read))
+            self.assertEqual(m.records["p"].readings, [0.52, 0.55, 0.48])
+            with self.assertRaisesRegex(ValueError, "'utf-8', 'utf-16', 'windows-1252' or 'iso-8859-1'"):
+                load_measurements(exported(folder, text.encode("utf-8"), export=dict(encoding="ascii"), **read))
 
     def test_micro_sign_and_greek_mu_both_read_as_um(self):
         patch = dict(effect="wing_L.finish", dimension="texture", reduction="mean", drawing_revision="DEMO-WING-A",

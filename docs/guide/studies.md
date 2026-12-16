@@ -262,7 +262,8 @@ With `columns`, only the mapped headings are read: `id`, and `value` or both `rm
 
 | Export field | Meaning |
 |---|---|
-| `file` | The file name beside the measurement file: `.csv`, `.tsv` or `.txt` in any case, with no folder. The whole file must be UTF-8, including lines and columns that are not read. |
+| `file` | The file name beside the measurement file: `.csv`, `.tsv` or `.txt` in any case, with no folder. The whole file must be in its `encoding`, including lines and columns that are not read. |
+| `encoding` | `utf-8` (default; a byte-order mark is allowed), `utf-16` (a byte-order mark is required, since without one the byte order is unknown), `windows-1252` or `iso-8859-1`. Digits, signs and delimiters are the same in all four, so a misstated single-byte encoding leaves the numbers alone; it garbles other characters, and a garbled unit or id is refused. |
 | `sha256` | The SHA-256 of the file's bytes |
 | `delimiter` | `comma` (default), `semicolon` or `tab` |
 | `decimal` | `point` (default) or `comma`. A decimal comma needs a semicolon or tab delimiter. With it, `1,5` reads as 1.5 and `1.5` is refused, as is any digit grouping such as `1.234,5`. |

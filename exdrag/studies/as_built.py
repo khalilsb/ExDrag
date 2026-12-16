@@ -38,6 +38,7 @@ MICRO = {"um", "\u00b5m", "\u03bcm"}
 NUMBER = {"point": re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?"),
           "comma": re.compile(r"[+-]?(\d+,?\d*|,\d+)([eE][+-]?\d+)?")}
 DELIMITERS = {"comma": ",", "semicolon": ";", "tab": "\t"}
+CODECS = {"utf-8": "utf-8-sig", "utf-16": "utf-16", "windows-1252": "cp1252", "iso-8859-1": "latin-1"}
 Hash = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 STUDY_FILES = ("inventory.snapshot.json", "measurements.snapshot.json", "as_built.json", "index.html",
                *(f"{table}.csv" for table in TABLES))
@@ -165,6 +166,7 @@ class Export(Record):
     its bytes. Without columns, its headings are the role names; with them, only the mapped headings are read."""
     file: Annotated[str, Field(pattern=r"^[^/\\:]+\.(?i:csv|tsv|txt)$")]
     sha256: Hash
+    encoding: Literal["utf-8", "utf-16", "windows-1252", "iso-8859-1"] = "utf-8"
     delimiter: Literal["comma", "semicolon", "tab"] = "comma"
     decimal: Literal["point", "comma"] = "point"
     heading_line: Annotated[int, Field(ge=1)] = 1
@@ -359,10 +361,12 @@ def _read_export(folder, name, export):
         raise ValueError(f"Export {name}: cannot read {export.file}: {exc.strerror}") from None
     if digest(data) != export.sha256:
         raise ValueError(f"Export {name}: {export.file} has SHA-256 {digest(data)}, not the stated {export.sha256}")
+    if export.encoding == "utf-16" and data[:2] not in (b"\xff\xfe", b"\xfe\xff"):
+        raise ValueError(f"Export {name}: {export.file} has no UTF-16 byte-order mark, so its byte order is unknown")
     try:
-        text = data.decode("utf-8-sig")
+        text = data.decode(CODECS[export.encoding])
     except UnicodeDecodeError:
-        raise ValueError(f"Export {name}: {export.file} is not UTF-8 text") from None
+        raise ValueError(f"Export {name}: {export.file} is not {export.encoding.upper()} text") from None
     if "\x00" in text:
         raise ValueError(f"Export {name}: {export.file} contains a NUL character")
     stream = StringIO(text, newline="")
