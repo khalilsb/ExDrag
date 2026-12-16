@@ -524,7 +524,8 @@ class Exports(unittest.TestCase):
     def test_the_parser_cannot_hide_or_garble_rows(self):
         quoted = 'id,value,note\nA,0.52,"a remark, with a comma"\nB,0.55,""\nA,0.48,plain\n'
         bad = [
-            # An unbalanced quote in an unread column would join the next lines into one cell and drop A = 0.9.
+            # An unbalanced quote in an unread column would join the next lines into one cell and drop B = 0.9 and
+            # A = 0.48.
             ('id,value,note\nA,0.52,"oops\nB,0.9,x\nA,0.48,y"\nB,0.55,\n',
              'line 2: a quoted cell runs on to line 4; an unbalanced quote would hide the rows after it'),
             ('id,value,note\nA,0.52,"one\ntwo"\nB,0.55,\n', "line 2: a quoted cell runs on to line 3"),
@@ -559,6 +560,9 @@ class Exports(unittest.TestCase):
                 (text.encode("utf-16-le"), "utf-16", "no UTF-16 byte-order mark"),
                 (text.encode("utf-16"), "utf-8", "is not UTF-8 text"),
                 (b"\x81" + text.encode("cp1252"), "windows-1252", "is not WINDOWS-1252 text"),
+                # Every byte is defined in a single-byte encoding, so a UTF-16 file stated as one is stopped by its NULs.
+                (text.encode("utf-16"), "iso-8859-1", "contains a NUL character"),
+                (text.encode("utf-16"), "windows-1252", "contains a NUL character"),
             ]
             for data, encoding, message in refused:
                 with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
