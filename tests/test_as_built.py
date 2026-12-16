@@ -360,6 +360,31 @@ class Exports(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "id A feeds both c and h"):
                 load_measurements(exported(folder, GAUGE, records=two))
 
+    def test_loose_shapes_end_as_value_errors(self):
+        with TemporaryDirectory() as folder:
+            folder = Path(folder)
+            (folder / "list.yaml").write_text("[1, 2]\n", encoding="utf-8")
+            (folder / "exports.yaml").write_text(yaml.safe_dump(dict(exports=["survey.csv"], records={})),
+                                                 encoding="utf-8")
+            for name in ("list.yaml", "exports.yaml"):
+                with self.subTest(name), self.assertRaises(ValueError):
+                    load_measurements(folder / name)
+            with self.assertRaisesRegex(ValueError, "c: dimension must be one of"):
+                load_measurements(exported(folder, GAUGE, dimension="depth_mm"))
+            with self.assertRaisesRegex(ValueError, "survey.csv is not UTF-8 text"):
+                load_measurements(exported(folder, "id,value,unit\nA,0.5,\xb5m\n".encode("cp1252")))
+            with self.assertRaisesRegex(ValueError, "pattern"):
+                load_measurements(exported(folder, GAUGE, export=dict(file="C:survey.csv")))
+
+    def test_a_snapshot_reruns_only_from_listed_readings(self):
+        with TemporaryDirectory() as folder:
+            listed, taken = Path(folder) / "listed.json", Path(folder) / "taken.json"
+            listed.write_text(load_measurements(EXAMPLE).model_dump_json(), encoding="utf-8")
+            taken.write_text(load_measurements(EXPORTED).model_dump_json(), encoding="utf-8")
+            self.assertEqual(load_measurements(listed), load_measurements(EXAMPLE))
+            with self.assertRaisesRegex(ValueError, "covers: these readings were taken from an export"):
+                load_measurements(taken)
+
     def test_a_saved_study_replays_without_the_export(self):
         with TemporaryDirectory() as tmp:
             source = Path(tmp) / "in"

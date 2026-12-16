@@ -32,6 +32,7 @@ from .common import compare
 from .plan import Name, dimension_field, load_inventory
 
 TABLES = ("summary", "effects", "records", "readings", "aggregation")
+DIMENSIONS = ("signed_height_mm", "height_mm", "length_mm", "ks_um", "texture")
 NUMBER = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?")
 Hash = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 STUDY_FILES = ("inventory.snapshot.json", "measurements.snapshot.json", "as_built.json", "index.html",
@@ -117,7 +118,7 @@ class Instrument(Record):
 
 class Export(Record):
     """A controlled inspection export: a CSV file beside the measurement file, pinned by the SHA-256 of its bytes."""
-    file: Annotated[str, Field(pattern=r"^[^/\\]+\.csv$")]
+    file: Annotated[str, Field(pattern=r"^[^/\\:]+\.csv$")]
     sha256: Hash
 
 
@@ -137,7 +138,7 @@ class FromExport(Record):
 class Measured(Record):
     """Raw readings of one dimension of one primary effect, in plan units, with where and how they were taken."""
     effect: Key
-    dimension: Literal["signed_height_mm", "height_mm", "length_mm", "ks_um", "texture"]
+    dimension: Literal[DIMENSIONS]
     reduction: Literal["mean", "median", "largest_magnitude"]
     readings: list[float] | list[Texture] = Field(min_length=1)
     drawing_revision: str
@@ -257,7 +258,11 @@ def _read_export(folder, name, export):
         raise ValueError(f"Export {name}: cannot read {export.file}: {exc.strerror}") from None
     if digest(data) != export.sha256:
         raise ValueError(f"Export {name}: {export.file} has SHA-256 {digest(data)}, not the stated {export.sha256}")
-    reader = csv.reader(StringIO(data.decode("utf-8-sig"), newline=""))
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise ValueError(f"Export {name}: {export.file} is not UTF-8 text") from None
+    reader = csv.reader(StringIO(text, newline=""))
     head = [h.strip() for h in next(reader, [])]
     if len(set(head)) != len(head):
         raise ValueError(f"{export.file}: a column is named twice")
@@ -276,7 +281,9 @@ def _read_export(folder, name, export):
 
 def _from_export(name, record, source, export, texture, rows):
     """The readings an export gives one record, refusing a row whose unit or instrument disagrees with it."""
-    if texture != (record.get("dimension") == "texture"):
+    if record.get("dimension") not in DIMENSIONS:
+        raise ValueError(f"{name}: dimension must be one of {', '.join(DIMENSIONS)}")
+    if texture != (record["dimension"] == "texture"):
         raise ValueError(f"{name}: {export.file} holds {'texture' if texture else 'number'} readings, "
                          f"not {record.get('dimension')}")
     unit = "um" if texture or record["dimension"] == "ks_um" else record["dimension"].rsplit("_", 1)[1]
@@ -303,13 +310,19 @@ def load_measurements(path):
     must sit beside the file and match its stated SHA-256."""
     path = Path(path)
     data = load_data(path)
-    records = data.get("records") if isinstance(data, dict) else None
-    exports = data.get("exports") or {}
+    if not isinstance(data, dict):
+        return Measurements.model_validate(data)
+    records, exports = data.get("records"), data.get("exports") or {}
+    if not isinstance(records, dict) or not isinstance(exports, dict):
+        return Measurements.model_validate(data)
     read = {}
-    for name, record in (records or {}).items():
+    for name, record in records.items():
         if not isinstance(record, dict):
             continue
-        if "source" in record:
+        if record.get("source") is not None:
+            if isinstance(record.get("readings"), list):
+                raise ValueError(f"{name}: these readings were taken from an export whose hash cannot be checked "
+                                 "here; rerun from the measurement file beside its export")
             raise ValueError(f"{name}: source is written on import; give readings: {{export: <name>, ids: [...]}}")
         if not isinstance(record.get("readings"), dict):
             continue
