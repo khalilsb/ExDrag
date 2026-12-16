@@ -188,6 +188,7 @@ An as-built study replaces drawing values in the plan's nominal scenario with me
 | `version` | `"2"` |
 | `id`, `article`, `date`, `applicability` | The measurement record, the article measured, and where the readings may be used |
 | `instruments` | Named instruments, below |
+| `exports` | Optional. Named [inspection exports](#inspection-exports) that records take readings from |
 | `records` | Named records, one per effect and dimension, below |
 
 | Instrument field | Meaning |
@@ -200,7 +201,7 @@ An as-built study replaces drawing values in the plan's nominal scenario with me
 |---|---|
 | `effect` | A primary `add` effect key in the plan |
 | `dimension` | `signed_height_mm`, `height_mm`, `length_mm`, `ks_um`, or `texture` |
-| `readings` | Raw readings in plan units. For `texture`, each is `{rms_um, skewness}`. |
+| `readings` | Raw readings in plan units. For `texture`, each is `{rms_um, skewness}`. Or `{export, ids}` to take them from an [export](#inspection-exports). |
 | `reduction` | `mean`, `median` or `largest_magnitude`. Required. |
 | `drawing_revision`, `inspection_station` | Where the readings were taken |
 | `instrument` | The name of the instrument. Records that share one must measure the same unit: mm, µm or texture. |
@@ -218,6 +219,34 @@ An as-built study replaces drawing values in the plan's nominal scenario with me
 **Pricing by reading.** Force is not linear in a dimension, so the force at the reduced value differs from the mean of the forces priced at each reading. `aggregation.csv` gives both and their difference, `residual_counts`, for every record and phase. The as-built total uses the reduced value.
 
 **Refusals.** The study stops for a record on an effect that is not a primary addition or has no such dimension, a signed height of the opposite sign to the drawing, two records on one target, an unknown instrument, an instrument serving records in different units, a texture bias that is not a factor, a bias without its calibration, a correction that makes a reading unphysical or changes the sign of a step, a reduced value its method cannot price, or a single reading its method cannot price. Each message names the record and effect.
+
+### Inspection exports
+
+A record can take its readings from a CSV file exported by the inspection system instead of listing them. Name each export once with the SHA-256 of its bytes, and give the record the ids it takes. [`atr42_wing_export.yaml`](../../cases/atr42_wing_export.yaml) takes the example's readings from [`atr42_wing_gauges.csv`](../../cases/atr42_wing_gauges.csv) and [`atr42_wing_texture.csv`](../../cases/atr42_wing_texture.csv).
+
+```yaml
+exports:
+  gauges: {file: atr42_wing_gauges.csv, sha256: c7731dc7fd1a70cf7e4ff55f0aff9d2b9f170f168cecd03ad406d2b4a3079abc}
+records:
+  covers:
+    readings: {export: gauges, ids: [CVR-01, CVR-02, CVR-03, CVR-04, CVR-05, CVR-06]}
+    # effect, dimension, reduction, drawing_revision, inspection_station and instrument as for listed readings
+```
+
+| Column | Meaning |
+|---|---|
+| `id` | Required. The inspection system's feature or point id. A record takes every row whose id it lists. |
+| `value` | A reading in the record's unit. Or: |
+| `rms_um`, `skewness` | A texture reading. An export holds one kind. |
+| `unit` | Optional. `mm`, or `um` or `µm`. Each row a record takes must be in the record's unit; for texture the unit is that of rms. |
+| `instrument` | Optional. Each row a record takes must name the record's instrument. |
+
+Other columns, such as a point number, date or operator, are ignored, and so are rows that no record lists.
+
+- **Identity.** The file sits beside the measurement file and is named without a folder. If its bytes do not match the stated SHA-256 the study stops, so no reading changes unless the measurement file changes too. Compute the hash with `sha256sum file.csv` or `python -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" file.csv`. Keep the bytes as exported: an editor or checkout that converts line endings changes the hash.
+- **Order.** Rows are read in file order, whatever the order of `ids`, so the readings equal a listed file written in that order.
+- **Cells.** Each reading is a plain decimal number. Blanks, `nan`, `inf` and digit separators are refused with the file and line, as are a row of the wrong length, a unit or instrument that disagrees with the record, a listed id with no row, an id taken by two records, and an export that no record uses.
+- **Replay.** The export is read once, when the measurement file is loaded. `measurements.snapshot.json` keeps the readings, each record's `source` and the export's file and hash, so the study verifies without the CSV. A rerun needs it: a snapshot whose readings came from an export is refused as a measurement file, because the hash cannot be checked again. `records.csv` and the page name the export and hash behind each record. The cases are those of the same readings listed.
 
 ## Increment tables
 
@@ -247,7 +276,7 @@ An increment table evaluates the plan's nominal scenario over a grid of flight c
 | Sensitivity | `index.html`, `rankings.csv`, `reconciliation.csv`, `sensitivity.json`, `plan.snapshot.json`, a nested inventory batch in `runs/`, `sensitivity.manifest.json` |
 | Local flow | `index.html`, `rankings.csv`, `nominal.csv`, `effects.csv`, `stations.csv`, `comparison.json`, both snapshots, one inventory batch per variant, `flow.manifest.json`. With a coarse mesh also `meshes.csv` and `mesh_totals.csv`. |
 | Uncertainty | `index.html`, `summary.csv` (one row per phase, level and set, plus an `interaction` row per level), `samples.csv` (every draw and its result), `uncertainty.json`, the plan and statement snapshots, `measurements.snapshot.json` when readings are sampled, `uncertainty.manifest.json` |
-| As built | `index.html`, `summary.csv` (drawing and as-built counts by phase), `effects.csv` (matched differences, `measured` or `drawing`), `records.csv` (with the row's `count` beside the number of readings), `readings.csv` (each reading against its limits, with its guard-band range and decision), `aggregation.csv` (pricing by reading), `as_built.json`, both snapshots, a drawing and an as-built case folder per phase, `as_built.manifest.json` |
+| As built | `index.html`, `summary.csv` (drawing and as-built counts by phase), `effects.csv` (matched differences, `measured` or `drawing`), `records.csv` (with the row's `count` beside the number of readings, and the export each record's readings came from), `readings.csv` (each reading against its limits, with its guard-band range and decision), `aggregation.csv` (pricing by reading), `as_built.json`, both snapshots, a drawing and an as-built case folder per phase, `as_built.manifest.json` |
 | Increment table | `index.html` (a table of counts per phase), `increments.csv` (one row per point: flight state, $C_L$, force, drag area, $\Delta C_D$, counts, held counts, coverage), `effects.csv` (every added row at every point), `phases.csv` (the labels of each phase), `increments.json` with the metadata, both snapshots, `increments.manifest.json` |
 
 A study refuses to publish if any comparison has missing scope, undeclared keys, inconsistent baseline ownership, changed eligibility, an unpriced tolerance target, or an unmatched condition. Repair the plan before rerunning. Use a fresh destination for each controlled review.

@@ -9,7 +9,7 @@ python -m examples.atr42_as_built                                   # 6 cases: d
 python -m examples.atr42_as_built --verify results/atr42_as_built
 ```
 
-Use `exdrag-study as-built plan.yaml measurements.yaml -o <fresh folder>` for other inputs.
+Use `exdrag-study as-built plan.yaml measurements.yaml -o <fresh folder>` for other inputs. [`atr42_wing_export.yaml`](../../cases/atr42_wing_export.yaml) takes the same readings from two synthetic [inspection exports](../guide/studies.md#inspection-exports). Its cases and tables are identical to these, and `records.csv` adds the export file and SHA-256 behind each record.
 
 ## Records
 
