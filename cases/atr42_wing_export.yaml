@@ -10,6 +10,8 @@ instruments:
     description: Synthetic step gauge, two readings per cover leading edge
     calibration: Synthetic certificate DEMO-CAL-01, no correction, remaining bias within 0.02 mm
     bias: {form: offset, value: 0.0, limit: 0.02}
+    gauge_study: Synthetic repeatability study DEMO-GRR-01, ten repeat readings of one step
+    repeatability: {form: absolute, sd: 0.004, coverage: 2}
   dial_gauge:
     description: Synthetic dial gauge on a bridge
     calibration: Synthetic certificate DEMO-CAL-02, no correction, remaining bias within 0.01 mm

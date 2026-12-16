@@ -263,6 +263,86 @@ if __name__ == "__main__":
     unittest.main()
 
 
+def repeatable(form, sd, coverage, bias=None):
+    """Instrument t with a stated repeatability and, optionally, a bias from biased()."""
+    instrument = dict(description="t", gauge_study="t", repeatability=dict(form=form, sd=sd, coverage=coverage))
+    return {"t": instrument | ({k: v for k, v in bias["t"].items() if k != "description"} if bias else {})}
+
+
+class Repeatability(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.plan = load_inventory(PLAN)
+
+    def decide(self, readings, instruments):
+        result, _ = _results(self.plan, measurements(dict(c=record(readings)), instruments))
+        return result
+
+    def test_repeatability_widens_the_reading_before_the_bias_correction(self):
+        # Limits 0.4 to 0.6 mm. With the bias alone 0.58 allows 0.56 to 0.60 and conforms; k s = 0.008 widens it to
+        # 0.552 to 0.608, which straddles the limit.
+        alone = self.decide([0.58], biased("offset", 0.0, 0.02))["readings"][0]
+        both = self.decide([0.58], repeatable("absolute", 0.004, 2, biased("offset", 0.0, 0.02)))["readings"][0]
+        self.assertEqual(alone["conformance"], "conforming")
+        self.assertAlmostEqual(both["true_low"], 0.552, places=12)
+        self.assertAlmostEqual(both["true_high"], 0.608, places=12)
+        self.assertEqual(both["conformance"], "indeterminate")
+        # Widening happens on the raw reading, then each end is corrected by each end of a factor bias.
+        r = self.decide([0.5], repeatable("relative", 0.02, 2, biased("factor", 1.0, 0.1)))["readings"][0]
+        self.assertAlmostEqual(r["true_low"], 0.5 * 0.96 / 1.1, places=12)
+        self.assertAlmostEqual(r["true_high"], 0.5 * 1.04 / 0.9, places=12)
+
+    def test_repeatability_alone_makes_a_guard_band(self):
+        result = self.decide([0.5, 0.595, 0.62], repeatable("absolute", 0.005, 2))
+        self.assertEqual([r["conformance"] for r in result["readings"]],
+                         ["conforming", "indeterminate", "nonconforming"])
+        row = result["records"][0]
+        self.assertEqual((row["bias_limit"], row["repeatability_sd"], row["coverage"]), (None, 0.005, 2))
+        self.assertEqual((row["nonconforming"], row["indeterminate"]), (1, 1))
+
+    def test_pricing_and_the_plain_classification_are_unchanged(self):
+        plain = self.decide([0.48, 0.61], biased("offset", 0.0, 0.02))
+        wide = self.decide([0.48, 0.61], repeatable("absolute", 0.01, 3, biased("offset", 0.0, 0.02)))
+        for table in ("summary", "effects", "aggregation"):
+            self.assertEqual([{k: v for k, v in r.items() if "indeterminate" not in k and "nonconforming" not in k}
+                              for r in plain[table]],
+                             [{k: v for k, v in r.items() if "indeterminate" not in k and "nonconforming" not in k}
+                              for r in wide[table]], table)
+        self.assertEqual([r["within_limits"] for r in plain["readings"]], [r["within_limits"] for r in wide["readings"]])
+
+    def test_a_negative_step_keeps_an_ordered_band(self):
+        m = measurements(dict(c=record([-0.2])), repeatable("relative", 0.05, 2, biased("factor", 1.0, 0.1)))
+        (low, high), = m.records["c"].true_ranges()
+        self.assertAlmostEqual(low, -0.2 * 1.1 / 0.9, places=12)
+        self.assertAlmostEqual(high, -0.2 * 0.9 / 1.1, places=12)
+
+    def test_texture_repeatability_is_relative_to_rms(self):
+        patch = dict(effect="wing_L.finish", dimension="texture", reduction="mean", drawing_revision="DEMO-WING-A",
+                     inspection_station="t", instrument="t", readings=[dict(rms_um=1.6, skewness=0.1)])
+        m = measurements(dict(p=patch), repeatable("relative", 0.05, 2))
+        ks = m.records["p"].values()[0]
+        (low, high), = m.records["p"].true_ranges()
+        self.assertAlmostEqual(low, ks * 0.9, places=12)
+        self.assertAlmostEqual(high, ks * 1.1, places=12)
+        with self.assertRaisesRegex(ValueError, "a texture repeatability must be relative to rms"):
+            measurements(dict(p=patch), repeatable("absolute", 0.1, 2))
+
+    def test_repeatability_is_well_formed(self):
+        with self.assertRaisesRegex(ValueError, "needs the gauge study it comes from"):
+            measurements(dict(c=record([0.5])), {"t": dict(description="t", repeatability=dict(
+                form="absolute", sd=0.01, coverage=2))})
+        for change, message in ((dict(sd=0), "greater than 0"), (dict(coverage=0), "greater than 0"),
+                                (dict(form="percent"), "'absolute' or 'relative'")):
+            stated = repeatable("absolute", 0.01, 2)
+            stated["t"]["repeatability"] |= change
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                measurements(dict(c=record([0.5])), stated)
+        missing = repeatable("absolute", 0.01, 2)
+        del missing["t"]["repeatability"]["coverage"]
+        with self.assertRaisesRegex(ValueError, "coverage"):
+            measurements(dict(c=record([0.5])), missing)
+
+
 GAUGE = "id,point,value,unit,instrument\nA,1,0.52,mm,t\nB,1,0.55,mm,t\nA,2,0.48,mm,t\nZ,1,9.9,in,other\n"
 
 
