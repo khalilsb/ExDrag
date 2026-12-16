@@ -37,7 +37,7 @@ flowchart TB
 | `ranking` | Isolated limits, ranges and combined-scenario reconciliation |
 | `sweep` | One dimension of one feature |
 | `common` | Matched differences by effect |
-| `uncertainty` | Uncertainty statements and batches, seeded draws per source, separation by kind and by source |
+| `uncertainty` | Uncertainty statements, batches and resampled as-built readings, seeded draws per source, separation by kind and by source |
 | `as_built` | Measurement records, reduction, tolerance link, pricing by reading |
 | `increments` | Flight-condition grid, blank points, held inputs, table identity |
 | `inventory`, `sensitivity`, `flow`, `uncertainty`, `as_built`, `increments` | Runners, each with `run(out, ...)` and `verify(out)` |

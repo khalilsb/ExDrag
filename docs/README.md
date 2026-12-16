@@ -16,7 +16,7 @@
 | | [ATR 42 inventory](examples/atr42-inventory.md) | Review a 70-effect plan and its tolerance ranking |
 | | [ATR 42 local flow](examples/atr42-local-flow.md) | See how local flow assumptions move the ranking |
 | | [ATR 42 uncertainty](examples/atr42-uncertainty.md) | See how stated uncertainty spreads the counts, by source kind and by source, and what a shared paint lot does |
-| | [ATR 42 as built](examples/atr42-as-built.md) | Rebuild one wing from measured readings |
+| | [ATR 42 as built](examples/atr42-as-built.md) | Rebuild one wing from measured readings, and see how firmly the readings fix it |
 | | [ATR 42 increment table](examples/atr42-increments.md) | Read a drag-increment table over altitude and Mach |
 | **Development** | [Architecture](development/architecture.md) | Find where a change belongs in the code |
 | | [Validation](development/validation.md) | See what has been checked and what remains open |

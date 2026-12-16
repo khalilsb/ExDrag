@@ -37,6 +37,15 @@ class Texture(Record):
         return equivalent_sand_grain(rms_m=self.rms_um / 1e6, skewness=self.skewness)
 
 
+def reduce(values, reduction):
+    """One value from several readings by the stated statistic."""
+    if reduction == "mean":
+        return fsum(values) / len(values)
+    if reduction == "median":
+        return median(values)
+    return max(values, key=abs)
+
+
 class Measured(Record):
     """Raw readings of one dimension of one primary effect, in plan units, with where they were taken."""
     effect: Key
@@ -75,12 +84,7 @@ class Measured(Record):
         return list(self.readings)
 
     def reduced(self):
-        values = self.values()
-        if self.reduction == "mean":
-            return fsum(values) / len(values)
-        if self.reduction == "median":
-            return median(values)
-        return max(values, key=abs)
+        return reduce(self.values(), self.reduction)
 
 
 class Measurements(Record):

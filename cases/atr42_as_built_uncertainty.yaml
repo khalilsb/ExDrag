@@ -1,0 +1,22 @@
+# Synthetic: how well the synthetic left-wing readings fix the as-built drag. The readings are those of
+# atr42_wing_measurements.yaml; nothing here is measured. Read docs/guide/studies.md#uncertainty-studies.
+version: "1"
+id: atr42_as_built_uncertainty
+applicability: Illustrative readings only. Not an inspection record, gauge capability or fleet statistic.
+measurements: wing_l_m1
+seed: 20261215
+samples: 400
+phases: [cruise]
+sources:
+  covers:
+    kind: measured
+    record: covers
+    source: Record covers, twelve synthetic step readings
+  heads:
+    kind: measured
+    record: heads
+    source: Record heads, twenty synthetic head heights
+  paint:
+    kind: measured
+    record: paint
+    source: Record paint, six synthetic texture patches

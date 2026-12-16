@@ -1,6 +1,9 @@
-"""Propagate declared metrology, batch, operating-point and model uncertainty through an inventory plan by seeded sampling.
+"""Propagate declared metrology, measured, batch, operating-point and model uncertainty through an inventory plan by
+seeded sampling.
 
-Every source states a bounded distribution and where it comes from. Nothing is assumed: plan tolerance limits
+Every source states a bounded distribution, or names as-built readings, and where it comes from. With a measurement
+file the nominal is the article as built, and a measured source resamples one record's readings with replacement
+and reduces them as the record states, so its spread is how well those readings fix the as-built value. Nothing is assumed: plan tolerance limits
 carry no probability and are not sampled here. Each kind of source, and each source, is sampled alone and then all
 are sampled together, on the same draws, so the spread from each and their interaction can be told apart.
 """
@@ -19,13 +22,15 @@ from ..conditions import OperatingPoint
 from ..io import load_data
 from ..provenance import serialize
 from ..records import Key, Positive, Record
+from .as_built import _as_built, _check as _check_measurements, load_measurements, reduce
 from .plan import Name, dimension_field, load_inventory
 
-KINDS = ("metrology", "batch", "operating_point", "model")
+KINDS = ("metrology", "measured", "batch", "operating_point", "model")
 DIMENSIONS = Literal["signed_height_mm", "height_mm", "length_mm", "ks_um"]
 TABLES = ("summary", "samples")
 FILES = ("inventory.snapshot.json", "uncertainty.snapshot.json", "uncertainty.json", "index.html",
          *(f"{table}.csv" for table in TABLES))
+MEASUREMENTS = "measurements.snapshot.json"
 RESERVED = {"phase", "level", "set", "sample", "in_scope", "force_N", "counts", "all", "interaction", *KINDS}
 # Below this many in-scope samples a 5% tail holds fewer than ten draws, so no tail percentile is reported.
 TAIL_SAMPLES = 200
@@ -102,6 +107,13 @@ class Batch(Record):
         return plan_value + draw / self.target()[1] if self.apply == "offset" else plan_value * draw
 
 
+class MeasuredSource(Record):
+    """One as-built record's readings, resampled with replacement and reduced by the record's own statistic."""
+    kind: Literal["measured"]
+    record: Name
+    source: str
+
+
 class OperatingPointSource(Record):
     """An offset, in the field's own units, added to every sampled phase. Only these fields reach a method."""
     kind: Literal["operating_point"]
@@ -124,7 +136,7 @@ class Model(Record):
         return self
 
 
-Source = Annotated[Metrology | Batch | OperatingPointSource | Model, Field(discriminator="kind")]
+Source = Annotated[Metrology | MeasuredSource | Batch | OperatingPointSource | Model, Field(discriminator="kind")]
 
 
 class UncertaintyStudy(Record):
@@ -135,6 +147,7 @@ class UncertaintyStudy(Record):
     phases: list[Name] = Field(min_length=1)
     sources: dict[Name, Source] = Field(min_length=1)
     max_standard_error_counts: Positive | None = None
+    measurements: Name | None = None
     applicability: str
 
     @model_validator(mode="after")
@@ -146,6 +159,8 @@ class UncertaintyStudy(Record):
             if s.kind in ("metrology", "batch"):
                 # A measured dimension and a production batch on the same dimension are never stacked.
                 keys = [("dimension", effect, s.dimension) for effect in s.effects]
+            elif s.kind == "measured":
+                keys = [("record", s.record)]
             elif s.kind == "operating_point":
                 keys = [("operating_point", s.field)]
             else:
@@ -155,17 +170,30 @@ class UncertaintyStudy(Record):
             seen.update(keys)
         if len(set(self.phases)) != len(self.phases):
             raise ValueError("Duplicate phase")
+        if self.measurements is None and any(s.kind == "measured" for s in self.sources.values()):
+            raise ValueError("A measured source needs the id of its measurement file in measurements")
         return self
 
     def kinds(self):
         return [k for k in KINDS if any(s.kind == k for s in self.sources.values())]
 
-    def draws(self):
-        """One stream per source, seeded from the study seed and the source name, never from hash()."""
+    def draws(self, measurements=None):
+        """One stream per source, seeded from the study seed and the source name, never from hash().
+
+        A measured draw picks as many readings as the record holds, each index from one rng.random(), and reduces
+        them; the index rule is written out so the draws do not depend on how the library implements choice.
+        """
         result = {}
         for name, s in self.sources.items():
             digest = sha256(f"{self.seed}:{name}".encode()).digest()
-            result[name] = s.distribution.draws(Random(int.from_bytes(digest[:8], "big")), self.samples)
+            rng = Random(int.from_bytes(digest[:8], "big"))
+            if s.kind == "measured":
+                record = measurements.records[s.record]
+                values, n = record.values(), len(record.readings)
+                result[name] = [reduce([values[int(rng.random() * n)] for _ in range(n)], record.reduction)
+                                for _ in range(self.samples)]
+            else:
+                result[name] = s.distribution.draws(rng, self.samples)
         return result
 
 
@@ -186,17 +214,26 @@ def _total(result, factors):
     return normalize(force, result["q_inf_Pa"], result["S_ref_m2"])
 
 
-def _case(plan, phase, study, values):
-    """The nominal case of one phase with the drawn metrology and operating-point values applied."""
+def _nominal(plan, phase, measurements):
+    """The drawing, or with a measurement file the article as built."""
+    return plan.build(phase, "nominal") if measurements is None else _as_built(plan, phase, measurements)
+
+
+def _case(plan, phase, study, values, measurements=None):
+    """The nominal case of one phase with the drawn dimension and operating-point values applied."""
     point = plan.points[phase]
     offsets = {s.field: values[n] for n, s in study.sources.items() if s.kind == "operating_point" and n in values}
     if offsets:
         data = point.model_dump()
         data.update({field: data[field] + offset for field, offset in offsets.items()})
         point = OperatingPoint.model_validate(data)
-    case = plan.model_copy(update={"points": {**plan.points, phase: point}}).build(phase, "nominal")
+    case = _nominal(plan.model_copy(update={"points": {**plan.points, phase: point}}), phase, measurements)
     primary = {f.effect: f for f in case.features if f.action != "comparison"}
     for name, s in study.sources.items():
+        if s.kind == "measured" and name in values:
+            record = measurements.records[s.record]
+            field, scale = record.target()
+            setattr(primary[record.effect].geometry, field, values[name] / scale)
         if s.kind not in ("metrology", "batch") or name not in values:
             continue
         field, scale = s.target()
@@ -212,6 +249,33 @@ def _physical(dimension, plan_value, value):
     if dimension == "signed_height_mm":
         return value * plan_value > 0
     return value > 0 if dimension in ("height_mm", "length_mm") else value >= 0
+
+
+def _check_measurements_link(plan, study, measurements, nominal):
+    """The statements and the measurement file must name each other, and the file owns the dimensions it covers."""
+    if (study.measurements, measurements is not None) == (None, True):
+        raise ValueError(f"Measurements {measurements.id} were given, but the statements name none")
+    if study.measurements is None:
+        return
+    if measurements is None:
+        raise ValueError(f"The statements sample measurements {study.measurements}; supply that file")
+    if measurements.id != study.measurements:
+        raise ValueError(f"The statements sample measurements {study.measurements}, not {measurements.id}")
+    _check_measurements(plan, measurements)
+    covered = {(r.effect, r.limit_dimension()) for r in measurements.records.values()}
+    for name, s in study.sources.items():
+        if s.kind == "measured":
+            record = measurements.records.get(s.record)
+            if record is None:
+                raise ValueError(f"{name}: no record {s.record} in measurements {measurements.id}")
+            for phase, result in nominal.items():
+                if not any(r["effect"] == record.effect and r["force_N"] is not None for r in result["rows"]):
+                    raise ValueError(f"{name}: {record.effect} is not priced as built at {phase}")
+        elif s.kind in ("metrology", "batch"):
+            for effect in s.effects:
+                if (effect, s.dimension) in covered:
+                    raise ValueError(f"{name}: {effect} {s.dimension} is measured in {measurements.id}; "
+                                     "sample it as a measured source")
 
 
 def _check_targets(plan, study, nominal):
@@ -283,13 +347,14 @@ def _interaction(nominal, paired, parts):
                 variance_counts2=variance(joint) - variance(additive))
 
 
-def _results(plan, study):
+def _results(plan, study, measurements=None):
     for phase in study.phases:
         if phase not in plan.points:
             raise ValueError(f"Unknown phase {phase}")
-    nominal = {phase: evaluate(plan.build(phase, "nominal")) for phase in study.phases}
+    nominal = {phase: evaluate(_nominal(plan, phase, measurements)) for phase in study.phases}
+    _check_measurements_link(plan, study, measurements, nominal)
     _check_targets(plan, study, nominal)
-    draws = study.draws()
+    draws = study.draws(measurements)
     names = list(study.sources)
     summary, samples = [], []
     kinds = study.kinds()
@@ -309,7 +374,7 @@ def _results(plan, study):
                     values = {n: draws[n][i] for n in active}
                     factors = {study.sources[n].method: values[n] for n in active
                                if study.sources[n].kind == "model"}
-                    result = evaluate(_case(plan, phase, study, values)) if case_changing else base
+                    result = evaluate(_case(plan, phase, study, values, measurements)) if case_changing else base
                     in_scope = _scope(result) == scope
                     rows.append((values, _total(result, factors) if in_scope else None))
                 evaluated[frozenset(active)] = rows
@@ -341,13 +406,19 @@ def _number(value, digits=6, sign=False):
     return "—" if value is None else f"{value:+.{digits}f}" if sign else f"{value:.{digits}f}"
 
 
-def render(result, plan, study):
+def render(result, plan, study, measurements=None):
     def table(head, rows):
         return ('<div class="scroll"><table><thead><tr>' + "".join(f"<th>{h}</th>" for h in head)
                 + "</tr></thead><tbody>" + "".join("<tr>" + "".join(f"<td>{v}</td>" for v in r) + "</tr>"
                                                    for r in rows) + "</tbody></table></div>")
 
     def described(s):
+        if s.kind == "measured":
+            r = measurements.records[s.record]
+            values = r.values()
+            unit = r.limit_dimension()
+            return ["measured", escape(f"{r.effect} · {unit} · {r.reduction} of {len(values)} readings"),
+                    f"resampled readings {min(values):g} to {max(values):g}", escape(s.source)]
         d = s.distribution
         mode = "" if d.mode is None else f", mode {d.mode:g}"
         if s.kind == "metrology":
@@ -382,7 +453,11 @@ th,td{padding:9px 12px;border-bottom:1px solid #dce6ec;text-align:left;white-spa
 th{background:#173547;color:white}aside{padding:12px;background:#fff4df;border-left:4px solid #b67425}
 </style><h1>Uncertainty</h1>
 """ + f"<p>{escape(plan.configuration)} · {escape(plan.geometry_revision)} · seed {study.seed} · " \
-        f"{study.samples} samples per set</p><aside>{escape(study.applicability)}</aside>" + """
+        f"{study.samples} samples per set</p>" + (
+            "" if measurements is None else
+            f"<p>Nominal: the article as built from measurements {escape(measurements.id)}, "
+            f"{escape(measurements.article)}, {escape(measurements.date)}.</p>") + \
+        f"<aside>{escape(study.applicability)}</aside>" + """
 <p><a href="summary.csv">Summary</a> · <a href="samples.csv">Every sample</a> · <a href="uncertainty.json">Full results</a></p>
 <h2>Sources</h2>""" + table(["Name", "Kind", "Target", "Distribution", "Source"], sources) + """
 <h2>Drag counts by source kind and by source</h2>
@@ -396,26 +471,37 @@ in-scope samples. A sample that changes coverage is out of scope and is never av
         + "</html>"
 
 
-def run(out, inventory_path, study_path):
+def _files(study):
+    return [*FILES, MEASUREMENTS] if study.measurements is not None else list(FILES)
+
+
+def run(out, inventory_path, study_path, measurements_path=None):
     plan, study = load_inventory(inventory_path), load_uncertainty(study_path)
-    result = _results(plan, study)
+    measurements = None if measurements_path is None else load_measurements(measurements_path)
+    result = _results(plan, study, measurements)
     out.mkdir(parents=True, exist_ok=False)
-    for filename, model in (("inventory.snapshot.json", plan), ("uncertainty.snapshot.json", study)):
+    snapshots = [("inventory.snapshot.json", plan), ("uncertainty.snapshot.json", study)]
+    for filename, model in snapshots + ([(MEASUREMENTS, measurements)] if measurements is not None else []):
         (out / filename).write_text(model.model_dump_json(indent=2) + "\n", encoding="utf-8")
     for table in TABLES:
         write_csv(out / f"{table}.csv", result[table])
     (out / "uncertainty.json").write_bytes(serialize(result))
-    (out / "index.html").write_bytes(render(result, plan, study).encode())
-    write_manifest(out / "uncertainty.manifest.json", out, FILES)
+    (out / "index.html").write_bytes(render(result, plan, study, measurements).encode())
+    write_manifest(out / "uncertainty.manifest.json", out, _files(study))
     return result
 
 
 def verify(out):
     """Check hashes, then resample from the saved seed and require the same results. Returns the sample count."""
-    check_manifest(out, load_data(out / "uncertainty.manifest.json"), FILES, "uncertainty")
-    plan = load_inventory(out / "inventory.snapshot.json")
+    manifest = load_data(out / "uncertainty.manifest.json")
+    names = [*FILES, MEASUREMENTS] if (out / MEASUREMENTS).exists() else list(FILES)
+    check_manifest(out, manifest, names, "uncertainty")
     study = load_uncertainty(out / "uncertainty.snapshot.json")
-    result = _results(plan, study)
+    if names != _files(study):
+        raise ValueError("The saved statements and measurement snapshot do not belong together")
+    plan = load_inventory(out / "inventory.snapshot.json")
+    measurements = None if study.measurements is None else load_measurements(out / MEASUREMENTS)
+    result = _results(plan, study, measurements)
     if load_data(out / "uncertainty.json") != result:
         raise ValueError("Uncertainty replay mismatch")
     return len(result["samples"])
