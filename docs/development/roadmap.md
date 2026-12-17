@@ -6,7 +6,7 @@ At every design review the program needs three answers. Which physical features 
 
 The priorities below set exit criteria. Dates, acceptance tolerances and ownership belong to the program.
 
-## Status · 0.9.0
+## Status · 0.10 development
 
 | Capability | State |
 |---|---|

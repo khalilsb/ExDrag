@@ -1,5 +1,9 @@
 # Release history
 
+## Unreleased · v0.10 development
+
+Version 0.10.0.dev0.
+
 ## 0.9.0 · Inspection exports, repeatability in the guard band, CFD edge stability
 
 **Format change, as-built results and flow stations only.** The case schema (0.3), inventory plan, measurement files (version 2), uncertainty statements and catalog are unchanged, and no drag value changed. As-built results are version 3, and the flow study's `stations.csv` gains `edge_shift`. The reference bundles were regenerated for the version string only.
