@@ -520,6 +520,13 @@ class Exports(unittest.TestCase):
             spaced = report.replace("B;0,55", "\nB;0,55") + trailer
             self.assertEqual(load_measurements(exported(folder, spaced, export=cut | dict(last_line=8)))
                              .records["c"].readings, [0.52, 0.55, 0.48])
+            # With the id in the second column: a short trailer line is ignored, a listed id below the cut is not.
+            second = "Report\nUNIT;FEATURE;READING\nmm;A;0,52\nmm;B;0,55\n"
+            moved = cut | dict(heading_line=2, last_line=4)
+            self.assertEqual(load_measurements(exported(folder, second + "End\nmm;Z;1,0\n", export=moved))
+                             .records["c"].readings, [0.52, 0.55])
+            with self.assertRaisesRegex(ValueError, "line 6, below its last line 4, has the id A that c takes"):
+                load_measurements(exported(folder, second + "End\nmm;A;1,0\n", export=moved))
             for text, changes, message in (
                     (report + trailer, dict(last_line=6),
                      "survey.csv line 7, below its last line 6, has the id A that c takes"),

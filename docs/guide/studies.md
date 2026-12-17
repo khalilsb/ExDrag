@@ -284,6 +284,22 @@ Other columns, such as a date or operator, are ignored, and so are rows that no 
     columns: {id: Patch, rms_um: "Sq [um]", skewness: Ssk, unit: Unit, instrument: Gauge}
 ```
 
+A report that also ends with lines that are not data states its last line of data. For this file, the headings are on line 3 and the data end on line 5:
+
+```text
+Survey report;wing
+Operator;A. N. Other
+Patch;Sq [um];Ssk
+PT-1;1,6;0,10
+PT-2;1,9;0,25
+End of report
+```
+
+```yaml
+    heading_line: 3
+    last_line: 5
+```
+
 With `columns`, only the mapped headings are read: `id`, and `value` or both `rms_um` and `skewness`, with `unit` and `instrument` checked only if mapped. Each mapped heading must appear exactly once; other headings may repeat or be blank. Headings match exactly, apart from surrounding spaces, and errors name the file's own heading. Quote ids and headings that YAML would read as a number or a yes/no, such as `"101"` or `"No"`; unquoted, they are refused. The mapped column must hold the reading itself in the record's unit. A deviation from nominal is not a reading, and nothing adds it to a nominal.
 
 | Export field | Meaning |
