@@ -32,7 +32,12 @@ HD-P2,8,0.97,mm,dial_gauge
 HD-P2,9,1.04,mm,dial_gauge
 HD-P2,10,1.06,mm,dial_gauge
 GAP-01,1,4.80,mm,gap_gauge
-GAP-02,1,5.30,mm,gap_gauge
-GAP-03,1,5.60,mm,gap_gauge
+GAP-02,1,5.27,mm,gap_gauge
+GAP-02,1,5.33,mm,gap_gauge
+GAP-03,1,5.58,mm,gap_gauge
+GAP-03,1,5.62,mm,gap_gauge
+GAP-04,1,5.99,mm,gap_gauge
 GAP-04,1,6.02,mm,gap_gauge
-GAP-05,1,6.30,mm,gap_gauge
+GAP-04,1,6.05,mm,gap_gauge
+GAP-05,1,6.27,mm,gap_gauge
+GAP-05,1,6.33,mm,gap_gauge

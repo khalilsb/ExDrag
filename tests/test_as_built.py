@@ -11,7 +11,7 @@ import shutil
 
 import yaml
 
-from exdrag.studies.as_built import Measurements, _results, load_measurements, run, verify
+from exdrag.studies.as_built import Measurements, _results, load_measurements, load_snapshot, run, verify
 from exdrag.studies.plan import load_inventory
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -347,14 +347,15 @@ class Repeatability(unittest.TestCase):
 GAUGE = "id,point,value,unit,instrument\nA,1,0.52,mm,t\nB,1,0.55,mm,t\nA,2,0.48,mm,t\nZ,1,9.9,in,other\n"
 
 
-def exported(folder, text, readings=None, export=None, records=None, name="survey.csv", **changes):
+def exported(folder, text, readings=None, export=None, records=None, name="survey.csv", instruments=None,
+             **changes):
     """Write a CSV export and a measurement file that takes one cover record from it; return the file's path."""
     folder = Path(folder)
     data = text.encode("utf-8") if isinstance(text, str) else text
     (folder / name).write_bytes(data)
     stated = dict(file=name, sha256=hashlib.sha256(data).hexdigest()) | (export or {})
     file = dict(version="2", id="test", article="t", date="t", applicability="Test only",
-                instruments=dict(t=dict(description="t")), exports=dict(survey=stated),
+                instruments=instruments or dict(t=dict(description="t")), exports=dict(survey=stated),
                 records=records or dict(c=record(readings or dict(export="survey", ids=["A", "B"]), **changes)))
     path = folder / "measurements.yaml"
     path.write_text(yaml.safe_dump(file), encoding="utf-8")
@@ -367,16 +368,31 @@ class Exports(unittest.TestCase):
         cls.plan = load_inventory(PLAN)
 
     def test_the_exported_example_equals_the_listed_one(self):
+        """Except that the export reads four flap-gap points twice or three times: their means are the listed
+        readings, and their spread is the gap gauge's repeatability, which widens the gap readings' guard band."""
         listed, taken = load_measurements(EXAMPLE), load_measurements(EXPORTED)
         self.assertEqual({n: r.readings for n, r in listed.records.items()},
                          {n: r.readings for n, r in taken.records.items()})
         (a, cases_a), (b, cases_b) = _results(self.plan, listed), _results(self.plan, taken)
         self.assertEqual([evaluated for _, evaluated in cases_a], [evaluated for _, evaluated in cases_b])
-        for table in ("summary", "effects", "readings", "aggregation"):
+        for table in ("summary", "effects", "aggregation"):
             self.assertEqual(a[table], b[table], table)
+        band = ("repeats", "true_low", "true_high")
+        self.assertEqual([r for r in a["readings"] if r["record"] != "flap_gap"],
+                         [r for r in b["readings"] if r["record"] != "flap_gap"])
+        self.assertEqual([{k: v for k, v in r.items() if k not in band} for r in a["readings"]],
+                         [{k: v for k, v in r.items() if k not in band} for r in b["readings"]])
+        self.assertEqual([r["repeats"] for r in b["readings"] if r["record"] == "flap_gap"], [1, 2, 2, 3, 2])
         provenance = ("export", "export_file", "export_sha256")
-        self.assertEqual([{k: v for k, v in r.items() if k not in provenance} for r in a["records"]],
-                         [{k: v for k, v in r.items() if k not in provenance} for r in b["records"]])
+        repeat = ("readings_taken", "repeatability_form", "repeatability_sd", "coverage_factor",
+                  "repeatability_basis", "computed_sd", "computed_df")
+        self.assertEqual([{k: v for k, v in r.items() if k not in provenance} for r in a["records"][:3]],
+                         [{k: v for k, v in r.items() if k not in provenance} for r in b["records"][:3]])
+        self.assertEqual({k: v for k, v in a["records"][3].items() if k not in provenance + repeat},
+                         {k: v for k, v in b["records"][3].items() if k not in provenance + repeat})
+        self.assertEqual({k: b["records"][3][k] for k in repeat[:2] + repeat[3:5] + repeat[6:]},
+                         dict(readings_taken=10, repeatability_form="absolute", coverage_factor=2,
+                              repeatability_basis="computed", computed_df=5))
         self.assertEqual({r["export"] for r in a["records"]}, {None})
         self.assertEqual([r["export_file"] for r in b["records"]],
                          ["atr42_wing_gauges.csv", "atr42_wing_gauges.csv", "atr42_wing_texture.csv",
@@ -606,6 +622,127 @@ class Exports(unittest.TestCase):
             run(out, PLAN, source / "atr42_wing_export.yaml")
             shutil.rmtree(source)
             self.assertEqual(verify(out), 6)
+
+
+REPEATS = "id,point,value\nA,1,0.50\nB,1,0.55\nA,1,0.52\nA,2,0.58\nA,1,0.54\nB,1,0.57\n"
+
+
+class Repeats(unittest.TestCase):
+    """Rows of an export with one id and one point are repeat readings of that point: their mean is one reading, and
+    their spread within points, pooled over an instrument's records, is its repeatability."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plan = load_inventory(PLAN)
+
+    def load(self, text=REPEATS, instrument=None, ids=("A", "B"), **changes):
+        with TemporaryDirectory() as folder:
+            return load_measurements(exported(folder, text, dict(export="survey", ids=list(ids)),
+                                              instruments=dict(t=dict(description="t") | (instrument or {})),
+                                              **changes))
+
+    def test_repeats_of_a_point_give_one_reading_where_the_first_stands(self):
+        r = self.load().records["c"]
+        self.assertEqual(r.readings, [fsum([0.50, 0.52, 0.54]) / 3, fsum([0.55, 0.57]) / 2, 0.58])
+        self.assertEqual(r.repeat_readings, [[0.50, 0.52, 0.54], [0.55, 0.57], [0.58]])
+        self.assertEqual(r.repeats(), [3, 2, 1])
+        # Without a point column, every row is its own reading, as before.
+        plain = self.load(REPEATS.replace("point", "station")).records["c"]
+        self.assertEqual((len(plain.readings), plain.repeat_readings), (6, None))
+        # Mapped, the point role may have any heading; columns that leave it out leave every row its own reading.
+        mapped = self.load(REPEATS.replace("point", "Pt"), export=dict(columns=dict(id="id", point="Pt", value="value")))
+        self.assertEqual(mapped.records["c"].repeats(), [3, 2, 1])
+        unmapped = self.load(export=dict(columns=dict(id="id", value="value"))).records["c"]
+        self.assertEqual((len(unmapped.readings), unmapped.repeat_readings), (6, None))
+        # A point column with no point read twice changes nothing.
+        once = self.load("id,point,value\nA,1,0.50\nA,2,0.52\nB,1,0.55\n").records["c"]
+        self.assertEqual((once.readings, once.repeat_readings), ([0.50, 0.52, 0.55], None))
+
+    def test_the_pooled_sd_and_its_degrees_of_freedom(self):
+        m = self.load(instrument=dict(computed_repeatability=dict(coverage_factor=2)))
+        squares = fsum(d * d for d in (-0.02, 0.0, 0.02, -0.01, 0.01))
+        sd, df = m.instruments["t"]._pooled
+        self.assertEqual(df, 3)
+        self.assertAlmostEqual(sd, (squares / 3) ** 0.5, places=15)
+        result, _ = _results(self.plan, m)
+        row = result["records"][0]
+        self.assertEqual((row["readings"], row["readings_taken"], row["repeatability_basis"], row["computed_df"]),
+                         (3, 6, "computed", 3))
+        self.assertEqual((row["repeatability_form"], row["repeatability_sd"], row["coverage_factor"], row["gauge_study"]),
+                         ("absolute", sd, 2, None))
+        # The band is k sd about each reading, a point mean included: a point read three times is not narrowed.
+        for reading in result["readings"]:
+            self.assertAlmostEqual(reading["true_high"] - reading["value"], 2 * sd, places=15)
+            self.assertAlmostEqual(reading["value"] - reading["true_low"], 2 * sd, places=15)
+        self.assertEqual([r["repeats"] for r in result["readings"]], [3, 2, 1])
+        # The as-built value is the mean of points, and the trace says so.
+        self.assertEqual(row["as_built_value"], fsum(m.records["c"].readings) / 3)
+        built = _results(self.plan, m)[1][1][0]
+        lap = next(f for f in built.features if f.effect == "access_L.laps")
+        self.assertIn("(mean of 3 points from 6 readings)", lap.evidence)
+
+    def test_the_spread_is_pooled_over_every_record_of_an_instrument(self):
+        doors = dict(effect="door_L.leading_edge", dimension="signed_height_mm", reduction="mean",
+                     drawing_revision="t", inspection_station="t", instrument="t",
+                     readings=dict(export="survey", ids=["D"]))
+        text = REPEATS + "D,1,0.60\nD,1,0.66\n"
+        both = self.load(text, records=dict(c=record(dict(export="survey", ids=["A", "B"])), d=doors))
+        sd, df = both.instruments["t"]._pooled
+        self.assertEqual(df, 4)
+        self.assertAlmostEqual(sd, (fsum(d * d for d in (-0.02, 0.0, 0.02, -0.01, 0.01, -0.03, 0.03)) / 4) ** 0.5,
+                               places=15)
+
+    def test_a_stated_repeatability_governs_and_the_computed_one_is_reported(self):
+        stated = dict(gauge_study="t", repeatability=dict(form="absolute", sd=0.004, coverage_factor=2))
+        result, _ = _results(self.plan, self.load(instrument=stated))
+        row = result["records"][0]
+        self.assertEqual((row["repeatability_basis"], row["repeatability_sd"], row["computed_df"]), ("stated", 0.004, 3))
+        self.assertAlmostEqual(result["readings"][2]["true_high"], 0.588, places=15)
+        # Without either, the spread is reported and no band is drawn.
+        result, _ = _results(self.plan, self.load())
+        row = result["records"][0]
+        self.assertEqual((row["repeatability_basis"], row["repeatability_sd"], row["computed_df"]), (None, None, 3))
+        self.assertEqual(result["readings"][2]["true_high"], 0.58)
+
+    def test_refusals(self):
+        computed = dict(computed_repeatability=dict(coverage_factor=2))
+        with self.assertRaisesRegex(ValueError, "no point it read was read more than once"):
+            self.load("id,point,value\nA,1,0.50\nB,1,0.55\n", computed)
+        with self.assertRaisesRegex(ValueError, "resolution governs"):
+            self.load("id,point,value\nA,1,0.50\nA,1,0.50\nB,1,0.55\n", computed)
+        with self.assertRaisesRegex(ValueError, "not both"):
+            self.load(instrument=computed | dict(gauge_study="t", repeatability=dict(
+                form="absolute", sd=0.004, coverage_factor=2)))
+        with self.assertRaisesRegex(ValueError, "survey.csv line 3: point is blank"):
+            self.load("id,point,value\nA,1,0.50\nB,,0.55\n")
+        with self.assertRaisesRegex(ValueError, "point '1' of P is read again; repeats of a texture patch"):
+            patch = dict(effect="wing_L.finish", dimension="texture", reduction="mean", drawing_revision="t",
+                         inspection_station="t", instrument="t", readings=dict(export="survey", ids=["P"]))
+            self.load("id,point,rms_um,skewness\nP,1,1.6,0.1\nP,1,1.7,0.1\n", records=dict(p=patch))
+        with self.assertRaisesRegex(ValueError, "Signed heights must be nonzero and share one sign"):
+            self.load("id,point,value\nA,1,-0.02\nA,1,0.06\nB,1,0.55\n")
+        with self.assertRaisesRegex(ValueError, "serves texture records"):
+            patch = dict(effect="wing_L.finish", dimension="texture", reduction="mean", drawing_revision="t",
+                         inspection_station="t", instrument="t", readings=dict(export="survey", ids=["P"]))
+            self.load("id,rms_um,skewness\nP,1.6,0.1\n", computed, records=dict(p=patch))
+        with self.assertRaisesRegex(ValueError, "repeat_readings are written on import"):
+            self.load(repeat_readings=[[0.5]])
+        # A snapshot keeps them, and must keep each reading the mean of its repeats.
+        taken = self.load().model_dump()
+        self.assertEqual(Measurements.model_validate(taken), self.load())
+        taken["records"]["c"]["readings"][0] = 0.53
+        with self.assertRaisesRegex(ValueError, "mean of its point's repeat readings"):
+            Measurements.model_validate(taken)
+        listed = dict(c=record([0.52, 0.58], repeat_readings=[[0.5, 0.54], [0.58]]))
+        with self.assertRaisesRegex(ValueError, "only from the point column"):
+            measurements(listed)
+
+    def test_a_snapshot_replays_the_computed_repeatability(self):
+        m = self.load(instrument=dict(computed_repeatability=dict(coverage_factor=2)))
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "snapshot.json"
+            path.write_text(m.model_dump_json(), encoding="utf-8")
+            self.assertEqual(load_snapshot(path).instruments["t"]._pooled, m.instruments["t"]._pooled)
 
 
 FLAP = dict(effect="controls_L.flap_hinge", dimension="width_mm", reduction="mean", drawing_revision="DEMO-FLAP-A",
