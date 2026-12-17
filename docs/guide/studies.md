@@ -254,7 +254,7 @@ records:
 | `rms_um`, `skewness` | A texture reading. An export holds one kind. |
 | `unit` | Optional. `mm`, or `um`, `µm` (micro sign) or `μm` (Greek mu). Each row a record takes must be in the record's unit; for texture the unit is that of rms. |
 | `instrument` | Optional. Each row a record takes must name the record's instrument. |
-| `point` | Optional. The point read, as text. Rows with the same id and point are [repeats](#as-built-studies) of one point and give one reading, their mean. A blank point is refused, and so are repeats of a texture patch. Without it, every row is its own reading. |
+| `point` | Optional. The point read, as text. Rows with the same id and point are [repeats](#as-built-studies) of one point and give one reading, their mean. A blank point is refused, and so are repeats of a texture patch. Without it, every row is its own reading. To leave a `point` column that does not mark repeats unread, give `columns` without it. |
 
 Other columns, such as a date or operator, are ignored, and so are rows that no record lists.
 

@@ -484,7 +484,9 @@ def render(result, plan, study, measurements=None):
             r = measurements.records[s.record]
             values = r.values()
             unit = r.limit_dimension()
-            return ["measured", escape(f"{r.effect} · {unit} · {r.reduction} of {len(values)} readings"),
+            of = f"{len(values)} readings" if r.repeat_readings is None else (
+                f"{len(values)} points from {sum(r.repeats())} readings")
+            return ["measured", escape(f"{r.effect} · {unit} · {r.reduction} of {of}"),
                     f"resampled readings {min(values):g} to {max(values):g}", escape(s.source)]
         if s.kind == "gauge":
             bias = measurements.instruments[s.instrument].bias

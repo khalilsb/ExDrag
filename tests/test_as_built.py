@@ -649,6 +649,11 @@ class Repeats(unittest.TestCase):
         # Without a point column, every row is its own reading, as before.
         plain = self.load(REPEATS.replace("point", "station")).records["c"]
         self.assertEqual((len(plain.readings), plain.repeat_readings), (6, None))
+        # Mapped, the point role may have any heading; columns that leave it out leave every row its own reading.
+        mapped = self.load(REPEATS.replace("point", "Pt"), export=dict(columns=dict(id="id", point="Pt", value="value")))
+        self.assertEqual(mapped.records["c"].repeats(), [3, 2, 1])
+        unmapped = self.load(export=dict(columns=dict(id="id", value="value"))).records["c"]
+        self.assertEqual((len(unmapped.readings), unmapped.repeat_readings), (6, None))
         # A point column with no point read twice changes nothing.
         once = self.load("id,point,value\nA,1,0.50\nA,2,0.52\nB,1,0.55\n").records["c"]
         self.assertEqual((once.readings, once.repeat_readings), ([0.50, 0.52, 0.55], None))
@@ -714,6 +719,12 @@ class Repeats(unittest.TestCase):
             patch = dict(effect="wing_L.finish", dimension="texture", reduction="mean", drawing_revision="t",
                          inspection_station="t", instrument="t", readings=dict(export="survey", ids=["P"]))
             self.load("id,point,rms_um,skewness\nP,1,1.6,0.1\nP,1,1.7,0.1\n", records=dict(p=patch))
+        with self.assertRaisesRegex(ValueError, "Signed heights must be nonzero and share one sign"):
+            self.load("id,point,value\nA,1,-0.02\nA,1,0.06\nB,1,0.55\n")
+        with self.assertRaisesRegex(ValueError, "serves texture records"):
+            patch = dict(effect="wing_L.finish", dimension="texture", reduction="mean", drawing_revision="t",
+                         inspection_station="t", instrument="t", readings=dict(export="survey", ids=["P"]))
+            self.load("id,rms_um,skewness\nP,1.6,0.1\n", computed, records=dict(p=patch))
         with self.assertRaisesRegex(ValueError, "repeat_readings are written on import"):
             self.load(repeat_readings=[[0.5]])
         # A snapshot keeps them, and must keep each reading the mean of its repeats.

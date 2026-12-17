@@ -253,6 +253,8 @@ class Measured(Record):
             if len(self.repeat_readings) != len(self.readings) or any(
                     not g or point_mean(g) != r for g, r in zip(self.repeat_readings, self.readings)):
                 raise ValueError("Each reading must be the mean of its point's repeat readings")
+            # Every reading taken must be physical, not only each point's mean.
+            _physical(self.dimension, [x for g in self.repeat_readings for x in g])
         return self
 
     def repeats(self):
@@ -322,6 +324,9 @@ class Measurements(Record):
                                          for g in r.repeat_readings or ()])
             if instrument.computed_repeatability is None:
                 continue
+            if any(r.instrument == name and r.dimension == "texture" for r in self.records.values()):
+                raise ValueError(f"Instrument {name} serves texture records, whose repeats cannot be averaged, so "
+                                 "it cannot compute its repeatability from repeats")
             if instrument._pooled is None:
                 raise ValueError(f"Instrument {name} computes its repeatability from repeats, but no point it read "
                                  "was read more than once")
@@ -353,9 +358,7 @@ class Measurements(Record):
                 raise ValueError(f"Instrument {r.instrument} serves records in {units[r.instrument]} and {r.unit()}")
             repeatability = instrument.used_repeatability()
             if repeatability is not None and r.dimension == "texture" and repeatability.form != "relative":
-                raise ValueError(f"{name}: a texture repeatability must be relative to rms"
-                                 + (", and one computed from repeats is absolute"
-                                    if instrument.computed_repeatability else ""))
+                raise ValueError(f"{name}: a texture repeatability must be relative to rms")
             r._repeatability = repeatability
             bias = instrument.bias
             r._bias = bias

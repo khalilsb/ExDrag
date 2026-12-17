@@ -12,7 +12,7 @@ Version 0.10.0.dev0.
 
 ### Changed
 
-- **An export's `point` column is now read.** It was ignored before. A 0.9 export with a `point` column in which one id has two rows with the same point now averages them into one reading, which can change a reduced value. Check such exports, or rename the column if its rows are not repeats.
+- **An export's `point` column is now read.** It was ignored before. A 0.9 export with a `point` column in which one id has two rows with the same point now averages them into one reading, which can change a reduced value. Check such exports. If its rows are not repeats, give the export `columns` that leave `point` out: only mapped headings are read, and the file and its hash stay as they are.
 - As-built results are version 4: `records.csv` gains `priced`, and `summary.csv` counts only priced records in `measured_effects`; its reading totals include gap readings. `records.csv` also gains `readings_taken`, `repeatability_basis`, `computed_sd` and `computed_df`, and `readings.csv` gains `repeats`. Measurement files stay version 2; records and instruments gain optional fields.
 
 ## 0.9.0 · Inspection exports, repeatability in the guard band, CFD edge stability
