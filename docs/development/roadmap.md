@@ -29,6 +29,7 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | Listed values as an uncertainty distribution | Released in 0.8. See [uncertainty studies](../guide/studies.md#uncertainty-studies). |
 | Inspection exports read directly, pinned by SHA-256 | Released in 0.9. See [inspection exports](../guide/studies.md#inspection-exports). An export in another layout maps its headings and states its delimiter, decimal mark and heading line. No lines below the data. Spreadsheet workbooks and text aligned without a delimiter are not read. |
 | Instrument bias correction and gauge uncertainty, one draw per instrument | Released in 0.8. See [as-built studies](../guide/studies.md#as-built-studies). Repeatability is taken from the readings. Limits are also decided with a [guard band](../guide/studies.md#as-built-studies) from the remaining bias and, from 0.9, a stated repeatability. Repeatability is not yet computed from marked repeat readings. |
+| Gap widths checked against their limits | In 0.10 development. See [as-built studies](../guide/studies.md#as-built-studies). A measured width is classified and guard-banded but not priced: no gap method takes it. Pricing one needs a 2-D groove curve or traceable gap data. |
 | As-built uncertainty from resampled readings | Released in 0.7. See [how firmly the readings fix it](../examples/atr42-as-built.md#how-firmly-the-readings-fix-it). Gauge bias is added in 0.8; surface representativeness is not included. |
 
 ## Priorities

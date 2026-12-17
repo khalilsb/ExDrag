@@ -4,6 +4,14 @@
 
 Version 0.10.0.dev0.
 
+### Added
+
+- [Gap widths](docs/guide/studies.md#as-built-studies), checked and not priced. A plan tolerance may give a `width_mm` limit on any primary effect, including an unmodeled one, and an as-built record may measure it. The readings are corrected, classified and guard-banded like any other, but the case keeps the drawing value, because no gap method takes a measured width. The limit is never applied to the geometry, varied by the sensitivity ranking or selected by a scenario, and an uncertainty study may not sample the record. The example checks a stowed flap hinge gap: of five readings, one is nonconforming and one indeterminate. No drag value changed.
+
+### Changed
+
+- As-built results are version 4: `records.csv` gains `priced`, and `summary.csv` counts only priced records in `measured_effects`.
+
 ## 0.9.0 · Inspection exports, repeatability in the guard band, CFD edge stability
 
 **Format change, as-built results and flow stations only.** The case schema (0.3), inventory plan, measurement files (version 2), uncertainty statements and catalog are unchanged, and no drag value changed. As-built results are version 3, and the flow study's `stations.csv` gains `edge_shift`. The reference bundles were regenerated for the version string only.

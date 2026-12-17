@@ -157,7 +157,7 @@ class AsBuilt(unittest.TestCase):
             out = Path(d) / "out"
             result = run(out, PLAN, EXAMPLE)
             self.assertEqual(verify(out), 6)
-            self.assertEqual(len(result["records"]), 3)
+            self.assertEqual(len(result["records"]), 4)
             self.assertIn("Pricing by reading", (out / "index.html").read_text(encoding="utf-8"))
             for name in ("records.csv", "atr42_inventory.cruise.as_built/ledger.csv"):
                 path = out / name
@@ -379,7 +379,8 @@ class Exports(unittest.TestCase):
                          [{k: v for k, v in r.items() if k not in provenance} for r in b["records"]])
         self.assertEqual({r["export"] for r in a["records"]}, {None})
         self.assertEqual([r["export_file"] for r in b["records"]],
-                         ["atr42_wing_gauges.csv", "atr42_wing_gauges.csv", "atr42_wing_texture.csv"])
+                         ["atr42_wing_gauges.csv", "atr42_wing_gauges.csv", "atr42_wing_texture.csv",
+                          "atr42_wing_gauges.csv"])
 
     def test_rows_are_taken_in_file_order_and_others_ignored(self):
         with TemporaryDirectory() as folder:
@@ -605,3 +606,102 @@ class Exports(unittest.TestCase):
             run(out, PLAN, source / "atr42_wing_export.yaml")
             shutil.rmtree(source)
             self.assertEqual(verify(out), 6)
+
+
+FLAP = dict(effect="controls_L.flap_hinge", dimension="width_mm", reduction="mean", drawing_revision="DEMO-FLAP-A",
+            inspection_station="Stowed flap hinge line, five spanwise stations", instrument="g")
+GAP_GAUGE = dict(g=dict(description="t", calibration="t", bias=dict(form="offset", value=0.0, limit=0.05)))
+
+
+def gap(readings, **changes):
+    return {**FLAP, "readings": readings, **changes}
+
+
+class GapWidths(unittest.TestCase):
+    """A gap width is checked against its limits and never priced: the article keeps the drawing's drag."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plan = load_inventory(PLAN)
+
+    def plan_with(self, change):
+        data = self.plan.model_dump()
+        change(data)
+        return type(self.plan).model_validate(data)
+
+    def test_a_gap_is_checked_and_the_drag_is_the_drawing(self):
+        result, cases = _results(self.plan, measurements(dict(g=gap([4.8, 5.3, 6.02, 6.3])), GAP_GAUGE))
+        for (_, drawing), (_, built) in zip(cases[0::2], cases[1::2]):
+            self.assertEqual({k: r["force_N"] for k, r in ledger(drawing).items()},
+                             {k: r["force_N"] for k, r in ledger(built).items()})
+        self.assertTrue(all(r["delta_counts"] == 0 and r["changed_rows"] == 0 and r["measured_effects"] == 0
+                            for r in result["summary"]))
+        self.assertEqual(result["aggregation"], [])
+        row = result["records"][0]
+        self.assertEqual((row["priced"], row["drawing_value"], row["outside_limits"], row["nonconforming"],
+                          row["indeterminate"]), (False, 5.0, 2, 1, 1))
+        self.assertAlmostEqual(row["as_built_value"], fsum([4.8, 5.3, 6.02, 6.3]) / 4, places=12)
+        self.assertEqual([r["conformance"] for r in result["readings"]],
+                         ["conforming", "conforming", "indeterminate", "nonconforming"])
+        self.assertEqual({r["basis"] for r in result["effects"] if r["effect"].startswith("controls_L.")}, {"drawing"})
+        # The row stays exactly as drawn, so an open row keeps its reason in the ledger note.
+        drawn, built = (next(f for f in case.features if f.effect == "controls_L.flap_hinge")
+                        for case in (cases[0][0], cases[1][0]))
+        self.assertEqual(built, drawn)
+        note = ledger(cases[1][1])["controls_L.flap_hinge"]["note"]
+        self.assertEqual(note, "Need stowed flap gap and pressure loading")
+
+    def test_the_example_checks_its_flap_gap(self):
+        result, _ = _results(self.plan, load_measurements(EXAMPLE))
+        row = next(r for r in result["records"] if r["record"] == "flap_gap")
+        self.assertEqual((row["priced"], row["readings"], row["nonconforming"], row["indeterminate"]),
+                         (False, 5, 1, 1))
+        self.assertTrue(all(r["priced"] for r in result["records"] if r["record"] != "flap_gap"))
+        self.assertTrue(all(r["measured_effects"] == 3 for r in result["summary"]))
+
+    def test_a_width_limit_is_never_applied_or_varied(self):
+        from exdrag.studies.ranking import expand_plan
+        tolerance = self.plan.tolerances["flap_gaps"]
+        self.assertEqual((tolerance.dimension, tolerance.priced), ("width_mm", False))
+        nominal = self.plan.build("cruise", "nominal")
+        row = next(f for f in nominal.features if f.effect == "controls_L.flap_hinge")
+        self.assertNotIn("DEMO-FLAP-A", row.evidence or "")
+        self.assertFalse(any("flap_gaps" in name for name in expand_plan(self.plan).scenarios))
+
+        def select(data):
+            data["scenarios"]["low"]["flap_gaps"] = "low"
+        with self.assertRaisesRegex(ValueError, "Scenario low selects flap_gaps, a width_mm limit"):
+            self.plan_with(select)
+
+    def test_a_width_limit_on_a_groove_must_match_its_drawing(self):
+        def groove(width_m):
+            def change(data):
+                hinge = data["assemblies"]["wing_controls"]["features"][0]
+                hinge["geometry"] = dict(type="groove", width_m=width_m, depth_m=0.01, length_m=2.0,
+                                         edge_to_flow_deg=90, blind=True, flush=True, section="rectangular")
+            return change
+        plan = self.plan_with(groove(0.005))
+        self.assertEqual(next(f for f in plan.build("cruise", "nominal").features
+                              if f.effect == "controls_L.flap_hinge").geometry.width_m, 0.005)
+        with self.assertRaisesRegex(ValueError, "Check dimension and nominal value for controls_L.flap_hinge.width_m"):
+            self.plan_with(groove(0.004)).build("cruise", "nominal")
+
+    def test_gap_records_are_checked_against_the_plan(self):
+        cases = [
+            (gap([5.0], effect="controls_L.flap_side"), "no width_mm limit in the plan"),
+            (gap([5.0], effect="controls_L.nothing"), "not a primary effect"),
+            (gap([5.0], drawing_revision="DEMO-FLAP-B"), "plan limits controls_L.flap_hinge at DEMO-FLAP-A"),
+            (record([0.5], effect="controls_L.flap_hinge"), "not a primary addition"),
+        ]
+        for statement, message in cases:
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                _results(self.plan, measurements(dict(g=statement), GAP_GAUGE))
+        for readings in ([0.0], [5.0, -1.0]):
+            with self.subTest(readings=readings), self.assertRaisesRegex(ValueError, "width_mm readings must be positive"):
+                measurements(dict(g=gap(readings)), GAP_GAUGE)
+
+    def test_a_width_limit_needs_a_primary_effect(self):
+        def stray(data):
+            data["tolerances"]["flap_gaps"]["effects"] = ["controls_L.nothing"]
+        with self.assertRaisesRegex(ValueError, "Tolerance requires a primary feature for controls_L.nothing"):
+            self.plan_with(stray).build("cruise", "nominal")

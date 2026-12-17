@@ -31,6 +31,6 @@ if __name__ == "__main__":
         else:
             out = args.output or OUTPUT
             result = run(out, args.inventory or INPUT, args.measurements or MEASUREMENTS)
-            print(f"Saved {len(result['records'])} measured records and {len(result['summary'])} phases in {out}")
+            print(f"Saved {engine.record_counts(result)} and {len(result['summary'])} phases in {out}")
     except (OSError, ValueError, KeyError, ArithmeticError, yaml.YAMLError) as exc:
         parser.error(str(exc))

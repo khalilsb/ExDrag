@@ -13,7 +13,7 @@ STUDY_FILES = ("inventory.snapshot.json", "matrix.csv", "effects.csv", "index.ht
 
 
 def summarize(plan):
-    varied = {key for t in plan.tolerances.values() for key in t.effects}
+    varied = {key for t in plan.tolerances.values() if t.priced for key in t.effects}
     for phase, point in plan.points.items():
         nominal = plan.build(phase, "nominal")
         reference = evaluate(nominal)["critical_onset_subtotal"]
@@ -59,7 +59,8 @@ def render(rows, plan):
         <td>{r['unresolved']}</td><td>{r['missing']}</td></tr>""")
     limits = []
     for name, t in plan.tolerances.items():
-        limits.append(f"""<tr><td>{escape(name)}</td><td>{escape(t.dimension)}</td>
+        checked = "" if t.priced else " (checked as built, not priced)"
+        limits.append(f"""<tr><td>{escape(name)}</td><td>{escape(t.dimension)}{checked}</td>
         <td>{t.low:g}</td><td>{t.nominal:g}</td><td>{t.high:g}</td>
         <td>{escape(t.drawing_revision)}</td><td>{escape(t.inspection_station)}</td>
         <td>{escape(', '.join(t.effects))}</td></tr>""")

@@ -60,7 +60,7 @@ The additions are scope, not a performance change. Splitting a pending item rais
 
 ## Tolerance ranking
 
-Six tolerance groups, each with absolute limits:
+Six priced tolerance groups, each with absolute limits. A seventh, the stowed flap hinge gap (`width_mm`, 4 / 5 / 6 mm), is [checked as built and never priced](../guide/studies.md#inventory-plans), so no scenario moves it and it is not ranked:
 
 | Rank | Group | Low / nominal / high | Low Δ | High Δ | Range $R_g$ |
 |---:|---|---|---:|---:|---:|

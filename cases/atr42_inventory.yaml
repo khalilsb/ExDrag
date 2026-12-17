@@ -204,6 +204,14 @@ tolerances:
     high: 20
     drawing_revision: DEMO-COATING-A
     inspection_station: Equivalent sand-grain input for smooth-shell patch
+  flap_gaps:  # A gap width: checked as built, never priced, so no scenario selects it.
+    effects: [controls_L.flap_hinge, controls_R.flap_hinge]
+    dimension: width_mm
+    low: 4.0
+    nominal: 5.0
+    high: 6.0
+    drawing_revision: DEMO-FLAP-A
+    inspection_station: Stowed flap hinge line, five spanwise stations
 
 assemblies:
   door:  # S014, S026

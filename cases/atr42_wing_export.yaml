@@ -20,8 +20,12 @@ instruments:
     description: Synthetic areal profilometer, form removed
     calibration: Synthetic reference-standard check DEMO-CAL-03, rms scale within 5%
     bias: {form: factor, value: 1.0, limit: 0.05}
+  gap_gauge:
+    description: Synthetic taper gap gauge, one reading per spanwise station
+    calibration: Synthetic certificate DEMO-CAL-04, no correction, remaining bias within 0.05 mm
+    bias: {form: offset, value: 0.0, limit: 0.05}
 exports:
-  gauges: {file: atr42_wing_gauges.csv, sha256: c7731dc7fd1a70cf7e4ff55f0aff9d2b9f170f168cecd03ad406d2b4a3079abc}
+  gauges: {file: atr42_wing_gauges.csv, sha256: a87b203a1b47dfeb8463e26ddc302437609ac0a8bc91cb567f446841d9267dac}
   texture:
     file: atr42_wing_texture.csv
     sha256: cc6ee5e98e61165de3e8fedb38acd2d54cc8a79c5370d84aa01ba21d181ac5a7
@@ -56,3 +60,11 @@ records:
     drawing_revision: DEMO-WING-A
     inspection_station: Six areal texture patches, outer wing upper surface
     instrument: profilometer
+  flap_gap:
+    effect: controls_L.flap_hinge
+    dimension: width_mm
+    reduction: mean
+    readings: {export: gauges, ids: [GAP-01, GAP-02, GAP-03, GAP-04, GAP-05]}
+    drawing_revision: DEMO-FLAP-A
+    inspection_station: Stowed flap hinge line, five spanwise stations
+    instrument: gap_gauge

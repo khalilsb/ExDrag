@@ -18,8 +18,9 @@ Use `exdrag-study as-built plan.yaml measurements.yaml -o <fresh folder>` for ot
 | `covers` | `access_L.laps`, step height | 12 for 6 covers | 0.5 mm | 0.5308 mm | 0.44 to 0.63 mm | 0.4 to 0.6 mm: 2 outside; 1 nonconforming, 2 indeterminate |
 | `heads` | `wing_L.fasteners`, head height | 20 for 200 heads | 1.0 mm | 1.0445 mm | 0.97 to 1.12 mm | None in the plan |
 | `paint` | `wing_L.finish`, texture | 6 for 1 patch | $k_s$ 8 µm | $k_s$ 9.245 µm | 5.78 to 13.96 µm | None in the plan |
+| `flap_gap` | `controls_L.flap_hinge`, stowed gap width | 5 for 1 hinge line | 5 mm | 5.604 mm, not priced | 4.8 to 6.3 mm | 4 to 6 mm: 2 outside; 1 nonconforming, 1 indeterminate |
 
-The cover readings are checked against the plan's `covers` tolerance, whose drawing revision and inspection station they match. The plan has no tolerance for the heads or the paint, so their drawing revision, `DEMO-WING-A`, is recorded but checked against nothing. The texture readings are RMS height and skewness, converted to $k_s$ by Flack–Schultz.
+The cover readings are checked against the plan's `covers` tolerance, whose drawing revision and inspection station they match. The plan has no tolerance for the heads or the paint, so their drawing revision, `DEMO-WING-A`, is recorded but checked against nothing. The texture readings are RMS height and skewness, converted to $k_s$ by Flack–Schultz. The flap gap is checked against the plan's `flap_gaps` limit and [not priced](../guide/studies.md#as-built-studies): the hinge gap is unmodeled, and no gap method takes a measured width. Allowing for the gap gauge's ±0.05 mm bias, the 6.02 mm reading is indeterminate and the 6.3 mm reading nonconforming. The row keeps its drawing value, so the gap moves none of the counts below.
 
 ## Results
 

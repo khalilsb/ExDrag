@@ -14,7 +14,9 @@ def _isolated_id(group, level):
 def expand_plan(plan: Inventory) -> Inventory:
     """Preserve original scenarios and add two isolated limits per tolerance group."""
     data = plan.model_dump()
-    for group in plan.tolerances:
+    for group, tolerance in plan.tolerances.items():
+        if not tolerance.priced:
+            continue
         for level in ("low", "high"):
             name = _isolated_id(group, level)
             selected = {group: level}
@@ -111,7 +113,7 @@ def analyze(plan: Inventory, batch):
         raise ValueError("Incomplete sensitivity batch")
     rankings, checks = [], []
     for phase in plan.points:
-        by_group = {name: _response(name, t, phase, runs) for name, t in plan.tolerances.items()}
+        by_group = {name: _response(name, t, phase, runs) for name, t in plan.tolerances.items() if t.priced}
         alternative = _ranks(by_group.values(), "critical_onset_range_counts")
         for row, rank in _ranks(by_group.values(), "range_counts").items():
             rankings.append(dict(rank=rank, **by_group[row], critical_onset_rank=alternative.get(row)))

@@ -272,7 +272,7 @@ def _case(plan, phase, study, values, measurements=None):
         resampled = {s.record: values[n] for n, s in study.sources.items() if s.kind == "measured" and n in values}
         actual = {s.instrument: values[n] for n, s in study.sources.items() if s.kind == "gauge" and n in values}
         for name, record in measurements.records.items():
-            if name not in resampled and record.instrument not in actual:
+            if not record.priced() or name not in resampled and record.instrument not in actual:
                 continue
             value = resampled[name] if name in resampled else record.reduced()
             if record.instrument in actual:
@@ -319,6 +319,9 @@ def _check_measurements_link(plan, study, measurements, nominal):
             record = measurements.records.get(s.record)
             if record is None:
                 raise ValueError(f"{name}: no record {s.record} in measurements {measurements.id}")
+            if not record.priced():
+                raise ValueError(f"{name}: {s.record}: {record.effect} {record.dimension} is checked against its "
+                                 "limits, not priced")
             priced(name, record)
         elif s.kind == "gauge":
             instrument = measurements.instruments.get(s.instrument)
@@ -329,6 +332,10 @@ def _check_measurements_link(plan, study, measurements, nominal):
             served = [r for r in measurements.records.values() if r.instrument == s.instrument]
             if not served:
                 raise ValueError(f"{name}: instrument {s.instrument} took no reading in {measurements.id}")
+            served = [r for r in served if r.priced()]
+            if not served:
+                raise ValueError(f"{name}: instrument {s.instrument} serves only records checked against limits, "
+                                 "which are not priced")
             for record in served:
                 priced(name, record)
         elif s.kind in ("metrology", "batch"):
@@ -481,7 +488,7 @@ def render(result, plan, study, measurements=None):
                     f"resampled readings {min(values):g} to {max(values):g}", escape(s.source)]
         if s.kind == "gauge":
             bias = measurements.instruments[s.instrument].bias
-            served = [n for n, r in measurements.records.items() if r.instrument == s.instrument]
+            served = [n for n, r in measurements.records.items() if r.instrument == s.instrument and r.priced()]
             low, high = bias.range()
             return ["gauge", escape(f"{s.instrument} {bias.form} bias · {', '.join(served)}"),
                     f"uniform {low:g} to {high:g}", escape(s.source)]
