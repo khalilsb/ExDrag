@@ -582,9 +582,6 @@ class GaugeSources(unittest.TestCase):
                 spec(sources, **({"measurements": "wing_l_m1"} if "h" in sources else {}))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class GapRecords(unittest.TestCase):
     """A gap width is checked against its limits only, so no source may sample it."""
@@ -696,6 +693,10 @@ class RepresentativenessSources(unittest.TestCase):
                "s: access_L.laps signed_height_mm 0.44 would reach -0.01 at the end of the representativeness range")
         refuse({**gauge("step_gauge"), **spread("covers", -0.52, 0.05)}, "would reach")
         refuse(spread("paint", -0.1, 1.2, "factor"), "would reach")
+        # Listed first, beside a gauge on an instrument without a bias: the gauge's own refusal, not a crash.
+        bare = Measurements.model_validate({**self.readings.model_dump(), "instruments": {
+            **self.readings.model_dump()["instruments"], "step_gauge": dict(description="t")}})
+        refuse({**spread("covers", -0.05, 0.05), **gauge("step_gauge")}, "states no calibrated bias", bare)
         for sources, message in ((spread("covers", 0.01, 0.05), "must contain 0"),
                                  (spread("paint", 1.1, 1.2, "factor"), "must contain 1"),
                                  ({"representativeness": dict(rings(.7, .9))}, "may not be"),
@@ -718,3 +719,7 @@ class RepresentativenessSources(unittest.TestCase):
             run(out, PLAN, spec_file, READINGS)
             self.assertEqual(verify(out), 50)       # measured, representativeness, m, s and all, 10 each
             self.assertIn("representativeness", (out / "index.html").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

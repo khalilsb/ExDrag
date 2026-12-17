@@ -387,8 +387,11 @@ def _check_reach(name, s, record, study, measurements):
     record can give it: a reduced resample lies between the smallest and largest reading, each corrected at either
     end of the remaining bias if the instrument is sampled."""
     resampled = any(o.kind == "measured" and o.record == s.record for o in study.sources.values())
-    sampled = any(o.kind == "gauge" and o.instrument == record.instrument for o in study.sources.values())
-    actuals = measurements.instruments[record.instrument].bias.range() if sampled else (None,)
+    bias = measurements.instruments[record.instrument].bias
+    # A gauge source on an instrument without a bias is refused by its own check.
+    sampled = bias is not None and any(o.kind == "gauge" and o.instrument == record.instrument
+                                       for o in study.sources.values())
+    actuals = bias.range() if sampled else (None,)
     reach = [v for actual in actuals for v in (record.values(actual) if resampled else [record.reduced(actual)])]
     dimension, as_built = record.limit_dimension(), record.reduced()
     for value in (min(reach), max(reach)):
