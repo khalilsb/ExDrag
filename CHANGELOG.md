@@ -1,8 +1,13 @@
 # Release history
 
-## Unreleased · v0.10 development
+## 0.10.0 · Repeats, surface representativeness, area weights, gap widths, export trailers
 
-Version 0.10.0.dev0.
+**Format change, as-built results only.** The case schema (0.3), inventory plan, measurement files (version 2), uncertainty statements (version 1) and catalog keep their versions, and no drag value changed. Plans may give `width_mm` limits, measurement files take new optional fields and uncertainty statements a new source kind; none of these changes the meaning of an existing file, apart from the two notes below. As-built results are version 4. The reference bundles were regenerated for the version string only.
+
+### Migration from 0.9
+
+- Cases, plans, measurement files, uncertainty statements and flow inputs need no change, with these exceptions. An export with a `point` column is now read by it: where one id has two rows with the same point they are averaged into one reading, and a blank point on a row a record takes, or a repeated point in a texture export, stops the study. If the column does not mark repeats, give the export `columns` that leave `point` out; the file and its hash stay as they are. An uncertainty source named `representativeness` must be renamed.
+- 0.9 case folders and uncertainty study folders, with or without measurements, verify under 0.10.0. Inventory, sensitivity, flow, as-built and increment study folders replay their cases, which carry the package version, so verify them with 0.9.0. Rerun under 0.10.0, the 0.9.0 example inputs give identical ledgers and tables apart from the version; the as-built tables gain only columns.
 
 ### Added
 

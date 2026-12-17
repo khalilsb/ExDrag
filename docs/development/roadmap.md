@@ -6,7 +6,7 @@ At every design review the program needs three answers. Which physical features 
 
 The priorities below set exit criteria. Dates, acceptance tolerances and ownership belong to the program.
 
-## Status · 0.10 development
+## Status · 0.10.0
 
 | Capability | State |
 |---|---|
@@ -27,9 +27,9 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | Seeded uncertainty: metrology, operating point and model, separated by kind, with convergence | Released in 0.6. See [uncertainty studies](../guide/studies.md#uncertainty-studies). The distributions in the example are synthetic. The performance export is not started. |
 | Shared tooling and finish batches, and sets by single source | Released in 0.7. A batch moves whole rows; scatter between the items of one row is not represented. |
 | Listed values as an uncertainty distribution | Released in 0.8. See [uncertainty studies](../guide/studies.md#uncertainty-studies). |
-| Inspection exports read directly, pinned by SHA-256 | Released in 0.9. See [inspection exports](../guide/studies.md#inspection-exports). An export in another layout maps its headings and states its delimiter, decimal mark and heading line. No lines below the data. Spreadsheet workbooks and text aligned without a delimiter are not read. |
+| Inspection exports read directly, pinned by SHA-256 | Released in 0.9. See [inspection exports](../guide/studies.md#inspection-exports). An export in another layout maps its headings and states its delimiter, decimal mark and heading line, and from 0.10 its last line of data, so a trailer is cut off. Spreadsheet workbooks and text aligned without a delimiter are not read. |
 | Instrument bias correction and gauge uncertainty, one draw per instrument | Released in 0.8. See [as-built studies](../guide/studies.md#as-built-studies). Repeatability is taken from the readings. Limits are also decided with a [guard band](../guide/studies.md#as-built-studies) from the remaining bias and, from 0.9, a stated repeatability. From 0.10 it can also be computed from repeats marked in an export, pooled within points. |
-| Gap widths checked against their limits | In 0.10 development. See [as-built studies](../guide/studies.md#as-built-studies). A measured width is classified and guard-banded but not priced: no gap method takes it. Pricing one needs a 2-D groove curve or traceable gap data. |
+| Gap widths checked against their limits | Released in 0.10. See [as-built studies](../guide/studies.md#as-built-studies). A measured width is classified and guard-banded but not priced: no gap method takes it. Pricing one needs a 2-D groove curve or traceable gap data. |
 | As-built uncertainty from resampled readings | Released in 0.7. See [how firmly the readings fix it](../examples/atr42-as-built.md#how-firmly-the-readings-fix-it). Gauge bias is added in 0.8, and from 0.10 a stated `representativeness` spread for readings that may not represent the whole surface. Also from 0.10, readings can be weighted by the area each stands for. Nothing splits a surface into regions. |
 
 ## Priorities
