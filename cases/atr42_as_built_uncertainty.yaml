@@ -20,6 +20,13 @@ sources:
     kind: measured
     record: paint
     source: Record paint, six synthetic texture patches
+  paint_surface:
+    kind: representativeness
+    record: paint
+    apply: factor
+    distribution: {shape: uniform, low: 0.85, high: 1.15}
+    source: Synthetic judgement. The six patches lie on the outer upper surface only; the rest of the wing finish is
+      taken to be within 15% of their k_s
   step_gauge:
     kind: gauge
     instrument: step_gauge

@@ -582,9 +582,6 @@ class GaugeSources(unittest.TestCase):
                 spec(sources, **({"measurements": "wing_l_m1"} if "h" in sources else {}))
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class GapRecords(unittest.TestCase):
     """A gap width is checked against its limits only, so no source may sample it."""
@@ -626,3 +623,103 @@ class GapRecords(unittest.TestCase):
                                    (shared.records["covers"].reduced() - actual) / 1e3, places=15)
         result = _results(self.plan, study, shared)
         self.assertEqual(len(result["samples"]), 30)
+
+
+def spread(record, low, high, apply="offset", name="s", shape="uniform", mode=None):
+    d = dict(shape=shape, low=low, high=high, **({} if mode is None else {"mode": mode}))
+    return {name: dict(kind="representativeness", record=record, apply=apply, distribution=d, source="t")}
+
+
+class RepresentativenessSources(unittest.TestCase):
+    """A stated spread for how far readings taken where access allowed may sit from the surface they stand for."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plan = load_inventory(PLAN)
+        cls.readings = load_measurements(READINGS)
+
+    def geometry(self, study, values, m=None):
+        case = _case(self.plan, "cruise", study, values, m or self.readings)
+        return {f.effect: f.geometry for f in case.features if f.action != "comparison"}
+
+    def test_a_draw_moves_the_reduced_value(self):
+        covers, paint = self.readings.records["covers"], self.readings.records["paint"]
+        offset = spec(spread("covers", -0.05, 0.05), samples=10, measurements="wing_l_m1")
+        factor = spec(spread("paint", 0.8, 1.25, "factor"), samples=10, measurements="wing_l_m1")
+        for draw in offset.draws(self.readings)["s"][:3]:
+            g = self.geometry(offset, {"s": draw})
+            self.assertAlmostEqual(g["access_L.laps"].signed_height_m, (covers.reduced() + draw) / 1e3, places=15)
+            # Every other record keeps its as-built value.
+            self.assertEqual(g["wing_L.finish"].ks_m, paint.reduced() / 1e6)
+        for draw in factor.draws(self.readings)["s"][:3]:
+            self.assertAlmostEqual(self.geometry(factor, {"s": draw})["wing_L.finish"].ks_m,
+                                   paint.reduced() * draw / 1e6, places=15)
+
+    def test_it_composes_after_the_resample_and_the_bias(self):
+        sources = {**measured("paint"), **gauge("profilometer"), **spread("paint", 0.8, 1.25, "factor")}
+        study = spec(sources, samples=10, measurements="wing_l_m1")
+        draws, bias = study.draws(self.readings), self.readings.instruments["profilometer"].bias
+        for i in range(3):
+            got = self.geometry(study, {k: v[i] for k, v in draws.items()})["wing_L.finish"].ks_m
+            self.assertAlmostEqual(got, bias.redraw(draws["m"][i], draws["g"][i]) * draws["s"][i] / 1e6, places=15)
+        result = _results(self.plan, study, self.readings)
+        self.assertEqual([r["set"] for r in result["summary"]][:5],
+                         ["measured", "representativeness", "gauge", "m", "g"])
+        self.assertGreater(stats(result, "representativeness")["sd_counts"], 0)
+
+    def test_a_spread_the_readings_cannot_show(self):
+        """Identical readings resample to nothing; the stated spread still moves the value."""
+        data = self.readings.model_dump()
+        data["records"] = {"covers": dict(data["records"]["covers"], readings=[0.55] * 5)}
+        same = Measurements.model_validate(data)
+        study = spec({**measured("covers"), **spread("covers", -0.05, 0.05)}, samples=40, measurements="wing_l_m1")
+        result = _results(self.plan, study, same)
+        self.assertEqual(stats(result, "measured")["variance_counts2"], 0)
+        self.assertGreater(stats(result, "representativeness")["variance_counts2"], 0)
+        self.assertEqual(stats(result, "all")["variance_counts2"], stats(result, "representativeness")["variance_counts2"])
+
+    def test_statements_are_checked(self):
+        def refuse(sources, message, m=None):
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                _results(self.plan, spec(sources, samples=10, measurements="wing_l_m1"), m or self.readings)
+
+        refuse(spread("absent", -0.05, 0.05), "no record absent")
+        refuse(spread("flap_gap", -0.5, 0.5), "flap_gap: controls_L.flap_hinge width_mm is checked against its "
+                                               "limits, not priced")
+        # The covers reduce to 0.5308; their smallest reading is 0.44 mm, and the gauge may take 0.02 mm more off.
+        # Alone, the reduced value stays positive.
+        _results(self.plan, spec(spread("covers", -0.45, 0.05), samples=10, measurements="wing_l_m1"), self.readings)
+        refuse({**measured("covers"), **spread("covers", -0.45, 0.05)},
+               "s: access_L.laps signed_height_mm 0.44 would reach -0.01 at the end of the representativeness range")
+        refuse({**gauge("step_gauge"), **spread("covers", -0.52, 0.05)}, "would reach")
+        refuse(spread("paint", -0.1, 1.2, "factor"), "would reach")
+        # Listed first, beside a gauge on an instrument without a bias: the gauge's own refusal, not a crash.
+        bare = Measurements.model_validate({**self.readings.model_dump(), "instruments": {
+            **self.readings.model_dump()["instruments"], "step_gauge": dict(description="t")}})
+        refuse({**spread("covers", -0.05, 0.05), **gauge("step_gauge")}, "states no calibrated bias", bare)
+        for sources, message in ((spread("covers", 0.01, 0.05), "must contain 0"),
+                                 (spread("paint", 1.1, 1.2, "factor"), "must contain 1"),
+                                 ({"representativeness": dict(rings(.7, .9))}, "may not be"),
+                                 ({**spread("covers", -0.05, 0.05), **spread("covers", -0.05, 0.05, name="t")},
+                                  "repeats a target"),
+                                 (dict(s=dict(spread("covers", -0.05, 0.05)["s"],
+                                              distribution=dict(shape="empirical", values=[-0.05, 0.05]))),
+                                  "shape")):
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                spec(sources, measurements="wing_l_m1")
+        with self.assertRaisesRegex(ValueError, "needs the id of its measurement file"):
+            spec(spread("covers", -0.05, 0.05))
+
+    def test_a_saved_study_replays(self):
+        with TemporaryDirectory() as d:
+            out, spec_file = Path(d) / "out", Path(d) / "spec.json"
+            study = spec({**measured("paint"), **spread("paint", 0.9, 1.1, "factor")}, samples=10,
+                         measurements="wing_l_m1")
+            spec_file.write_text(study.model_dump_json(), encoding="utf-8")
+            run(out, PLAN, spec_file, READINGS)
+            self.assertEqual(verify(out), 50)       # measured, representativeness, m, s and all, 10 each
+            self.assertIn("representativeness", (out / "index.html").read_text(encoding="utf-8"))
+
+
+if __name__ == "__main__":
+    unittest.main()

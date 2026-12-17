@@ -10,8 +10,11 @@ Version 0.10.0.dev0.
 
 - [Repeatability from repeats](docs/guide/studies.md#as-built-studies). An export's `point` column marks repeat readings: rows with the same id and point are averaged into one reading, so a point read several times counts once. Their spread within points, pooled over an instrument's records, is reported with its degrees of freedom, and an instrument with `computed_repeatability: {coverage_factor}` uses it in the guard band in place of a stated repeatability. In the example's export, four flap-gap points are read again; their means are the listed readings, and the gap gauge's computed SD of 0.0352 mm (5 df, $k$ = 2) widens their band without changing a decision. No drag value changed.
 
+- [Representativeness sources](docs/guide/studies.md#uncertainty-studies) in uncertainty studies. A `representativeness` source states how far an as-built record's value may sit from the surface its readings stand for, as a bounded offset or factor applied after any resample and gauge draw. The readings' own scatter cannot show this, and it does not shrink as readings are added. The example adds ±15% on the paint's $k_s$, since its six patches lie on the outer upper surface only: an SD of 0.007808 cruise counts, which raises the SD of all sources from 0.011292 to 0.013936. Every existing set is unchanged, and so is every drag value.
+
 ### Changed
 
+- `representativeness` is a new source kind, so it is reserved and can no longer name a source.
 - **An export's `point` column is now read.** It was ignored before. A 0.9 export with a `point` column in which one id has two rows with the same point now averages them into one reading, which can change a reduced value. Check such exports. If its rows are not repeats, give the export `columns` that leave `point` out: only mapped headings are read, and the file and its hash stay as they are.
 - As-built results are version 4: `records.csv` gains `priced`, and `summary.csv` counts only priced records in `measured_effects`; its reading totals include gap readings. `records.csv` also gains `readings_taken`, `repeatability_basis`, `computed_sd` and `computed_df`, and `readings.csv` gains `repeats`. Measurement files stay version 2; records and instruments gain optional fields.
 
