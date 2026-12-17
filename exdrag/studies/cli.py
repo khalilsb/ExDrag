@@ -69,7 +69,7 @@ def main(argv=None):
             print(f"Saved {len(result['increments'])} grid points in {args.output}")
         elif args.study == "as-built":
             result = as_built.run(args.output, args.plan, args.measurements)
-            print(f"Saved {len(result['records'])} measured records and {len(result['summary'])} phases in "
+            print(f"Saved {as_built.record_counts(result)} and {len(result['summary'])} phases in "
                   f"{args.output}")
         else:
             result = uncertainty.run(args.output, args.plan, args.spec, args.measurements)

@@ -29,10 +29,10 @@ from ..records import Key, Nonnegative, Positive, Record
 from ..roughness import equivalent_sand_grain
 from ..schema import Case
 from .common import compare
-from .plan import Name, dimension_field, load_inventory
+from .plan import CHECKED, Name, dimension_field, load_inventory
 
 TABLES = ("summary", "effects", "records", "readings", "aggregation")
-DIMENSIONS = ("signed_height_mm", "height_mm", "length_mm", "ks_um", "texture")
+DIMENSIONS = ("signed_height_mm", "height_mm", "length_mm", "ks_um", "texture", "width_mm")
 ROLES = ("id", "value", "rms_um", "skewness", "unit", "instrument")
 MICRO = {"um", "\u00b5m", "\u03bcm"}
 NUMBER = {"point": re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?"),
@@ -67,7 +67,7 @@ def _physical(dimension, values):
     if dimension == "signed_height_mm":
         if any(v == 0 for v in values) or len({v > 0 for v in values}) > 1:
             raise ValueError("Signed heights must be nonzero and share one sign")
-    elif dimension in ("height_mm", "length_mm") and min(values) <= 0:
+    elif dimension in ("height_mm", "length_mm", "width_mm") and min(values) <= 0:
         raise ValueError(f"{dimension} readings must be positive")
     elif dimension == "ks_um" and min(values) < 0:
         raise ValueError("Roughness readings may not be negative")
@@ -217,6 +217,11 @@ class Measured(Record):
     def unit(self):
         """What an instrument must measure to serve this record."""
         return "texture" if self.dimension == "texture" else self.dimension.rsplit("_", 1)[1]
+
+    @property
+    def priced(self):
+        """False for a dimension that is only checked against its limits, such as a gap width."""
+        return self.dimension not in CHECKED
 
     def limit_dimension(self):
         """The tolerance dimension these readings are checked against."""
@@ -466,15 +471,22 @@ def _check(plan, measurements):
     primary = {f.effect: f for f in case.features if f.action != "comparison"}
     for name, r in measurements.records.items():
         row = primary.get(r.effect)
-        if row is None or row.action != "add":
-            raise ValueError(f"{name}: {r.effect} is not a primary addition in the plan")
-        field, scale = r.target()
-        drawing = getattr(row.geometry, field, None)
-        if drawing is None:
-            raise ValueError(f"{name}: {r.effect} has no {field}")
-        if r.dimension == "signed_height_mm" and r.values()[0] * drawing < 0:
-            raise ValueError(f"{name}: readings on {r.effect} have the opposite sign to the drawing")
         tolerance = _limits(plan, r)
+        if not r.priced:
+            if row is None:
+                raise ValueError(f"{name}: {r.effect} is not a primary effect in the plan")
+            if tolerance is None:
+                raise ValueError(f"{name}: no {r.dimension} limit in the plan for {r.effect}. A {r.dimension} "
+                                 "record is checked against its limits and never priced")
+        else:
+            if row is None or row.action != "add":
+                raise ValueError(f"{name}: {r.effect} is not a primary addition in the plan")
+            field, scale = r.target()
+            drawing = getattr(row.geometry, field, None)
+            if drawing is None:
+                raise ValueError(f"{name}: {r.effect} has no {field}")
+            if r.dimension == "signed_height_mm" and r.values()[0] * drawing < 0:
+                raise ValueError(f"{name}: readings on {r.effect} have the opposite sign to the drawing")
         if tolerance is not None and (tolerance.drawing_revision, tolerance.inspection_station) != (
                 r.drawing_revision, r.inspection_station):
             raise ValueError(f"{name}: measured against {r.drawing_revision} / {r.inspection_station}, but the "
@@ -511,6 +523,10 @@ def _as_built(plan, phase, measurements):
                          purpose="Compare a measured article with its drawing at a matched condition")
     features = {f["effect"]: f for f in data["features"] if f["action"] != "comparison"}
     for name, r in measurements.records.items():
+        if not r.priced:
+            # Checked against its limits only. The row stays as drawn, evidence included: an unresolved row's note
+            # is its evidence when it has one, and the open reason must stay in the ledger.
+            continue
         field, scale = r.target()
         value = r.reduced()
         row = features[r.effect]
@@ -552,7 +568,7 @@ def _results(plan, measurements):
     for name, r in measurements.records.items():
         tolerance = _limits(plan, r)
         field, scale = r.target()
-        drawing = getattr(first[r.effect].geometry, field) * scale
+        drawing = getattr(first[r.effect].geometry, field) * scale if r.priced else tolerance.nominal
         values = r.values()
         flags = [_within(v, tolerance) for v in values]
         ranges = r.true_ranges()
@@ -562,7 +578,8 @@ def _results(plan, measurements):
         indeterminate += decisions.count("indeterminate")
         instrument = measurements.instruments[r.instrument]
         bias, repeat = instrument.bias, instrument.repeatability
-        records.append(dict(record=name, effect=r.effect, dimension=r.dimension, reduction=r.reduction,
+        records.append(dict(record=name, effect=r.effect, dimension=r.dimension, priced=r.priced,
+                            reduction=r.reduction,
                             readings=len(values), count=first[r.effect].count, drawing_value=drawing, as_built_value=r.reduced(),
                             min_value=min(values), max_value=max(values),
                             tolerance_low=None if tolerance is None else tolerance.low,
@@ -588,20 +605,21 @@ def _results(plan, measurements):
                                  rms_um=None if texture is None else texture.rms_um,
                                  skewness=None if texture is None else texture.skewness, within_limits=flag,
                                  true_low=band[0], true_high=band[1], conformance=decision))
-    measured = {r.effect for r in measurements.records.values()}
+    priced = {name: r for name, r in measurements.records.items() if r.priced}
+    measured = {r.effect for r in priced.values()}
     summary, effects, aggregation, cases = [], [], [], []
     for phase in plan.points:
         drawing = plan.build(phase, "nominal")
         built = _as_built(plan, phase, measurements)
         before, after = evaluate(drawing), evaluate(built)
         rows = {r["effect"]: r for r in after["rows"] if r["action"] != "comparison"}
-        for name, r in measurements.records.items():
+        for name, r in priced.items():
             if rows[r.effect]["force_N"] is None:
                 raise ValueError(f"{name}: {r.effect} is unresolved as built at {phase}: {rows[r.effect]['note']}")
         changes = list(compare(drawing, built))
         effects += [dict(phase=phase, basis="measured" if c["effect"] in measured else "drawing", **c)
                     for c in changes]
-        aggregation += [_aggregation(phase, name, r, built, after) for name, r in measurements.records.items()]
+        aggregation += [_aggregation(phase, name, r, built, after) for name, r in priced.items()]
         old, new = before["evaluated_subtotal"]["counts"], after["evaluated_subtotal"]["counts"]
         summary.append(dict(phase=phase, drawing_counts=old, as_built_counts=new, delta_counts=new - old,
                             measured_effects=len(measured),
@@ -609,9 +627,15 @@ def _results(plan, measurements):
                             readings_outside_limits=outside, readings_nonconforming=nonconforming,
                             readings_indeterminate=indeterminate))
         cases += [(drawing, before), (built, after)]
-    return dict(version="3", summary=summary, effects=effects, records=records, readings=readings,
+    return dict(version="4", summary=summary, effects=effects, records=records, readings=readings,
                 aggregation=aggregation), cases
 
+
+def record_counts(result):
+    """The records of a result for a message: how many priced, and how many only checked against their limits."""
+    checked = sum(not r["priced"] for r in result["records"])
+    text = f"{len(result['records']) - checked} measured records"
+    return text + (f", {checked} checked against limits only," if checked else "")
 
 def _number(value, digits=6, sign=False):
     return "—" if value is None else f"{value:+.{digits}f}" if sign else f"{value:.{digits}f}"
@@ -651,7 +675,8 @@ def render(result, plan, measurements):
     summary = [[escape(r["phase"]), _number(r["drawing_counts"]), _number(r["as_built_counts"]),
                 _number(r["delta_counts"], sign=True), r["changed_rows"]] for r in result["summary"]]
     records = [[escape(r["record"]), escape(r["effect"]), escape(r["dimension"]), f'{r["readings"]} for {r["count"]}',
-                f'{r["drawing_value"]:g}', f'{r["as_built_value"]:.4g} ({escape(r["reduction"])})',
+                f'{r["drawing_value"]:g}', f'{r["as_built_value"]:.4g} ({escape(r["reduction"])})'
+                + ("" if r["priced"] else ", not priced"),
                 f'{r["min_value"]:.4g} to {r["max_value"]:.4g}',
                 _limit_text(r),
                 escape(f'{r["drawing_revision"]} / {r["inspection_station"]}'), _instrument(r), _export(r)]
@@ -675,7 +700,8 @@ th{background:#173547;color:white}aside{padding:12px;background:#fff4df;border-l
 <h2>Drag counts, drawing and as built</h2>""" + table(
         ["Phase", "Drawing", "As built", "Change", "Rows changed"], summary) + """
 <h2>Measured records</h2>
-<p>Each record is reduced to one value by its stated statistic, which replaces the drawing value. Readings are
+<p>Each record is reduced to one value by its stated statistic, which replaces the drawing value. A gap width is
+the exception: it is checked against its limits and not priced, so its row keeps the drawing. Readings are
 first corrected for their instrument's stated bias. Unmeasured rows keep their drawing values. Readings outside the
 plan's tolerance are priced and flagged. Where the instrument states its remaining bias or its repeatability, a
 reading is nonconforming only if every true value it allows is outside the limits, and indeterminate if they straddle

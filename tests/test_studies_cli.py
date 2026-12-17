@@ -72,7 +72,7 @@ class StudyCommandLine(unittest.TestCase):
     def test_as_built_run_and_verify(self):
         out = self.root / "as_built"
         code, text, _ = call("as-built", INPUT, MEASUREMENTS, "-o", out)
-        self.assertEqual((code, text.strip()), (0, f"Saved 3 measured records and 3 phases in {out}"))
+        self.assertEqual((code, text.strip()), (0, f"Saved 3 measured records, 1 checked against limits only, and 3 phases in {out}"))
         code, text, _ = call("as-built", "--verify", out)
         self.assertEqual((code, text.strip()), (0, "Verified 6 drawing and as-built cases"))
 

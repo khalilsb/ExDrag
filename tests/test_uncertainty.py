@@ -584,3 +584,45 @@ class GaugeSources(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GapRecords(unittest.TestCase):
+    """A gap width is checked against its limits only, so no source may sample it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plan = load_inventory(PLAN)
+        cls.readings = load_measurements(READINGS)
+
+    def test_a_gap_record_is_not_sampled(self):
+        cases = [(measured("flap_gap"), "flap_gap: controls_L.flap_hinge width_mm is checked against its limits, "
+                                        "not priced"),
+                 (gauge("gap_gauge"), "instrument gap_gauge serves only records checked against limits")]
+        for sources, message in cases:
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                _results(self.plan, spec(sources, samples=10, measurements="wing_l_m1"), self.readings)
+
+    def test_the_as_built_nominal_keeps_the_drawing_gap(self):
+        study = spec(measured("covers"), samples=10, measurements="wing_l_m1")
+        case = _case(self.plan, "cruise", study, {}, self.readings)
+        drawing = self.plan.build("cruise", "nominal")
+        pick = lambda c: next(f for f in c.features if f.effect == "controls_L.flap_hinge")
+        self.assertEqual(pick(case).geometry, pick(drawing).geometry)
+        self.assertEqual((pick(case).action, pick(drawing).action), ("unresolved", "unresolved"))
+
+    def test_a_gauge_draw_moves_the_priced_record_and_never_the_gap(self):
+        # One instrument serving a priced record and a gap record: the draw acts on the priced one only.
+        data = self.readings.model_dump()
+        data["records"]["flap_gap"]["instrument"] = "step_gauge"
+        del data["instruments"]["gap_gauge"]
+        shared = Measurements.model_validate(data)
+        study = spec(gauge("step_gauge"), samples=10, measurements="wing_l_m1")
+        drawing = self.plan.build("cruise", "nominal")
+        pick = lambda c, effect: next(f for f in c.features if f.effect == effect)
+        for actual in study.draws(shared)["g"][:3]:
+            case = _case(self.plan, "cruise", study, {"g": actual}, shared)
+            self.assertEqual(pick(case, "controls_L.flap_hinge"), pick(drawing, "controls_L.flap_hinge"))
+            self.assertAlmostEqual(pick(case, "access_L.laps").geometry.signed_height_m,
+                                   (shared.records["covers"].reduced() - actual) / 1e3, places=15)
+        result = _results(self.plan, study, shared)
+        self.assertEqual(len(result["samples"]), 30)

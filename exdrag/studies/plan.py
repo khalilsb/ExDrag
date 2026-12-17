@@ -48,6 +48,11 @@ class Assembly(Record):
                 yield feature.qualified(instance, self.zone)
 
 
+# Dimensions checked on an as-built article and never priced. No gap method survives a measured width: Hoerner's
+# groove charts hold only at their reference size and a groove curve at one width over delta.
+CHECKED = ("width_mm",)
+
+
 def dimension_field(dimension):
     """Geometry field and plan-unit scale of a stated dimension: signed_height_mm gives ("signed_height_m", 1e3)."""
     quantity, unit = dimension.rsplit("_", 1)
@@ -57,7 +62,7 @@ def dimension_field(dimension):
 class Tolerance(Record):
     """Absolute dimensions for one shared change, keyed by primary physical effect."""
     effects: list[Key] = Field(min_length=1)
-    dimension: Literal["signed_height_mm", "height_mm", "length_mm", "ks_um"]
+    dimension: Literal["signed_height_mm", "height_mm", "length_mm", "ks_um", "width_mm"]
     low: float
     nominal: float
     high: float
@@ -73,6 +78,11 @@ class Tolerance(Record):
                 raise ValueError("Only roughness may reach zero among unsigned dimensions")
         return self
 
+    @property
+    def priced(self):
+        """False for a limit that is only checked as built: never applied, varied or selected."""
+        return self.dimension not in CHECKED
+
     def apply(self, rows, level, assigned):
         field, scale = dimension_field(self.dimension)
         for effect in self.effects:
@@ -80,6 +90,14 @@ class Tolerance(Record):
                 raise ValueError(f"Duplicate tolerance for {effect}.{field}")
             assigned.add((effect, field))
             row = rows.get(effect)
+            if not self.priced:
+                # Any primary feature, priced or not. Its geometry and evidence stay as drawn.
+                if row is None:
+                    raise ValueError(f"Tolerance requires a primary feature for {effect}")
+                actual = getattr(row.geometry, field, None)
+                if actual is not None and not isclose(actual*scale, self.nominal, rel_tol=1e-12):
+                    raise ValueError(f"Check dimension and nominal value for {effect}.{field}")
+                continue
             if row is None or row.action != "add":
                 raise ValueError(f"Tolerance requires a primary addition for {effect}")
             actual = getattr(row.geometry, field, None)
@@ -121,6 +139,10 @@ class Inventory(Record):
         for name, selections in self.scenarios.items():
             if selections.keys() - self.tolerances.keys():
                 raise ValueError(f"Unknown tolerance in {name}")
+            for group in selections:
+                if not self.tolerances[group].priced:
+                    raise ValueError(f"Scenario {name} selects {group}, a {self.tolerances[group].dimension} limit "
+                                     "checked as built and never applied")
         for name, point in self.points.items():
             if point.undeclared():
                 raise ValueError(f"Declare {', '.join(point.undeclared())} for operating point {name}")
