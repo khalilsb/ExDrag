@@ -504,6 +504,40 @@ class Exports(unittest.TestCase):
                 with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
                     load_measurements(exported(folder, text, export=dict(columns=mapping)))
 
+    def test_a_stated_last_line_cuts_off_a_trailer(self):
+        report = ("Survey report;wing\nOperator;x;y;z\n\nFEATURE;READING;UNIT\n"
+                  "A;0,52;mm\nB;0,55;mm\nA;0,48;mm\n")
+        cut = dict(delimiter="semicolon", decimal="comma", heading_line=4, last_line=7,
+                   columns=dict(id="FEATURE", value="READING", unit="UNIT"))
+        # The trailer is not parsed: a stray quote there cannot reach a row, nor an unlisted id.
+        trailer = 'End of report\nSigned: "J. Doe\nZ;9,9;in\n'
+        with TemporaryDirectory() as folder:
+            for text in (report + trailer, (report + trailer).replace("\n", "\r\n")):
+                m = load_measurements(exported(folder, text, export=cut))
+                self.assertEqual(m.records["c"].readings, [0.52, 0.55, 0.48])
+                self.assertEqual(m.exports["survey"].last_line, 7)
+            # A blank line above the last line is skipped, as without one.
+            spaced = report.replace("B;0,55", "\nB;0,55") + trailer
+            self.assertEqual(load_measurements(exported(folder, spaced, export=cut | dict(last_line=8)))
+                             .records["c"].readings, [0.52, 0.55, 0.48])
+            # With the id in the second column: a short trailer line is ignored, a listed id below the cut is not.
+            second = "Report\nUNIT;FEATURE;READING\nmm;A;0,52\nmm;B;0,55\n"
+            moved = cut | dict(heading_line=2, last_line=4)
+            self.assertEqual(load_measurements(exported(folder, second + "End\nmm;Z;1,0\n", export=moved))
+                             .records["c"].readings, [0.52, 0.55])
+            with self.assertRaisesRegex(ValueError, "line 6, below its last line 4, has the id A that c takes"):
+                load_measurements(exported(folder, second + "End\nmm;A;1,0\n", export=moved))
+            for text, changes, message in (
+                    (report + trailer, dict(last_line=6),
+                     "survey.csv line 7, below its last line 6, has the id A that c takes"),
+                    (report + '"B";0,1;mm\n', {}, "line 8, below its last line 7, has the id B"),
+                    (report, dict(last_line=20), "survey.csv ends at line 7, before its last line 20"),
+                    (report + "End\x00\n", {}, "contains a NUL character"),
+                    ((report + "Ende \xfc\n").encode("cp1252"), {}, "survey.csv is not UTF-8 text"),
+                    (report + trailer, dict(last_line=4), "last_line 4 must be below heading_line 4")):
+                with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                    load_measurements(exported(folder, text, export=cut | changes))
+
     def test_delimiters_decimal_commas_and_lines_above_the_headings(self):
         report = ("Survey report;wing\nOperator;x;y;z\n\nFEATURE;READING;UNIT\n"
                   "A;0,52;mm\nB;0,55;mm\nA;0,48;mm\n")
