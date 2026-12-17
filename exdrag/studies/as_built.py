@@ -33,7 +33,7 @@ from .plan import CHECKED, Name, dimension_field, load_inventory
 
 TABLES = ("summary", "effects", "records", "readings", "aggregation")
 DIMENSIONS = ("signed_height_mm", "height_mm", "length_mm", "ks_um", "texture", "width_mm")
-ROLES = ("id", "point", "value", "rms_um", "skewness", "unit", "instrument")
+ROLES = ("id", "point", "value", "rms_um", "skewness", "unit", "instrument", "area")
 MICRO = {"um", "\u00b5m", "\u03bcm"}
 NUMBER = {"point": re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?"),
           "comma": re.compile(r"[+-]?(\d+,?\d*|,\d+)([eE][+-]?\d+)?")}
@@ -53,10 +53,13 @@ class Texture(Record):
         return equivalent_sand_grain(rms_m=self.rms_um / 1e6, skewness=self.skewness)
 
 
-def reduce(values, reduction):
-    """One value from several readings by the stated statistic."""
+def reduce(values, reduction, areas=None):
+    """One value from several readings by the stated statistic. An area-weighted mean weights each reading by the
+    relative area it stands for."""
     if reduction == "mean":
         return fsum(values) / len(values)
+    if reduction == "area_weighted_mean":
+        return fsum(a * v for a, v in zip(areas, values)) / fsum(areas)
     if reduction == "median":
         return median(values)
     return max(values, key=abs)
@@ -119,7 +122,8 @@ class Bias(Record):
 
     def redraw(self, corrected, actual):
         """A value corrected for the stated bias, corrected instead for an actual one. Exact for any reduction,
-        because an offset or a positive factor commutes with mean, median and largest magnitude of one sign."""
+        because an offset or a positive factor commutes with a mean, weighted or not, a median and the
+        largest magnitude of one sign."""
         return self.correct(corrected + self.value if self.form == "offset" else corrected * self.value, actual)
 
 
@@ -184,6 +188,7 @@ class Columns(Record):
     skewness: str | None = None
     unit: str | None = None
     instrument: str | None = None
+    area: str | None = None
 
     @model_validator(mode="after")
     def one_kind(self):
@@ -230,8 +235,9 @@ class Measured(Record):
     """Raw readings of one dimension of one primary effect, in plan units, with where and how they were taken."""
     effect: Key
     dimension: Literal[DIMENSIONS]
-    reduction: Literal["mean", "median", "largest_magnitude"]
+    reduction: Literal["mean", "area_weighted_mean", "median", "largest_magnitude"]
     readings: list[float] | list[Texture] = Field(min_length=1)
+    areas: list[Positive] | None = None
     drawing_revision: str
     inspection_station: str
     instrument: Name
@@ -247,6 +253,10 @@ class Measured(Record):
             raise ValueError("Texture readings are {rms_um, skewness}; every other dimension takes numbers")
         if not texture:
             _physical(self.dimension, self.readings)
+        if (self.areas is None) != (self.reduction != "area_weighted_mean"):
+            raise ValueError("An area_weighted_mean needs areas, one per reading, and only it takes them")
+        if self.areas is not None and len(self.areas) != len(self.readings):
+            raise ValueError(f"{len(self.areas)} areas for {len(self.readings)} readings")
         if self.repeat_readings is not None:
             if self.source is None or texture:
                 raise ValueError("Repeat readings come only from the point column of a number export")
@@ -256,6 +266,13 @@ class Measured(Record):
             # Every reading taken must be physical, not only each point's mean.
             _physical(self.dimension, [x for g in self.repeat_readings for x in g])
         return self
+
+    def effective_readings(self):
+        """With areas, the number of equally weighted readings that would fix the mean as firmly (Kish): the sum of
+        the areas squared over the sum of their squares. None without areas."""
+        if self.areas is None:
+            return None
+        return fsum(self.areas) ** 2 / fsum(a * a for a in self.areas)
 
     def repeats(self):
         """How many readings were averaged into each reading: one, unless its point was read more than once."""
@@ -291,7 +308,7 @@ class Measured(Record):
         return [self._bias.correct(v, actual) for v in self.raw_values()]
 
     def reduced(self, actual=None):
-        return reduce(self.values(actual), self.reduction)
+        return reduce(self.values(actual), self.reduction, self.areas)
 
     def true_ranges(self):
         """For each reading, the true values its instrument allows: the reading widened by its repeatability at the
@@ -464,7 +481,11 @@ def _from_export(name, record, source, export, texture, headings, rows):
         raise ValueError(f"{name}: {export.file} holds {'texture' if texture else 'number'} readings, "
                          f"not {record.get('dimension')}")
     unit = "um" if texture or record["dimension"] == "ks_um" else record["dimension"].rsplit("_", 1)[1]
-    wanted, found, points = set(source.ids), set(), {}
+    weighted = record.get("reduction") == "area_weighted_mean"
+    if weighted and "area" not in headings:
+        raise ValueError(f"{name}: an area_weighted_mean takes its areas from an area column, and {export.file} "
+                         "has none")
+    wanted, found, points, areas = set(source.ids), set(), {}, {}
     for line, row in rows:
         if row["id"] not in wanted:
             continue
@@ -477,7 +498,15 @@ def _from_export(name, record, source, export, texture, headings, rows):
                              f"but {name} names {record.get('instrument')}")
         if "point" in row and not row["point"]:
             raise ValueError(f"{where}: {headings['point']} is blank")
-        repeats = points.setdefault((row["id"], row.get("point", line)), [])
+        key = (row["id"], row.get("point", line))
+        if weighted:
+            area = _cell(where, row, "area", headings, export.decimal)
+            if area <= 0:
+                raise ValueError(f"{where}: {headings['area']} must be positive")
+            if areas.setdefault(key, area) != area:
+                raise ValueError(f"{where}: {headings['area']} {area:g} differs from {areas[key]:g} for the same "
+                                 "point; repeats of one point share its area")
+        repeats = points.setdefault(key, [])
         if repeats and texture:
             raise ValueError(f"{where}: {headings['point']} {row['point']!r} of {row['id']} is read again; repeats "
                              "of a texture patch cannot be averaged")
@@ -487,10 +516,10 @@ def _from_export(name, record, source, export, texture, headings, rows):
     missing = [i for i in source.ids if i not in found]
     if missing:
         raise ValueError(f"{name}: {export.file} has no rows with id {', '.join(missing)}")
-    groups = list(points.values())
+    groups, weights = list(points.values()), list(areas.values()) if weighted else None
     if all(len(g) == 1 for g in groups):
-        return [g[0] for g in groups], None
-    return [point_mean(g) for g in groups], groups
+        return [g[0] for g in groups], None, weights
+    return [point_mean(g) for g in groups], groups, weights
 
 
 def load_measurements(path):
@@ -523,8 +552,11 @@ def load_measurements(path):
         export = Export.model_validate(exports[source.export])
         if source.export not in read:
             read[source.export] = _read_export(path.parent, source.export, export)
-        readings, repeats = _from_export(name, record, source, export, *read[source.export])
-        records[name] = {**record, "readings": readings, "source": source.model_dump(), "repeat_readings": repeats}
+        if record.get("areas") is not None:
+            raise ValueError(f"{name}: readings from an export take their areas from its area column")
+        readings, repeats, areas = _from_export(name, record, source, export, *read[source.export])
+        records[name] = {**record, "readings": readings, "source": source.model_dump(), "repeat_readings": repeats,
+                         "areas": areas}
     return Measurements.model_validate(data)
 
 
@@ -631,7 +663,9 @@ def _aggregation(phase, name, record, built, result):
         except Unsupported as exc:
             raise ValueError(f"{name}: reading {i} of {record.effect} cannot be priced at {phase}: {exc}") from None
         forces.append(estimate.force_N * feature.count)
-    by_reading = normalize(fsum(forces) / len(forces), built.case.q_inf_Pa, built.baseline.S_ref_m2)["counts"]
+    # Weighted as the reduction is, so the residual is the curvature alone.
+    mean = reduce(forces, "mean" if record.areas is None else "area_weighted_mean", record.areas)
+    by_reading = normalize(mean, built.case.q_inf_Pa, built.baseline.S_ref_m2)["counts"]
     return dict(phase=phase, record=name, effect=record.effect, readings=len(forces), reduction=record.reduction,
                 reduced_counts=row["counts"], mean_of_readings_counts=by_reading,
                 residual_counts=by_reading - row["counts"])
@@ -657,7 +691,8 @@ def _results(plan, measurements):
         bias, repeat, computed = instrument.bias, r._repeatability, instrument._pooled
         records.append(dict(record=name, effect=r.effect, dimension=r.dimension, priced=r.priced,
                             reduction=r.reduction,
-                            readings=len(values), readings_taken=sum(r.repeats()), count=first[r.effect].count, drawing_value=drawing, as_built_value=r.reduced(),
+                            readings=len(values), readings_taken=sum(r.repeats()),
+                            effective_readings=r.effective_readings(), count=first[r.effect].count, drawing_value=drawing, as_built_value=r.reduced(),
                             min_value=min(values), max_value=max(values),
                             tolerance_low=None if tolerance is None else tolerance.low,
                             tolerance_high=None if tolerance is None else tolerance.high,

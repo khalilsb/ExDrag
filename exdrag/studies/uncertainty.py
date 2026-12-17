@@ -254,9 +254,14 @@ class UncertaintyStudy(Record):
             rng = Random(int.from_bytes(digest[:8], "big"))
             if s.kind == "measured":
                 record = measurements.records[s.record]
-                values, n = record.values(), len(record.readings)
-                result[name] = [reduce([values[int(rng.random() * n)] for _ in range(n)], record.reduction)
-                                for _ in range(self.samples)]
+                values, n, areas = record.values(), len(record.readings), record.areas
+                draws = []
+                for _ in range(self.samples):
+                    picks = [int(rng.random() * n) for _ in range(n)]
+                    # An area travels with its reading, so a resample is weighted as the record is.
+                    draws.append(reduce([values[i] for i in picks], record.reduction,
+                                        None if areas is None else [areas[i] for i in picks]))
+                result[name] = draws
             elif s.kind == "gauge":
                 low, high = measurements.instruments[s.instrument].bias.range()
                 result[name] = [rng.uniform(low, high) for _ in range(self.samples)]
@@ -542,6 +547,8 @@ def render(result, plan, study, measurements=None):
             unit = r.limit_dimension()
             of = f"{len(values)} readings" if r.repeat_readings is None else (
                 f"{len(values)} points from {sum(r.repeats())} readings")
+            if r.areas is not None:
+                of += f", effective {r.effective_readings():.3g}"
             return ["measured", escape(f"{r.effect} · {unit} · {r.reduction} of {of}"),
                     f"resampled readings {min(values):g} to {max(values):g}", escape(s.source)]
         if s.kind == "representativeness":

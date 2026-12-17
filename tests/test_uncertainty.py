@@ -625,6 +625,45 @@ class GapRecords(unittest.TestCase):
         self.assertEqual(len(result["samples"]), 30)
 
 
+class WeightedResampling(unittest.TestCase):
+    """An area travels with its reading, so a resample of an area-weighted record is weighted as the record is."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plan = load_inventory(PLAN)
+        cls.readings = load_measurements(READINGS)
+
+    def with_areas(self, areas):
+        data = self.readings.model_dump()
+        data["records"]["paint"] = dict(data["records"]["paint"], reduction="area_weighted_mean", areas=areas)
+        return Measurements.model_validate(data)
+
+    def test_draw_rule_is_written_out(self):
+        m = self.with_areas([4, 1, 1, 2, 1, 3])
+        paint = m.records["paint"]
+        values, n = paint.values(), len(paint.readings)
+        rng = Random(int.from_bytes(sha256(b"7:paint").digest()[:8], "big"))
+        picks = [int(rng.random() * n) for _ in range(n)]
+        expected = fsum(paint.areas[i] * values[i] for i in picks) / fsum(paint.areas[i] for i in picks)
+        draws = spec(measured("paint", "paint"), samples=10, measurements="wing_l_m1").draws(m)["paint"]
+        self.assertEqual(draws[0], expected)
+
+    def test_equal_areas_draw_as_the_mean(self):
+        study = spec(measured("paint", "paint"), samples=50, measurements="wing_l_m1")
+        self.assertEqual(study.draws(self.with_areas([2.0] * 6))["paint"], study.draws(self.readings)["paint"])
+
+    def test_the_page_gives_the_effective_count(self):
+        with TemporaryDirectory() as d:
+            out, spec_file, readings = Path(d) / "out", Path(d) / "spec.json", Path(d) / "m.json"
+            spec_file.write_text(spec(measured("paint"), samples=10, measurements="wing_l_m1").model_dump_json(),
+                                 encoding="utf-8")
+            readings.write_text(self.with_areas([4, 1, 1, 2, 1, 3]).model_dump_json(), encoding="utf-8")
+            run(out, PLAN, spec_file, readings)
+            self.assertEqual(verify(out), 30)
+            self.assertIn("area_weighted_mean of 6 readings, effective 4.5", (out / "index.html").read_text(
+                encoding="utf-8"))
+
+
 def spread(record, low, high, apply="offset", name="s", shape="uniform", mode=None):
     d = dict(shape=shape, low=low, high=high, **({} if mode is None else {"mode": mode}))
     return {name: dict(kind="representativeness", record=record, apply=apply, distribution=d, source="t")}
