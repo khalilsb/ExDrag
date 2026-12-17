@@ -59,6 +59,8 @@ def reduce(values, reduction, areas=None):
     if reduction == "mean":
         return fsum(values) / len(values)
     if reduction == "area_weighted_mean":
+        if len(set(areas)) == 1:
+            return fsum(values) / len(values)      # exactly the mean, not the mean to rounding
         return fsum(a * v for a, v in zip(areas, values)) / fsum(areas)
     if reduction == "median":
         return median(values)
@@ -481,10 +483,20 @@ def _from_export(name, record, source, export, texture, headings, rows):
         raise ValueError(f"{name}: {export.file} holds {'texture' if texture else 'number'} readings, "
                          f"not {record.get('dimension')}")
     unit = "um" if texture or record["dimension"] == "ks_um" else record["dimension"].rsplit("_", 1)[1]
-    weighted = record.get("reduction") == "area_weighted_mean"
-    if weighted and "area" not in headings:
+    weighted, stated = record.get("reduction") == "area_weighted_mean", record.get("areas")
+    if stated is not None:
+        if not isinstance(stated, dict):
+            raise ValueError(f"{name}: give the areas of export readings by id, {{id: area}}, or in the export's "
+                             "area column")
+        if not weighted:
+            raise ValueError(f"{name}: areas are for an area_weighted_mean only")
+        if "area" in headings:
+            raise ValueError(f"{name}: areas are given both by id and in the area column of {export.file}")
+        if set(stated) != set(source.ids):
+            raise ValueError(f"{name}: areas by id must name exactly the ids the record takes")
+    elif weighted and "area" not in headings:
         raise ValueError(f"{name}: an area_weighted_mean takes its areas from an area column, and {export.file} "
-                         "has none")
+                         "has none; or give them by id")
     wanted, found, points, areas = set(source.ids), set(), {}, {}
     for line, row in rows:
         if row["id"] not in wanted:
@@ -499,7 +511,7 @@ def _from_export(name, record, source, export, texture, headings, rows):
         if "point" in row and not row["point"]:
             raise ValueError(f"{where}: {headings['point']} is blank")
         key = (row["id"], row.get("point", line))
-        if weighted:
+        if weighted and stated is None:
             area = _cell(where, row, "area", headings, export.decimal)
             if area <= 0:
                 raise ValueError(f"{where}: {headings['area']} must be positive")
@@ -516,6 +528,13 @@ def _from_export(name, record, source, export, texture, headings, rows):
     missing = [i for i in source.ids if i not in found]
     if missing:
         raise ValueError(f"{name}: {export.file} has no rows with id {', '.join(missing)}")
+    if stated is not None:
+        ids = [i for i, _ in points]
+        several = sorted({i for i in ids if ids.count(i) > 1})
+        if several:
+            raise ValueError(f"{name}: {', '.join(several)} give more than one reading in {export.file}, so an area "
+                             "by id is ambiguous; give each point's area in an area column")
+        areas = {key: stated[key[0]] for key in points}
     groups, weights = list(points.values()), list(areas.values()) if weighted else None
     if all(len(g) == 1 for g in groups):
         return [g[0] for g in groups], None, weights
@@ -552,8 +571,6 @@ def load_measurements(path):
         export = Export.model_validate(exports[source.export])
         if source.export not in read:
             read[source.export] = _read_export(path.parent, source.export, export)
-        if record.get("areas") is not None:
-            raise ValueError(f"{name}: readings from an export take their areas from its area column")
         readings, repeats, areas = _from_export(name, record, source, export, *read[source.export])
         records[name] = {**record, "readings": readings, "source": source.model_dump(), "repeat_readings": repeats,
                          "areas": areas}
@@ -717,7 +734,8 @@ def _results(plan, measurements):
         for i, (raw, value, flag, band, decision, repeats) in enumerate(
                 zip(r.raw_values(), values, flags, ranges, decisions, r.repeats()), 1):
             texture = r.readings[i - 1] if r.dimension == "texture" else None
-            readings.append(dict(record=name, effect=r.effect, reading=i, repeats=repeats, raw_value=raw, value=value,
+            readings.append(dict(record=name, effect=r.effect, reading=i, repeats=repeats,
+                                 area=None if r.areas is None else r.areas[i - 1], raw_value=raw, value=value,
                                  rms_um=None if texture is None else texture.rms_um,
                                  skewness=None if texture is None else texture.skewness, within_limits=flag,
                                  true_low=band[0], true_high=band[1], conformance=decision))

@@ -770,14 +770,19 @@ class AreaWeights(unittest.TestCase):
         plain, _ = _results(self.plan, measurements(dict(c=record([0.5, 0.6]))))
         self.assertIsNone(plain["records"][0]["effective_readings"])
 
-    def test_equal_areas_give_the_mean(self):
-        readings = [0.48, 0.52, 0.55, 0.61]
-        (a, cases_a), (b, cases_b) = (_results(self.plan, self.weighted(readings, [2.5] * 4)),
-                                      _results(self.plan, measurements(dict(c=record(readings)))))
-        self.assertEqual(a["summary"], b["summary"])
-        self.assertEqual(a["aggregation"][0]["mean_of_readings_counts"], b["aggregation"][0]["mean_of_readings_counts"])
-        self.assertEqual([r["force_N"] for _, e in cases_a for r in e["rows"]],
-                         [r["force_N"] for _, e in cases_b for r in e["rows"]])
+    def test_equal_areas_give_exactly_the_mean(self):
+        readings = [0.48, 0.52, 0.55, 0.61, 0.47, 0.50]
+        b, cases_b = _results(self.plan, measurements(dict(c=record(readings))))
+        for area in (3, 0.1, 2.5):
+            a, cases_a = _results(self.plan, self.weighted(readings, [area] * 6))
+            with self.subTest(area=area):
+                self.assertEqual(a["summary"], b["summary"])
+                self.assertEqual([r["mean_of_readings_counts"] for r in a["aggregation"]],
+                                 [r["mean_of_readings_counts"] for r in b["aggregation"]])
+                self.assertEqual([r["force_N"] for _, e in cases_a for r in e["rows"]],
+                                 [r["force_N"] for _, e in cases_b for r in e["rows"]])
+                self.assertEqual([r["area"] for r in a["readings"]], [area] * 6)
+        self.assertEqual([r["area"] for r in b["readings"]], [None] * 6)
 
     def test_pricing_by_reading_is_weighted_alike(self):
         alone = [next(r for r in _results(self.plan, measurements(dict(c=record([v]))))[0]["aggregation"]
@@ -804,6 +809,29 @@ class AreaWeights(unittest.TestCase):
             with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
                 measurements(dict(c=record(readings, reduction, **({} if areas is None else {"areas": areas}))))
 
+    def test_areas_by_export_id(self):
+        """An export without an area column: the measurement file gives each id's area, one reading per id."""
+        text = "id,point,value\nA,1,0.50\nB,1,0.60\nA,1,0.54\n"
+        with TemporaryDirectory() as folder:
+            r = load_measurements(exported(folder, text, dict(export="survey", ids=["B", "A"]),
+                                           reduction="area_weighted_mean", areas=dict(A=3, B=1))).records["c"]
+            self.assertEqual((r.readings, r.areas), ([fsum([0.50, 0.54]) / 2, 0.60], [3, 1]))
+            with self.assertRaisesRegex(ValueError, "areas are for an area_weighted_mean only"):
+                load_measurements(exported(folder, text, dict(export="survey", ids=["A", "B"]),
+                                           areas=dict(A=3, B=1)))
+
+    def test_a_weighted_study_from_an_export_replays(self):
+        text = "id,point,value,area\nA,1,0.50,3\nA,1,0.54,3\nB,1,0.60,1\n"
+        with TemporaryDirectory() as tmp:
+            source = Path(tmp) / "in"
+            source.mkdir()
+            path = exported(source, text, dict(export="survey", ids=["A", "B"]), reduction="area_weighted_mean")
+            out = Path(tmp) / "out"
+            result = run(out, PLAN, path)
+            shutil.rmtree(source)
+            self.assertEqual(verify(out), 6)
+            self.assertEqual([(r["repeats"], r["area"]) for r in result["readings"]], [(2, 3.0), (1, 1.0)])
+
     def test_areas_from_an_export(self):
         text = "id,point,value,area\nA,1,0.50,3\nA,1,0.54,3\nB,1,0.60,1\nA,2,0.58,2\n"
         source = dict(export="survey", ids=["A", "B"])
@@ -826,8 +854,13 @@ class AreaWeights(unittest.TestCase):
                      "line 3: area 2 differs from 3 for the same point", {}),
                     ("id,value,area\nA,0.5,0\nB,0.6,1\n", "line 2: area must be positive", {}),
                     ("id,value,area\nA,0.5,big\nB,0.6,1\n", "line 2: area 'big' is not a number", {}),
-                    ("id,value,area\nA,0.5,1\nB,0.6,1\n", "take their areas from its area column",
-                     dict(areas=[1, 1]))):
+                    ("id,value,area\nA,0.5,1\nB,0.6,1\n", "give the areas of export readings by id",
+                     dict(areas=[1, 1])),
+                    ("id,value,area\nA,0.5,1\nB,0.6,1\n", "both by id and in the area column",
+                     dict(areas=dict(A=1, B=1))),
+                    ("id,value\nA,0.5\nB,0.6\n", "must name exactly the ids", dict(areas=dict(A=1))),
+                    ("id,value\nA,0.5\nB,0.6\nA,0.52\n", "A give more than one reading",
+                     dict(areas=dict(A=1, B=2)))):
                 with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
                     load_measurements(exported(folder, bad, source, reduction="area_weighted_mean", **changes))
 

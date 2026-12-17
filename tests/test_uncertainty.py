@@ -648,9 +648,11 @@ class WeightedResampling(unittest.TestCase):
         draws = spec(measured("paint", "paint"), samples=10, measurements="wing_l_m1").draws(m)["paint"]
         self.assertEqual(draws[0], expected)
 
-    def test_equal_areas_draw_as_the_mean(self):
+    def test_equal_areas_draw_exactly_as_the_mean(self):
         study = spec(measured("paint", "paint"), samples=50, measurements="wing_l_m1")
-        self.assertEqual(study.draws(self.with_areas([2.0] * 6))["paint"], study.draws(self.readings)["paint"])
+        for area in (3.0, 0.1, 2.0):
+            with self.subTest(area=area):
+                self.assertEqual(study.draws(self.with_areas([area] * 6))["paint"], study.draws(self.readings)["paint"])
 
     def test_the_page_gives_the_effective_count(self):
         with TemporaryDirectory() as d:
