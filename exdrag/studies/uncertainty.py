@@ -4,7 +4,8 @@ seeded sampling.
 Every source states a bounded distribution, or names as-built readings or an instrument, and where it comes from.
 With a measurement file the nominal is the article as built. A measured source resamples one record's readings with
 replacement and reduces them as the record states, so its spread is how well those readings fix the as-built value.
-A gauge source draws an instrument's actual bias uniformly over its stated limit, once for all its readings. Nothing is assumed: plan tolerance limits
+A representativeness source moves a record's value by a stated offset or factor: how far the readings may sit from
+the surface they stand for, which their scatter cannot show. A gauge source draws an instrument's actual bias uniformly over its stated limit, once for all its readings. Nothing is assumed: plan tolerance limits
 carry no probability and are not sampled here. Each kind of source, and each source, is sampled alone and then all
 are sampled together, on the same draws, so the spread from each and their interaction can be told apart.
 """
@@ -26,7 +27,7 @@ from ..records import Key, Positive, Record
 from .as_built import _as_built, _check as _check_measurements, load_measurements, load_snapshot, reduce
 from .plan import Name, dimension_field, load_inventory
 
-KINDS = ("metrology", "measured", "gauge", "batch", "operating_point", "model")
+KINDS = ("metrology", "measured", "representativeness", "gauge", "batch", "operating_point", "model")
 DIMENSIONS = Literal["signed_height_mm", "height_mm", "length_mm", "ks_um"]
 TABLES = ("summary", "samples")
 FILES = ("inventory.snapshot.json", "uncertainty.snapshot.json", "uncertainty.json", "index.html",
@@ -139,6 +140,30 @@ class MeasuredSource(Record):
     source: str
 
 
+class Representativeness(Record):
+    """How far one as-built record's value may sit from the surface its readings stand for, when they were taken
+    where access allowed rather than at random. One draw moves the record's value after any resample and gauge
+    redraw: an offset in the record's plan unit (µm of k_s for texture), or a factor. The range must contain 0 or 1,
+    so the as-built value is a possible outcome."""
+    kind: Literal["representativeness"]
+    record: Name
+    apply: Literal["offset", "factor"]
+    distribution: Bounded
+    source: str
+
+    @model_validator(mode="after")
+    def contains_as_built_value(self):
+        d, identity = self.distribution, 0.0 if self.apply == "offset" else 1.0
+        if not d.low <= identity <= d.high:
+            raise ValueError(f"A representativeness {self.apply} range must contain {identity:g}, so the as-built "
+                             "value can occur")
+        return self
+
+    def value(self, value, draw):
+        """A record's value in plan units, moved by one draw."""
+        return value + draw if self.apply == "offset" else value * draw
+
+
 class GaugeSource(Record):
     """The bias an instrument keeps after calibration: one uniform draw over its stated limit, shared by every
     reading of every record taken with it, so it does not shrink as readings are added."""
@@ -169,7 +194,7 @@ class Model(Record):
         return self
 
 
-Source = Annotated[Metrology | MeasuredSource | GaugeSource | Batch | OperatingPointSource | Model,
+Source = Annotated[Metrology | MeasuredSource | Representativeness | GaugeSource | Batch | OperatingPointSource | Model,
                    Field(discriminator="kind")]
 
 
@@ -195,6 +220,8 @@ class UncertaintyStudy(Record):
                 keys = [("dimension", effect, s.dimension) for effect in s.effects]
             elif s.kind == "measured":
                 keys = [("record", s.record)]
+            elif s.kind == "representativeness":
+                keys = [("representativeness", s.record)]
             elif s.kind == "gauge":
                 keys = [("instrument", s.instrument)]
             elif s.kind == "operating_point":
@@ -206,8 +233,10 @@ class UncertaintyStudy(Record):
             seen.update(keys)
         if len(set(self.phases)) != len(self.phases):
             raise ValueError("Duplicate phase")
-        if self.measurements is None and any(s.kind in ("measured", "gauge") for s in self.sources.values()):
-            raise ValueError("A measured or gauge source needs the id of its measurement file in measurements")
+        if self.measurements is None and any(s.kind in ("measured", "representativeness", "gauge")
+                                             for s in self.sources.values()):
+            raise ValueError("A measured, representativeness or gauge source needs the id of its measurement file "
+                             "in measurements")
         return self
 
     def kinds(self):
@@ -271,12 +300,18 @@ def _case(plan, phase, study, values, measurements=None):
     if measurements is not None:
         resampled = {s.record: values[n] for n, s in study.sources.items() if s.kind == "measured" and n in values}
         actual = {s.instrument: values[n] for n, s in study.sources.items() if s.kind == "gauge" and n in values}
+        moved = {s.record: (s, values[n]) for n, s in study.sources.items()
+                 if s.kind == "representativeness" and n in values}
         for name, record in measurements.records.items():
-            if not record.priced or name not in resampled and record.instrument not in actual:
+            if not record.priced or name not in resampled and record.instrument not in actual and name not in moved:
                 continue
             value = resampled[name] if name in resampled else record.reduced()
             if record.instrument in actual:
                 value = measurements.instruments[record.instrument].bias.redraw(value, actual[record.instrument])
+            if name in moved:
+                # After the bias: the surface differs from what a corrected reading shows.
+                source, draw = moved[name]
+                value = source.value(value, draw)
             field, scale = record.target()
             setattr(primary[record.effect].geometry, field, value / scale)
     for name, s in study.sources.items():
@@ -315,7 +350,7 @@ def _check_measurements_link(plan, study, measurements, nominal):
                 raise ValueError(f"{name}: {record.effect} is not priced as built at {phase}")
 
     for name, s in study.sources.items():
-        if s.kind == "measured":
+        if s.kind in ("measured", "representativeness"):
             record = measurements.records.get(s.record)
             if record is None:
                 raise ValueError(f"{name}: no record {s.record} in measurements {measurements.id}")
@@ -323,6 +358,8 @@ def _check_measurements_link(plan, study, measurements, nominal):
                 raise ValueError(f"{name}: {s.record}: {record.effect} {record.dimension} is checked against its "
                                  "limits, not priced")
             priced(name, record)
+            if s.kind == "representativeness":
+                _check_reach(name, s, record, study, measurements)
         elif s.kind == "gauge":
             instrument = measurements.instruments.get(s.instrument)
             if instrument is None:
@@ -343,6 +380,22 @@ def _check_measurements_link(plan, study, measurements, nominal):
                 if (effect, s.dimension) in covered:
                     raise ValueError(f"{name}: {effect} {s.dimension} is measured in {measurements.id}; "
                                      "sample it as a measured source")
+
+
+def _check_reach(name, s, record, study, measurements):
+    """A representativeness draw may not make the record's value unphysical from any value the other sources on the
+    record can give it: a reduced resample lies between the smallest and largest reading, each corrected at either
+    end of the remaining bias if the instrument is sampled."""
+    resampled = any(o.kind == "measured" and o.record == s.record for o in study.sources.values())
+    sampled = any(o.kind == "gauge" and o.instrument == record.instrument for o in study.sources.values())
+    actuals = measurements.instruments[record.instrument].bias.range() if sampled else (None,)
+    reach = [v for actual in actuals for v in (record.values(actual) if resampled else [record.reduced(actual)])]
+    dimension, as_built = record.limit_dimension(), record.reduced()
+    for value in (min(reach), max(reach)):
+        for end in (s.distribution.low, s.distribution.high):
+            if not _physical(dimension, as_built, s.value(value, end)):
+                raise ValueError(f"{name}: {record.effect} {dimension} {value:g} would reach {s.value(value, end):g} "
+                                 "at the end of the representativeness range")
 
 
 def _check_targets(plan, study, nominal):
@@ -488,6 +541,12 @@ def render(result, plan, study, measurements=None):
                 f"{len(values)} points from {sum(r.repeats())} readings")
             return ["measured", escape(f"{r.effect} · {unit} · {r.reduction} of {of}"),
                     f"resampled readings {min(values):g} to {max(values):g}", escape(s.source)]
+        if s.kind == "representativeness":
+            r = measurements.records[s.record]
+            d = s.distribution
+            mode = "" if d.mode is None else f", mode {d.mode:g}"
+            return ["representativeness", escape(f"{r.effect} · {r.limit_dimension()} {s.apply} · {s.record}"),
+                    f"{d.shape} {d.low:g} to {d.high:g}{mode}", escape(s.source)]
         if s.kind == "gauge":
             bias = measurements.instruments[s.instrument].bias
             served = [n for n, r in measurements.records.items() if r.instrument == s.instrument and r.priced]
