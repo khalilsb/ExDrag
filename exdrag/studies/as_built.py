@@ -211,12 +211,15 @@ class Export(Record):
     delimiter: Literal["comma", "semicolon", "tab"] = "comma"
     decimal: Literal["point", "comma"] = "point"
     heading_line: Annotated[int, Field(ge=1)] = 1
+    last_line: Annotated[int, Field(ge=2)] | None = None
     columns: Columns | None = None
 
     @model_validator(mode="after")
     def readable(self):
         if self.decimal == "comma" and self.delimiter == "comma":
             raise ValueError("A decimal comma needs a semicolon or tab delimiter")
+        if self.last_line is not None and self.last_line <= self.heading_line:
+            raise ValueError(f"last_line {self.last_line} must be below heading_line {self.heading_line}")
         return self
 
 
@@ -438,8 +441,10 @@ def _records(reader, file, offset):
 
 
 def _read_export(folder, name, export):
-    """The kind of an export (number or texture), the headings read and its rows by role with their line numbers,
-    once its bytes match."""
+    """The kind of an export (number or texture), the headings read, its rows by role with their line numbers, and
+    each line below a stated last line with its id cell, once its bytes match. Lines below the last line are not
+    parsed, so a stray quote there cannot reach a row; only their id cell is taken, by a plain split, for the check
+    that no record loses a row to the cut."""
     try:
         data = (folder / export.file).read_bytes()
     except OSError as exc:
@@ -454,12 +459,14 @@ def _read_export(folder, name, export):
         raise ValueError(f"Export {name}: {export.file} is not {export.encoding.upper()} text") from None
     if "\x00" in text:
         raise ValueError(f"Export {name}: {export.file} contains a NUL character")
-    stream = StringIO(text, newline="")
-    for _ in range(export.heading_line - 1):
-        if not stream.readline():
-            raise ValueError(f"{export.file} ends before its heading line {export.heading_line}")
+    lines = StringIO(text, newline="").readlines()
+    if len(lines) < export.heading_line - 1:
+        raise ValueError(f"{export.file} ends before its heading line {export.heading_line}")
+    if export.last_line is not None and len(lines) < export.last_line:
+        raise ValueError(f"{export.file} ends at line {len(lines)}, before its last line {export.last_line}")
     offset = export.heading_line - 1
-    records = _records(csv.reader(stream, delimiter=DELIMITERS[export.delimiter]), export.file, offset)
+    records = _records(csv.reader(iter(lines[offset:export.last_line]), delimiter=DELIMITERS[export.delimiter]),
+                       export.file, offset)
     head = [h.strip() for h in next(records, (0, []))[1]]
     texture, headings = _headings(export.file, head, export.columns)
     index = {role: head.index(heading) for role, heading in headings.items()}
@@ -470,10 +477,16 @@ def _read_export(folder, name, export):
         if len(cells) != len(head):
             raise ValueError(f"{export.file} line {line}: {len(cells)} cells for {len(head)} columns")
         rows.append((line, {role: cells[i].strip() for role, i in index.items()}))
-    return texture, headings, rows
+    below = []
+    if export.last_line is not None:
+        for line, text in enumerate(lines[export.last_line:], export.last_line + 1):
+            cells = text.rstrip("\r\n").split(DELIMITERS[export.delimiter])
+            if index["id"] < len(cells):
+                below.append((line, cells[index["id"]].strip().strip('"').strip()))
+    return texture, headings, rows, below
 
 
-def _from_export(name, record, source, export, texture, headings, rows):
+def _from_export(name, record, source, export, texture, headings, rows, below):
     """The readings an export gives one record, refusing a row whose unit or instrument disagrees with it, with the
     repeat readings behind each where a point was read more than once. Rows with one id and one point are repeats
     of that point and give one reading, their mean, where the first of them stands."""
@@ -525,6 +538,10 @@ def _from_export(name, record, source, export, texture, headings, rows):
         repeats.append(dict(rms_um=_cell(where, row, "rms_um", headings, export.decimal),
                             skewness=_cell(where, row, "skewness", headings, export.decimal))
                        if texture else _cell(where, row, "value", headings, export.decimal))
+    for line, cell in below:
+        if cell in wanted:
+            raise ValueError(f"{export.file} line {line}, below its last line {export.last_line}, has the id "
+                             f"{cell} that {name} takes; a row cut off would be lost")
     missing = [i for i in source.ids if i not in found]
     if missing:
         raise ValueError(f"{name}: {export.file} has no rows with id {', '.join(missing)}")

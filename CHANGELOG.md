@@ -14,6 +14,8 @@ Version 0.10.0.dev0.
 
 - [Area weights](docs/guide/studies.md#as-built-studies) for as-built readings. A record that states `reduction: area_weighted_mean` weights each reading by the relative area it stands for, listed as `areas`, read from an export's `area` column or given by export id. The same weights apply to the rebuild, to pricing by reading and to an uncertainty study's resampling. `records.csv` gives `effective_readings` and `readings.csv` each reading's `area`. Opt-in: an `area` column alone changes nothing, and equal areas give exactly the mean. The example is unweighted and unchanged.
 
+- Export `last_line`: the last line of data, counted in the whole file. A trailer below it, such as an end-of-report line or a signature, is not read. The study stops if a line below the cut has an id a record takes, so a wrong number cannot drop a row silently. Without it, a trailer is still refused.
+
 ### Changed
 
 - `representativeness` is a new source kind, so it is reserved and can no longer name a source.
