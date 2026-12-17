@@ -8,9 +8,12 @@ Version 0.10.0.dev0.
 
 - [Gap widths](docs/guide/studies.md#as-built-studies), checked and not priced. A plan tolerance may give a `width_mm` limit on any primary effect, including an unmodeled one, and an as-built record may measure it. The readings are corrected, classified and guard-banded like any other, but the case keeps the drawing value, because no gap method takes a measured width. The limit is never applied to the geometry, varied by the sensitivity ranking or selected by a scenario, and an uncertainty study may not sample the record. The example checks a stowed flap hinge gap: of five readings, one is nonconforming and one indeterminate. No drag value changed.
 
+- [Repeatability from repeats](docs/guide/studies.md#as-built-studies). An export's `point` column marks repeat readings: rows with the same id and point are averaged into one reading, so a point read several times counts once. Their spread within points, pooled over an instrument's records, is reported with its degrees of freedom, and an instrument with `computed_repeatability: {coverage_factor}` uses it in the guard band in place of a stated repeatability. In the example's export, four flap-gap points are read again; their means are the listed readings, and the gap gauge's computed SD of 0.0352 mm (5 df, $k$ = 2) widens their band without changing a decision. No drag value changed.
+
 ### Changed
 
-- As-built results are version 4: `records.csv` gains `priced`, and `summary.csv` counts only priced records in `measured_effects`; its reading totals include gap readings.
+- **An export's `point` column is now read.** It was ignored before. A 0.9 export with a `point` column in which one id has two rows with the same point now averages them into one reading, which can change a reduced value. Check such exports, or rename the column if its rows are not repeats.
+- As-built results are version 4: `records.csv` gains `priced`, and `summary.csv` counts only priced records in `measured_effects`; its reading totals include gap readings. `records.csv` also gains `readings_taken`, `repeatability_basis`, `computed_sd` and `computed_df`, and `readings.csv` gains `repeats`. Measurement files stay version 2; records and instruments gain optional fields.
 
 ## 0.9.0 · Inspection exports, repeatability in the guard band, CFD edge stability
 

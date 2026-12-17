@@ -9,7 +9,7 @@ python -m examples.atr42_as_built                                   # 6 cases: d
 python -m examples.atr42_as_built --verify results/atr42_as_built
 ```
 
-Use `exdrag-study as-built plan.yaml measurements.yaml -o <fresh folder>` for other inputs. [`atr42_wing_export.yaml`](../../cases/atr42_wing_export.yaml) takes the same readings from two synthetic [inspection exports](../guide/studies.md#inspection-exports). Its cases and tables are identical to these, and `records.csv` adds the export file and SHA-256 behind each record.
+Use `exdrag-study as-built plan.yaml measurements.yaml -o <fresh folder>` for other inputs. [`atr42_wing_export.yaml`](../../cases/atr42_wing_export.yaml) takes the same readings from two synthetic [inspection exports](../guide/studies.md#inspection-exports). Its cases and tables are identical to these, and `records.csv` adds the export file and SHA-256 behind each record. The one difference is the flap gap. The export reads four of its five points again, and each point's mean is the listed reading. The gap gauge takes its [repeatability from those repeats](../guide/studies.md#as-built-studies): an SD of 0.0352 mm with 5 degrees of freedom, at $k$ = 2. That widens each gap reading's guard band to ±0.120 mm, and the decisions stay one nonconforming and one indeterminate.
 
 ## Records
 

@@ -13,7 +13,7 @@ import csv
 import re
 from html import escape
 from io import StringIO
-from math import fsum, isclose
+from math import fsum, isclose, sqrt
 from pathlib import Path
 from statistics import median
 from typing import Annotated, Literal
@@ -33,7 +33,7 @@ from .plan import CHECKED, Name, dimension_field, load_inventory
 
 TABLES = ("summary", "effects", "records", "readings", "aggregation")
 DIMENSIONS = ("signed_height_mm", "height_mm", "length_mm", "ks_um", "texture", "width_mm")
-ROLES = ("id", "value", "rms_um", "skewness", "unit", "instrument")
+ROLES = ("id", "point", "value", "rms_um", "skewness", "unit", "instrument")
 MICRO = {"um", "\u00b5m", "\u03bcm"}
 NUMBER = {"point": re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?"),
           "comma": re.compile(r"[+-]?(\d+,?\d*|,\d+)([eE][+-]?\d+)?")}
@@ -60,6 +60,21 @@ def reduce(values, reduction):
     if reduction == "median":
         return median(values)
     return max(values, key=abs)
+
+
+def point_mean(repeats):
+    """The one reading that the repeat readings of one point give."""
+    return fsum(repeats) / len(repeats)
+
+
+def pooled(groups):
+    """The pooled standard deviation of repeat readings within points, and its degrees of freedom: the sum of
+    squared deviations from each point's mean over the sum of (readings - 1). None without a repeated point."""
+    groups = [g for g in groups if len(g) > 1]
+    if not groups:
+        return None
+    df = sum(len(g) - 1 for g in groups)
+    return sqrt(fsum((x - point_mean(g)) ** 2 for g in groups for x in g) / df), df
 
 
 def _physical(dimension, values):
@@ -125,13 +140,22 @@ class Repeatability(Record):
         return self.coverage_factor * self.sd * (abs(reading) if self.form == "relative" else 1.0)
 
 
+class Computed(Record):
+    """A repeatability computed from the marked repeats in the records' exports, and the coverage factor that widens a
+    reading by it in the guard band."""
+    coverage_factor: Positive
+
+
 class Instrument(Record):
-    """A named instrument. Records taken with it share its bias and its repeatability."""
+    """A named instrument. Records taken with it share its bias and its repeatability, stated from a gauge study or
+    computed from repeats."""
     description: str
     calibration: str | None = None
     bias: Bias | None = None
     gauge_study: str | None = None
     repeatability: Repeatability | None = None
+    computed_repeatability: Computed | None = None
+    _pooled: tuple[float, int] | None = PrivateAttr(default=None)
 
     @model_validator(mode="after")
     def traceable(self):
@@ -139,12 +163,22 @@ class Instrument(Record):
             raise ValueError("A stated bias needs the calibration it comes from")
         if self.repeatability is not None and self.gauge_study is None:
             raise ValueError("A stated repeatability needs the gauge study it comes from")
+        if self.repeatability is not None and self.computed_repeatability is not None:
+            raise ValueError("State a repeatability or compute it from repeats, not both")
         return self
+
+    def used_repeatability(self):
+        """The repeatability the guard band uses: the stated one, else the one computed from repeats if asked for."""
+        if self.repeatability is not None or self.computed_repeatability is None:
+            return self.repeatability
+        return Repeatability(form="absolute", sd=self._pooled[0],
+                             coverage_factor=self.computed_repeatability.coverage_factor)
 
 
 class Columns(Record):
     """The headings of an export in its own layout, by role. Only the roles named here are read."""
     id: str
+    point: str | None = None
     value: str | None = None
     rms_um: str | None = None
     skewness: str | None = None
@@ -202,6 +236,7 @@ class Measured(Record):
     inspection_station: str
     instrument: Name
     source: FromExport | None = None
+    repeat_readings: list[list[float]] | None = None
     _bias: Bias | None = PrivateAttr(default=None)
     _repeatability: Repeatability | None = PrivateAttr(default=None)
 
@@ -212,7 +247,17 @@ class Measured(Record):
             raise ValueError("Texture readings are {rms_um, skewness}; every other dimension takes numbers")
         if not texture:
             _physical(self.dimension, self.readings)
+        if self.repeat_readings is not None:
+            if self.source is None or texture:
+                raise ValueError("Repeat readings come only from the point column of a number export")
+            if len(self.repeat_readings) != len(self.readings) or any(
+                    not g or point_mean(g) != r for g, r in zip(self.repeat_readings, self.readings)):
+                raise ValueError("Each reading must be the mean of its point's repeat readings")
         return self
+
+    def repeats(self):
+        """How many readings were averaged into each reading: one, unless its point was read more than once."""
+        return [1] * len(self.readings) if self.repeat_readings is None else [len(g) for g in self.repeat_readings]
 
     def unit(self):
         """What an instrument must measure to serve this record."""
@@ -272,6 +317,17 @@ class Measurements(Record):
 
     @model_validator(mode="after")
     def linked(self):
+        for name, instrument in self.instruments.items():
+            instrument._pooled = pooled([g for r in self.records.values() if r.instrument == name
+                                         for g in r.repeat_readings or ()])
+            if instrument.computed_repeatability is None:
+                continue
+            if instrument._pooled is None:
+                raise ValueError(f"Instrument {name} computes its repeatability from repeats, but no point it read "
+                                 "was read more than once")
+            if instrument._pooled[0] == 0:
+                raise ValueError(f"Instrument {name}: every point read more than once gave the same readings, so "
+                                 "its resolution governs; state its repeatability from a gauge study")
         targets = [(r.effect, r.target()[0]) for r in self.records.values()]
         if len(set(targets)) != len(targets):
             raise ValueError("Two records measure the same dimension of one effect")
@@ -295,10 +351,12 @@ class Measurements(Record):
                 raise ValueError(f"{name}: no instrument {r.instrument}")
             if units.setdefault(r.instrument, r.unit()) != r.unit():
                 raise ValueError(f"Instrument {r.instrument} serves records in {units[r.instrument]} and {r.unit()}")
-            if instrument.repeatability is not None and r.dimension == "texture" and (
-                    instrument.repeatability.form != "relative"):
-                raise ValueError(f"{name}: a texture repeatability must be relative to rms")
-            r._repeatability = instrument.repeatability
+            repeatability = instrument.used_repeatability()
+            if repeatability is not None and r.dimension == "texture" and repeatability.form != "relative":
+                raise ValueError(f"{name}: a texture repeatability must be relative to rms"
+                                 + (", and one computed from repeats is absolute"
+                                    if instrument.computed_repeatability else ""))
+            r._repeatability = repeatability
             bias = instrument.bias
             r._bias = bias
             if bias is None:
@@ -394,14 +452,16 @@ def _read_export(folder, name, export):
 
 
 def _from_export(name, record, source, export, texture, headings, rows):
-    """The readings an export gives one record, refusing a row whose unit or instrument disagrees with it."""
+    """The readings an export gives one record, refusing a row whose unit or instrument disagrees with it, with the
+    repeat readings behind each where a point was read more than once. Rows with one id and one point are repeats
+    of that point and give one reading, their mean, where the first of them stands."""
     if record.get("dimension") not in DIMENSIONS:
         raise ValueError(f"{name}: dimension must be one of {', '.join(DIMENSIONS)}")
     if texture != (record["dimension"] == "texture"):
         raise ValueError(f"{name}: {export.file} holds {'texture' if texture else 'number'} readings, "
                          f"not {record.get('dimension')}")
     unit = "um" if texture or record["dimension"] == "ks_um" else record["dimension"].rsplit("_", 1)[1]
-    wanted, found, readings = set(source.ids), set(), []
+    wanted, found, points = set(source.ids), set(), {}
     for line, row in rows:
         if row["id"] not in wanted:
             continue
@@ -412,13 +472,22 @@ def _from_export(name, record, source, export, texture, headings, rows):
         if "instrument" in row and row["instrument"] != record.get("instrument"):
             raise ValueError(f"{where}: {headings['instrument']} {row['instrument']!r}, "
                              f"but {name} names {record.get('instrument')}")
-        readings.append(dict(rms_um=_cell(where, row, "rms_um", headings, export.decimal),
-                             skewness=_cell(where, row, "skewness", headings, export.decimal))
-                        if texture else _cell(where, row, "value", headings, export.decimal))
+        if "point" in row and not row["point"]:
+            raise ValueError(f"{where}: {headings['point']} is blank")
+        repeats = points.setdefault((row["id"], row.get("point", line)), [])
+        if repeats and texture:
+            raise ValueError(f"{where}: {headings['point']} {row['point']!r} of {row['id']} is read again; repeats "
+                             "of a texture patch cannot be averaged")
+        repeats.append(dict(rms_um=_cell(where, row, "rms_um", headings, export.decimal),
+                            skewness=_cell(where, row, "skewness", headings, export.decimal))
+                       if texture else _cell(where, row, "value", headings, export.decimal))
     missing = [i for i in source.ids if i not in found]
     if missing:
         raise ValueError(f"{name}: {export.file} has no rows with id {', '.join(missing)}")
-    return readings
+    groups = list(points.values())
+    if all(len(g) == 1 for g in groups):
+        return [g[0] for g in groups], None
+    return [point_mean(g) for g in groups], groups
 
 
 def load_measurements(path):
@@ -440,6 +509,9 @@ def load_measurements(path):
                 raise ValueError(f"{name}: these readings were taken from an export whose hash cannot be checked "
                                  "here; rerun from the measurement file beside its export")
             raise ValueError(f"{name}: source is written on import; give readings: {{export: <name>, ids: [...]}}")
+        if record.get("repeat_readings") is not None:
+            raise ValueError(f"{name}: repeat_readings are written on import; mark repeats in the export's point "
+                             "column")
         if not isinstance(record.get("readings"), dict):
             continue
         source = FromExport.model_validate(record["readings"])
@@ -448,8 +520,8 @@ def load_measurements(path):
         export = Export.model_validate(exports[source.export])
         if source.export not in read:
             read[source.export] = _read_export(path.parent, source.export, export)
-        records[name] = {**record, "readings": _from_export(name, record, source, export, *read[source.export]),
-                         "source": source.model_dump()}
+        readings, repeats = _from_export(name, record, source, export, *read[source.export])
+        records[name] = {**record, "readings": readings, "source": source.model_dump(), "repeat_readings": repeats}
     return Measurements.model_validate(data)
 
 
@@ -532,8 +604,10 @@ def _as_built(plan, phase, measurements):
         row = features[r.effect]
         row["geometry"][field] = value / scale
         label = "ks_um from texture" if r.dimension == "texture" else r.dimension
+        of = f"{len(r.readings)}" if r.repeat_readings is None else (
+            f"{len(r.readings)} points from {sum(r.repeats())} readings")
         trace = (f"As built {measurements.id} / {name} / {r.drawing_revision} / {r.inspection_station} / "
-                 f"{label}={value:g} ({r.reduction} of {len(r.readings)})")
+                 f"{label}={value:g} ({r.reduction} of {of})")
         bias = measurements.instruments[r.instrument].bias
         if bias is not None and bias.corrects():
             trace += f", corrected for {r.instrument} {bias.form} bias {bias.value:g}"
@@ -577,10 +651,10 @@ def _results(plan, measurements):
         nonconforming += decisions.count("nonconforming")
         indeterminate += decisions.count("indeterminate")
         instrument = measurements.instruments[r.instrument]
-        bias, repeat = instrument.bias, instrument.repeatability
+        bias, repeat, computed = instrument.bias, r._repeatability, instrument._pooled
         records.append(dict(record=name, effect=r.effect, dimension=r.dimension, priced=r.priced,
                             reduction=r.reduction,
-                            readings=len(values), count=first[r.effect].count, drawing_value=drawing, as_built_value=r.reduced(),
+                            readings=len(values), readings_taken=sum(r.repeats()), count=first[r.effect].count, drawing_value=drawing, as_built_value=r.reduced(),
                             min_value=min(values), max_value=max(values),
                             tolerance_low=None if tolerance is None else tolerance.low,
                             tolerance_high=None if tolerance is None else tolerance.high,
@@ -595,13 +669,17 @@ def _results(plan, measurements):
                             repeatability_sd=None if repeat is None else repeat.sd,
                             coverage_factor=None if repeat is None else repeat.coverage_factor,
                             gauge_study=instrument.gauge_study,
+                            repeatability_basis=None if repeat is None else (
+                                "stated" if instrument.repeatability is not None else "computed"),
+                            computed_sd=None if computed is None else computed[0],
+                            computed_df=None if computed is None else computed[1],
                             export=None if r.source is None else r.source.export,
                             export_file=None if r.source is None else measurements.exports[r.source.export].file,
                             export_sha256=None if r.source is None else measurements.exports[r.source.export].sha256))
-        for i, (raw, value, flag, band, decision) in enumerate(zip(r.raw_values(), values, flags, ranges, decisions),
-                                                               1):
+        for i, (raw, value, flag, band, decision, repeats) in enumerate(
+                zip(r.raw_values(), values, flags, ranges, decisions, r.repeats()), 1):
             texture = r.readings[i - 1] if r.dimension == "texture" else None
-            readings.append(dict(record=name, effect=r.effect, reading=i, raw_value=raw, value=value,
+            readings.append(dict(record=name, effect=r.effect, reading=i, repeats=repeats, raw_value=raw, value=value,
                                  rms_um=None if texture is None else texture.rms_um,
                                  skewness=None if texture is None else texture.skewness, within_limits=flag,
                                  true_low=band[0], true_high=band[1], conformance=decision))
@@ -656,7 +734,11 @@ def _instrument(r):
         parts.append(f'{r["bias_form"]} bias {r["bias_value"]:g} ± {r["bias_limit"]:g}')
     if r["repeatability_sd"] is not None:
         sd = f'{r["repeatability_sd"]:g}' + (" of the reading" if r["repeatability_form"] == "relative" else "")
-        parts.append(f'repeatability SD {sd}, k = {r["coverage_factor"]:g}')
+        basis = f' from repeats, {r["computed_df"]} df' if r["repeatability_basis"] == "computed" else ""
+        parts.append(f'repeatability SD {sd}{basis}, k = {r["coverage_factor"]:g}')
+    if r["computed_sd"] is not None and r["repeatability_basis"] != "computed":
+        parts.append(f'repeats give SD {r["computed_sd"]:.3g}, {r["computed_df"]} df'
+                     + ("" if r["repeatability_basis"] else ", not used"))
     return escape(", ".join(parts))
 
 
@@ -674,7 +756,9 @@ def render(result, plan, measurements):
 
     summary = [[escape(r["phase"]), _number(r["drawing_counts"]), _number(r["as_built_counts"]),
                 _number(r["delta_counts"], sign=True), r["changed_rows"]] for r in result["summary"]]
-    records = [[escape(r["record"]), escape(r["effect"]), escape(r["dimension"]), f'{r["readings"]} for {r["count"]}',
+    records = [[escape(r["record"]), escape(r["effect"]), escape(r["dimension"]), f'{r["readings"]}'
+                + (f' ({r["readings_taken"]} taken)' if r["readings_taken"] != r["readings"] else "")
+                + f' for {r["count"]}',
                 f'{r["drawing_value"]:g}', f'{r["as_built_value"]:.4g} ({escape(r["reduction"])})'
                 + ("" if r["priced"] else ", not priced"),
                 f'{r["min_value"]:.4g} to {r["max_value"]:.4g}',
@@ -705,7 +789,9 @@ the exception: it is checked against its limits and not priced, so its row keeps
 first corrected for their instrument's stated bias. Unmeasured rows keep their drawing values. Readings outside the
 plan's tolerance are priced and flagged. Where the instrument states its remaining bias or its repeatability, a
 reading is nonconforming only if every true value it allows is outside the limits, and indeterminate if they straddle
-a limit. Repeatability widens the reading by k standard deviations before the bias correction.</p>""" + table(
+a limit. Repeatability widens the reading by k standard deviations before the bias correction. Repeat readings of
+one point are averaged into one reading; where the instrument asks for it, their pooled spread is its
+repeatability.</p>""" + table(
         ["Record", "Effect", "Dimension", "Readings for count", "Drawing", "As built", "Range", "Limits",
          "Drawing / station", "Instrument", "Readings from"], records) + """
 <h2>Pricing by reading</h2>

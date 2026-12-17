@@ -21,11 +21,13 @@ instruments:
     calibration: Synthetic reference-standard check DEMO-CAL-03, rms scale within 5%
     bias: {form: factor, value: 1.0, limit: 0.05}
   gap_gauge:
-    description: Synthetic taper gap gauge, one reading per spanwise station
+    description: Synthetic taper gap gauge, one point per spanwise station, four of them read again
     calibration: Synthetic certificate DEMO-CAL-04, no correction, remaining bias within 0.05 mm
     bias: {form: offset, value: 0.0, limit: 0.05}
+    # No gauge study: the repeats in the export, rows with one id and one point, give the repeatability.
+    computed_repeatability: {coverage_factor: 2}
 exports:
-  gauges: {file: atr42_wing_gauges.csv, sha256: a87b203a1b47dfeb8463e26ddc302437609ac0a8bc91cb567f446841d9267dac}
+  gauges: {file: atr42_wing_gauges.csv, sha256: 5301c22a650f9dd1b4959f833d4c50dde0c4db759dc124b82099a791ad91d8be}
   texture:
     file: atr42_wing_texture.csv
     sha256: cc6ee5e98e61165de3e8fedb38acd2d54cc8a79c5370d84aa01ba21d181ac5a7
