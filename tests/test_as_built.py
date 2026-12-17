@@ -745,6 +745,126 @@ class Repeats(unittest.TestCase):
             self.assertEqual(load_snapshot(path).instruments["t"]._pooled, m.instruments["t"]._pooled)
 
 
+class AreaWeights(unittest.TestCase):
+    """An area-weighted mean, opted into by the record: each reading weighted by the relative area it stands for, in
+    the reduction and in pricing by reading alike."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.plan = load_inventory(PLAN)
+
+    def weighted(self, readings, areas, instruments=None):
+        return measurements(dict(c=record(readings, "area_weighted_mean", areas=areas)), instruments)
+
+    def test_the_reduction_and_its_effective_count(self):
+        m = self.weighted([0.5, 0.6], [3, 1])
+        self.assertEqual(m.records["c"].reduced(), fsum([1.5, 0.6]) / 4)
+        self.assertEqual(m.records["c"].effective_readings(), 16 / 10)
+        result, cases = _results(self.plan, m)
+        row = result["records"][0]
+        self.assertEqual((row["reduction"], row["as_built_value"], row["effective_readings"]),
+                         ("area_weighted_mean", fsum([1.5, 0.6]) / 4, 1.6))
+        lap = next(f for f in cases[1][0].features if f.effect == "access_L.laps")
+        self.assertIn("signed_height_mm=0.525 (area_weighted_mean of 2)", lap.evidence)
+        # Unweighted records report no effective count.
+        plain, _ = _results(self.plan, measurements(dict(c=record([0.5, 0.6]))))
+        self.assertIsNone(plain["records"][0]["effective_readings"])
+
+    def test_equal_areas_give_exactly_the_mean(self):
+        readings = [0.48, 0.52, 0.55, 0.61, 0.47, 0.50]
+        b, cases_b = _results(self.plan, measurements(dict(c=record(readings))))
+        for area in (3, 0.1, 2.5):
+            a, cases_a = _results(self.plan, self.weighted(readings, [area] * 6))
+            with self.subTest(area=area):
+                self.assertEqual(a["summary"], b["summary"])
+                self.assertEqual([r["mean_of_readings_counts"] for r in a["aggregation"]],
+                                 [r["mean_of_readings_counts"] for r in b["aggregation"]])
+                self.assertEqual([r["force_N"] for _, e in cases_a for r in e["rows"]],
+                                 [r["force_N"] for _, e in cases_b for r in e["rows"]])
+                self.assertEqual([r["area"] for r in a["readings"]], [area] * 6)
+        self.assertEqual([r["area"] for r in b["readings"]], [None] * 6)
+
+    def test_pricing_by_reading_is_weighted_alike(self):
+        alone = [next(r for r in _results(self.plan, measurements(dict(c=record([v]))))[0]["aggregation"]
+                      if r["phase"] == "cruise")["reduced_counts"] for v in (0.45, 0.6)]
+        result, _ = _results(self.plan, self.weighted([0.45, 0.6], [3, 1]))
+        cruise = next(r for r in result["aggregation"] if r["phase"] == "cruise")
+        self.assertAlmostEqual(cruise["mean_of_readings_counts"], (3 * alone[0] + alone[1]) / 4, places=12)
+
+    def test_a_bias_redraw_is_exact_under_weights(self):
+        for bias in (biased("offset", 0.02, 0.01), biased("factor", 1.04, 0.03)):
+            r = self.weighted([0.5, 0.6, 0.62], [3, 1, 2], bias).records["c"]
+            stated = r._bias
+            for actual in stated.range():
+                with self.subTest(form=stated.form, actual=actual):
+                    self.assertAlmostEqual(stated.redraw(r.reduced(), actual), r.reduced(actual), places=15)
+
+    def test_refusals(self):
+        for readings, reduction, areas, message in (
+                ([0.5, 0.6], "mean", [3, 1], "only it takes them"),
+                ([0.5, 0.6], "median", [3, 1], "only it takes them"),
+                ([0.5, 0.6], "area_weighted_mean", None, "needs areas"),
+                ([0.5, 0.6], "area_weighted_mean", [3], "1 areas for 2 readings"),
+                ([0.5, 0.6], "area_weighted_mean", [3, 0], "greater than 0")):
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                measurements(dict(c=record(readings, reduction, **({} if areas is None else {"areas": areas}))))
+
+    def test_areas_by_export_id(self):
+        """An export without an area column: the measurement file gives each id's area, one reading per id."""
+        text = "id,point,value\nA,1,0.50\nB,1,0.60\nA,1,0.54\n"
+        with TemporaryDirectory() as folder:
+            r = load_measurements(exported(folder, text, dict(export="survey", ids=["B", "A"]),
+                                           reduction="area_weighted_mean", areas=dict(A=3, B=1))).records["c"]
+            self.assertEqual((r.readings, r.areas), ([fsum([0.50, 0.54]) / 2, 0.60], [3, 1]))
+            with self.assertRaisesRegex(ValueError, "areas are for an area_weighted_mean only"):
+                load_measurements(exported(folder, text, dict(export="survey", ids=["A", "B"]),
+                                           areas=dict(A=3, B=1)))
+
+    def test_a_weighted_study_from_an_export_replays(self):
+        text = "id,point,value,area\nA,1,0.50,3\nA,1,0.54,3\nB,1,0.60,1\n"
+        with TemporaryDirectory() as tmp:
+            source = Path(tmp) / "in"
+            source.mkdir()
+            path = exported(source, text, dict(export="survey", ids=["A", "B"]), reduction="area_weighted_mean")
+            out = Path(tmp) / "out"
+            result = run(out, PLAN, path)
+            shutil.rmtree(source)
+            self.assertEqual(verify(out), 6)
+            self.assertEqual([(r["repeats"], r["area"]) for r in result["readings"]], [(2, 3.0), (1, 1.0)])
+
+    def test_areas_from_an_export(self):
+        text = "id,point,value,area\nA,1,0.50,3\nA,1,0.54,3\nB,1,0.60,1\nA,2,0.58,2\n"
+        source = dict(export="survey", ids=["A", "B"])
+        with TemporaryDirectory() as folder:
+            m = load_measurements(exported(folder, text, source, reduction="area_weighted_mean"))
+            r = m.records["c"]
+            self.assertEqual((r.readings, r.areas), ([fsum([0.50, 0.54]) / 2, 0.60, 0.58], [3.0, 1.0, 2.0]))
+            # Unweighted, the area column is not read and changes nothing.
+            plain = load_measurements(exported(folder, text, source)).records["c"]
+            self.assertEqual((plain.areas, plain.reduced()), (None, fsum(r.readings) / 3))
+            # Mapped under its own heading, in a semicolon export.
+            mapped = load_measurements(exported(folder, text.replace(",", ";").replace("area", "Fläche"), source,
+                                                export=dict(delimiter="semicolon", columns=dict(
+                                                    id="id", point="point", value="value", area="Fläche")),
+                                                reduction="area_weighted_mean"))
+            self.assertEqual(mapped.records["c"].areas, [3.0, 1.0, 2.0])
+            for bad, message, changes in (
+                    ("id,value\nA,0.5\nB,0.6\n", "takes its areas from an area column, and survey.csv has none", {}),
+                    ("id,point,value,area\nA,1,0.5,3\nA,1,0.52,2\nB,1,0.6,1\n",
+                     "line 3: area 2 differs from 3 for the same point", {}),
+                    ("id,value,area\nA,0.5,0\nB,0.6,1\n", "line 2: area must be positive", {}),
+                    ("id,value,area\nA,0.5,big\nB,0.6,1\n", "line 2: area 'big' is not a number", {}),
+                    ("id,value,area\nA,0.5,1\nB,0.6,1\n", "give the areas of export readings by id",
+                     dict(areas=[1, 1])),
+                    ("id,value,area\nA,0.5,1\nB,0.6,1\n", "both by id and in the area column",
+                     dict(areas=dict(A=1, B=1))),
+                    ("id,value\nA,0.5\nB,0.6\n", "must name exactly the ids", dict(areas=dict(A=1))),
+                    ("id,value\nA,0.5\nB,0.6\nA,0.52\n", "A give more than one reading",
+                     dict(areas=dict(A=1, B=2)))):
+                with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                    load_measurements(exported(folder, bad, source, reduction="area_weighted_mean", **changes))
+
+
 FLAP = dict(effect="controls_L.flap_hinge", dimension="width_mm", reduction="mean", drawing_revision="DEMO-FLAP-A",
             inspection_station="Stowed flap hinge line, five spanwise stations", instrument="g")
 GAP_GAUGE = dict(g=dict(description="t", calibration="t", bias=dict(form="offset", value=0.0, limit=0.05)))
