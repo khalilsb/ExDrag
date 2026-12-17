@@ -218,6 +218,7 @@ class Measured(Record):
         """What an instrument must measure to serve this record."""
         return "texture" if self.dimension == "texture" else self.dimension.rsplit("_", 1)[1]
 
+    @property
     def priced(self):
         """False for a dimension that is only checked against its limits, such as a gap width."""
         return self.dimension not in CHECKED
@@ -471,7 +472,7 @@ def _check(plan, measurements):
     for name, r in measurements.records.items():
         row = primary.get(r.effect)
         tolerance = _limits(plan, r)
-        if not r.priced():
+        if not r.priced:
             if row is None:
                 raise ValueError(f"{name}: {r.effect} is not a primary effect in the plan")
             if tolerance is None:
@@ -522,7 +523,7 @@ def _as_built(plan, phase, measurements):
                          purpose="Compare a measured article with its drawing at a matched condition")
     features = {f["effect"]: f for f in data["features"] if f["action"] != "comparison"}
     for name, r in measurements.records.items():
-        if not r.priced():
+        if not r.priced:
             # Checked against its limits only. The row stays as drawn, evidence included: an unresolved row's note
             # is its evidence when it has one, and the open reason must stay in the ledger.
             continue
@@ -567,7 +568,7 @@ def _results(plan, measurements):
     for name, r in measurements.records.items():
         tolerance = _limits(plan, r)
         field, scale = r.target()
-        drawing = getattr(first[r.effect].geometry, field) * scale if r.priced() else tolerance.nominal
+        drawing = getattr(first[r.effect].geometry, field) * scale if r.priced else tolerance.nominal
         values = r.values()
         flags = [_within(v, tolerance) for v in values]
         ranges = r.true_ranges()
@@ -577,7 +578,7 @@ def _results(plan, measurements):
         indeterminate += decisions.count("indeterminate")
         instrument = measurements.instruments[r.instrument]
         bias, repeat = instrument.bias, instrument.repeatability
-        records.append(dict(record=name, effect=r.effect, dimension=r.dimension, priced=r.priced(),
+        records.append(dict(record=name, effect=r.effect, dimension=r.dimension, priced=r.priced,
                             reduction=r.reduction,
                             readings=len(values), count=first[r.effect].count, drawing_value=drawing, as_built_value=r.reduced(),
                             min_value=min(values), max_value=max(values),
@@ -604,7 +605,7 @@ def _results(plan, measurements):
                                  rms_um=None if texture is None else texture.rms_um,
                                  skewness=None if texture is None else texture.skewness, within_limits=flag,
                                  true_low=band[0], true_high=band[1], conformance=decision))
-    priced = {name: r for name, r in measurements.records.items() if r.priced()}
+    priced = {name: r for name, r in measurements.records.items() if r.priced}
     measured = {r.effect for r in priced.values()}
     summary, effects, aggregation, cases = [], [], [], []
     for phase in plan.points:

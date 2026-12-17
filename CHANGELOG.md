@@ -10,7 +10,7 @@ Version 0.10.0.dev0.
 
 ### Changed
 
-- As-built results are version 4: `records.csv` gains `priced`, and `summary.csv` counts only priced records in `measured_effects`.
+- As-built results are version 4: `records.csv` gains `priced`, and `summary.csv` counts only priced records in `measured_effects`; its reading totals include gap readings.
 
 ## 0.9.0 · Inspection exports, repeatability in the guard band, CFD edge stability
 
