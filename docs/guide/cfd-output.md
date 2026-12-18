@@ -28,7 +28,7 @@ flowchart LR
 | **Wall-normal profiles** | Listed stations | The priced input: edge, $q_e$, $\delta_{99}$ | Sampled after the run from grid and restart |
 | **Archive** | Whole case | Profiles at any station, now or later, without solving again | Files listed below |
 
-FUN3D 14.2's own boundary-layer sampling is not used: `analyse_line` writes no profile and `analyse_boundary` runs the nodes out of memory ([open checks](#open-checks)). Do not export the full flow field either: the restart holds it, and the profiles are sampled from the restart.
+The solver does not sample the profiles: FUN3D 14.2's boundary-layer sampling writes no profile file ([open checks](#open-checks)). Do not export the full flow field either: the restart holds it, and the profiles are sampled from the restart.
 
 ## Choose the stations
 
@@ -124,10 +124,9 @@ Run on one airframe with FUN3D 14.2, with stations on every major component, fir
 
 | Question | Answer |
 |---|---|
-| Does `analyse_line` write every sample, with the variables in `variable_list`? | **No.** It writes no file: `analyse_line_data` (`LibF90/sampling_output.F90`) only prints δ\*, θ, δ3 and H to the run log, and ignores `variable_list` and `plot`. Its edge is 0.99 of the speed at the far end of the line, so a line ending inside the layer prints a meaningless shape factor. A line that FUN3D cannot place on a face (fewer than 3 samples) crashes the whole run in `libbc/src/blayer_app.cpp`. |
-| Does the line include the wall point? | Moot for `analyse_line`. In the restart the wall nodes hold exactly zero velocity, so a profile sampled from it can start at the no-slip point with the wall node's `p` and `rho`. |
+| Can the solver write the profiles? | **No.** FUN3D 14.2's boundary-layer line sampling writes no profile file: it prints integral thicknesses to the run log, with an edge taken at the line's far end. Its patch maps allocate memory on every rank in proportion to the patch's faces, and ran the nodes out of memory on one wing (`LibF90/sampling_output.F90`). Choose stations from the surface solution and sample the profiles from the restart. |
+| Does a sampled line include the wall point? | **Yes.** In the restart the wall nodes hold exactly zero velocity, so a profile sampled from it starts at the no-slip point with the wall node's `p` and `rho`. |
 | Do `shear_*` and `cf_*` agree once converted? | **On average only.** The median of $`C_f q_\infty`$ over the wall shear is close to 1 over the surface, so the reference state is consistent. Node by node, many nodes differ by more than 5 % (as vectors), worst on trailing-edge and lip patches and often in direction. Use `shear_*`: it matches FUN3D's integrated viscous force and $`\mu_w u_1/y_1`$ of the restart at every station within a few percent. |
-| Does one run accept every station and map? | **No.** FUN3D 14.2 takes at most 50 sampling geometries a run (`max_geom`). `analyse_boundary` allocates 13 × faces × 2000 doubles on every rank (`sampling_output.F90`): 12.5 GB a rank for 60,000 faces, which ran the nodes out of memory on one wing. Patch maps are not feasible; choose stations from the surface solution. |
 
 What is done instead is in [Set up the export](#set-up-the-export): profiles sampled after the run from grid and restart, so **the restart must be kept** for every case that feeds ExDrag.
 
