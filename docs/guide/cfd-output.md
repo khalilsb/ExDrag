@@ -4,7 +4,7 @@
 
 What to export from every FUN3D bare-airframe case, so ExDrag can take local flow from it now and years later.
 
-> **Provisional.** The surface settings ran with FUN3D 14.2. The [open checks](#open-checks) were run on one airframe: FUN3D's boundary-layer sampling does not deliver, and the profiles are sampled after the run instead. ExDrag has no FUN3D reader yet, so lines are entered as [`kind: extracted`](studies.md#supplying-an-extracted-cfd-line).
+> **Provisional.** The surface settings ran with FUN3D 14.2. The [open checks](#open-checks) were run on one airframe: FUN3D's boundary-layer sampling does not deliver, and the profiles are sampled after the run instead. ExDrag has no FUN3D reader and needs none: the sampler writes each line as a [`kind: extracted`](studies.md#supplying-an-extracted-cfd-line) entry.
 
 A bare-airframe case leaves out the excrescences that ExDrag adds. List anything the mesh does resolve in the baseline's `embedded_effects`.
 
