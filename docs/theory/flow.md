@@ -218,7 +218,7 @@ No sourced transitional curve is used above onset, so the alternative is null th
 - The plate and roughness models are incompressible and zero-pressure-gradient. A nonzero $dp/ds$ on a supplied profile is recorded with an applicability statement but not used. Only the extracted-profile edge and thicknesses account for compressibility and outer-flow gradients.
 - Separated, strongly curved or laminar regions need their own analysis. A thickness-based method refuses any state other than attached turbulent.
 - Station proxies in studies scale freestream speed by a fixed ratio. They are planning assumptions, not local-flow predictions.
-- The reconstruction assumes total pressure is uniform outside the layer. In a propeller slipstream or behind a shock it is not, and the maximum-total-pressure reference can sit in the slipstream core rather than at the local edge. Check such stations against the outer-velocity edge and a second mesh.
+- The reconstruction assumes total pressure is uniform outside the layer. In a propeller slipstream or behind a shock it is not, and the maximum-total-pressure reference can sit in the slipstream core rather than at the local edge. Check such stations with the [edge-stability limit](#extracted-cfd-profiles) and a second mesh.
 
 ## References
 

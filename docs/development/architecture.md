@@ -76,4 +76,4 @@ These need a design decision or format change before the related [milestone](roa
 - Serial and modification applicability is free text.
 - The empirical catalog is packaged. Controlled program data needs a separate, identified source recorded in provenance.
 - The flow variants are fixed by the flow-study format: three, and a fourth when an extracted line has a coarse mesh.
-- Extracted CFD lines are read from YAML or JSON in solver units. There is no reader for solver output files yet (see the [roadmap](roadmap.md)).
+- Extracted CFD lines are read from YAML or JSON in solver units. There is no reader for solver output files, and none is planned: the [standard CFD output](../guide/cfd-output.md) writes the entries (see the [roadmap](roadmap.md)).

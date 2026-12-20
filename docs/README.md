@@ -4,10 +4,11 @@
 |---|---|---|
 | **Guide** | [Getting started](guide/getting-started.md) | Install, run a case, read the output |
 | | [Case format](guide/cases.md) | Write a case: fields, units, ownership, outputs |
-| | [Studies](guide/studies.md) | Run inventory plans, tolerance rankings, local-flow variants, uncertainty sampling, as-built rebuilds and increment tables |
+| | [Studies](guide/studies.md) | Run inventory plans, sensitivity rankings, local-flow variants, uncertainty sampling, as-built rebuilds and increment tables |
 | | [Standard CFD output](guide/cfd-output.md) | Set up the FUN3D export for a bare-airframe case |
 | | [Program workflow](guide/program-workflow.md) | Use ExDrag through design, test and service |
 | | [Review record](guide/review-record.md) | Record a drag decision and its evidence |
+| | [Glossary](glossary.md) | Look up a term: one name per thing |
 | **Theory** | [Force accounting](theory/accounting.md) | Follow how features become counts, coverage and comparisons |
 | | [Methods](theory/methods.md) | Check each correlation's equations, basis and limits |
 | | [Flow and atmosphere](theory/flow.md) | Check flight conditions, plates, profiles and roughness |
@@ -21,6 +22,7 @@
 | **Development** | [Architecture](development/architecture.md) | Find where a change belongs in the code |
 | | [Validation](development/validation.md) | See what has been checked and what remains open |
 | | [Roadmap](development/roadmap.md) | Plan capability against program milestones |
+| | [Contributing](../CONTRIBUTING.md) and [changelog](../CHANGELOG.md) | Make a change, add a method, cut a release; see what each release changed |
 | **History** | [Original design plan](history/excrescence-drag-plan.md) | Read the research proposal that started the project |
 
 ## Conventions used throughout

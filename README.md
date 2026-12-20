@@ -51,7 +51,7 @@ The [documentation index](docs/README.md) lists every page.
 |---|---|
 | [Getting started](docs/guide/getting-started.md) | Install, run, read the output |
 | [Case format](docs/guide/cases.md) | Every input field and output file |
-| [Studies](docs/guide/studies.md) | Inventory plans, tolerance ranking and local-flow variants |
+| [Studies](docs/guide/studies.md) | Inventory plans, sensitivity ranking, local-flow variants, uncertainty, as-built rebuilds and increment tables |
 | [Program workflow](docs/guide/program-workflow.md) | Using ExDrag from concept to service |
 | [Force accounting](docs/theory/accounting.md) and [methods](docs/theory/methods.md) | Equations, figures, sources and domain limits |
 | [Validation](docs/development/validation.md) | What has been checked and what remains open |
