@@ -3,11 +3,13 @@ import csv
 from io import StringIO
 import json
 from pathlib import Path
+from shutil import copytree
 from tempfile import TemporaryDirectory
 import unittest
 
 from exdrag import (Case, compare_saved, evaluate, load_case, verify_comparison,
                     write_comparison, write_results)
+from exdrag.artifacts import write_manifest
 from exdrag.cli import main
 from exdrag.conditions import OperatingPoint
 from exdrag.studies.plan import load_inventory
@@ -168,6 +170,9 @@ class SavedComparisons(unittest.TestCase):
             rows = list(csv.DictReader(stream))
         self.assertEqual(sum(r["change"] == "changed" for r in rows), 3)
         self.assertEqual(sum(r["delta_counts"] == "" for r in rows), 5)
+        page = (out/"comparison.html").read_text(encoding="utf-8")
+        self.assertEqual(page.count("<svg"), 1)  # the waterfall of the three priced changes
+        self.assertEqual(page.count('height="16" rx="2"'), 4)  # three steps and the total
         with self.assertRaises(FileExistsError):
             write_comparison(report, out)
         self.assertEqual(verify_comparison(out, runs=(runs/"sharp", runs/"rounded")), report)
@@ -175,6 +180,12 @@ class SavedComparisons(unittest.TestCase):
             verify_comparison(out, runs=(runs/"rounded", runs/"sharp"))
         with redirect_stdout(StringIO()):
             self.assertEqual(main(["--verify", str(out)]), 0)
+        pageless = self.root/"pageless"
+        copytree(out, pageless)
+        (pageless/"comparison.html").unlink()  # as saved by 0.10, before the page existed
+        write_manifest(pageless/"comparison.manifest.json", pageless, ("comparison.json", "effects.csv"))
+        with self.assertRaisesRegex(ValueError, "incomplete comparison manifest"):
+            verify_comparison(pageless)
         (out/"effects.csv").write_text("stale", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "effects.csv"):
             verify_comparison(out)

@@ -1,4 +1,5 @@
 """Compare verified run ledgers by physical effect, keeping coverage separate from drag."""
+from html import escape
 from math import fsum
 from pathlib import Path
 from typing import Annotated, Literal
@@ -11,9 +12,10 @@ from .io import load_case, load_data, verify_results
 from .matching import DATUM, require_matched
 from .provenance import digest, serialize
 from .records import Record
+from .svg import waterfall
 
 Hash = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
-FILES = ("comparison.json", "effects.csv")
+FILES = ("comparison.json", "effects.csv", "comparison.html")
 
 
 class BaselineBridge(Record):
@@ -164,12 +166,47 @@ def compare_saved(before, after, *, bridge=None):
                 bridge=bridge.model_dump() if bridge else None, reconstructed_delta=reconstructed)
 
 
+def render_comparison(report):
+    """A readable page: the priced changes as a waterfall, then everything that has no individual delta."""
+    def fmt(v):
+        return "—" if v is None else f"{v:+.6f}"
+    priced = sorted((r for r in report["rows"] if r["delta_counts"] is not None and r["delta_counts"] != 0),
+                    key=lambda r: (-abs(r["delta_counts"]), r["effect"]))
+    other = [r for r in report["rows"] if r["delta_counts"] is None]
+    same = sum(r["delta_counts"] == 0 for r in report["rows"] if r["delta_counts"] is not None)
+    chart = "" if not priced else waterfall(
+        [(r["effect"], r["delta_counts"]) for r in priced], title="Change in drag by physical effect",
+        unit="Change in drag, counts", ids=("ct", "cd"), total="Matched-effect total",
+        description="Each priced effect that changed, from after minus before, accumulated to the matched total.")
+    totals = "".join(f"<tr><td>{label}</td><td>{fmt(None if d is None else d['counts'])}</td></tr>" for label, d in (
+        ("Matched-effect delta", report["matched_effect_delta"]), ("Fixed-scope delta", report["fixed_scope_delta"]),
+        ("Reconstructed delta", report["reconstructed_delta"])))
+    blockers = "".join(f"<li>{escape(b)}</li>" for b in report["blockers"])
+    rows = "".join(f"<tr><td>{escape(r['effect'])}</td><td>{escape(r['change'])}</td>"
+                   f"<td>{escape(str(r['before_status']))}</td><td>{escape(str(r['after_status']))}</td></tr>"
+                   for r in other)
+    return ("""<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>ExDrag | Comparison</title><style>
+body{font:16px/1.55 system-ui;color:#173547;background:#f8fafb;max-width:1000px;margin:4% auto;padding:0 3%}
+table{border-collapse:collapse;width:100%}th,td{padding:8px 10px;border-bottom:1px solid #dce6ec;text-align:left}
+th{background:#173547;color:white}aside{padding:12px;background:#fff4df;border-left:4px solid #b67425}
+svg{max-width:100%;height:auto;display:block;margin:12px 0}</style><h1>Comparison, after minus before</h1>"""
+            f"<p>Before: {escape(report['before']['case'])} · after: {escape(report['after']['case'])}</p>"
+            + (f"<aside>Blocked: no fixed-scope delta.<ul>{blockers}</ul></aside>" if blockers else "")
+            + f"<table><tr><th>Total</th><th>Counts</th></tr>{totals}</table>" + chart
+            + f"<p>{same} priced effects unchanged.</p>"
+            + ("" if not other else "<h2>Effects with no individual delta</h2><table><tr><th>Effect</th><th>Change"
+               f"</th><th>Before</th><th>After</th></tr>{rows}</table>")
+            + '<p><a href="effects.csv">Every effect</a> · <a href="comparison.json">Full result</a></p></html>')
+
+
 def write_comparison(report, directory):
     """Publish a comparison to a fresh directory, preserving both input bundles."""
     out = Path(directory)
     out.mkdir(parents=True, exist_ok=False)
     (out / "comparison.json").write_bytes(serialize(report))
     write_csv(out / "effects.csv", report["rows"])
+    (out / "comparison.html").write_bytes(render_comparison(report).encode())
     write_manifest(out / "comparison.manifest.json", out, FILES)
 
 

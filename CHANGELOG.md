@@ -1,5 +1,21 @@
 # Release history
 
+## Unreleased
+
+**Format change, saved comparisons only.** `--compare` also writes `comparison.html`, so a comparison folder now holds four files. Case schema, plan, measurement, uncertainty, as-built and catalog versions are unchanged, and no drag value changed: every ledger, CSV table and JSON result is byte-identical to 0.10.0 apart from the version string.
+
+### Migration from 0.10
+
+- Inputs need no change. 0.10 case folders and uncertainty study folders, with or without measurements, verify under 0.11. Inventory, sensitivity, flow, as-built and increment study folders replay their cases, which carry the package version, so verify them with 0.10.0.
+- A 0.10 comparison folder fails `--verify` ("Unexpected or incomplete comparison manifest"). Run `--compare` again on the same two case folders; `comparison.json` and `effects.csv` come out byte-identical.
+
+### Added
+
+- [Charts in the run report](docs/guide/cases.md#outputs-and-replay). `summary.html` gains coverage tiles (priced, held elsewhere, unresolved, missing) and drag by zone and by method.
+- Charts in every study page: inventory subtotals by phase and scenario, a sensitivity tornado in place of the bars, flow variants, an uncertainty histogram with P5 and P95, drawing against as built, and increment counts against speed per altitude.
+- A [comparison page](docs/guide/program-workflow.md): `comparison.html` gives the totals, the blockers and a waterfall of the priced changes.
+- `exdrag.svg`, the plain SVG chart module these pages and the documentation figures share. Charts are inline and deterministic, so pages stay byte-reproducible.
+
 ## 0.10.0 · Repeats, surface representativeness, area weights, gap widths, export trailers
 
 **Format change, as-built results only.** The case schema (0.3), inventory plan, measurement files (version 2), uncertainty statements (version 1) and catalog keep their versions, and no drag value changed. Plans may give `width_mm` limits, measurement files take new optional fields and uncertainty statements a new source kind; none of these changes the meaning of an existing file, apart from the two notes below. As-built results are version 4. The reference bundles were regenerated for the version string only.

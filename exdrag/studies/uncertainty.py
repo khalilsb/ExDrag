@@ -25,6 +25,7 @@ from ..io import load_data
 from ..provenance import serialize
 from ..records import Key, Positive, Record
 from .as_built import _as_built, _check as _check_measurements, load_measurements, load_snapshot, reduce
+from ..svg import histogram
 from .plan import Name, dimension_field, load_inventory
 
 KINDS = ("metrology", "measured", "representativeness", "gauge", "batch", "operating_point", "model")
@@ -579,6 +580,19 @@ def render(result, plan, study, measurements=None):
         return [escape(s.kind.replace("_", " ")), escape(target), f"{d.shape} {d.low:g} to {d.high:g}{mode}",
                 escape(s.source)]
 
+    charts = []
+    for phase in study.phases:
+        values = [s["counts"] for s in result["samples"]
+                  if s["phase"] == phase and s["set"] == "all" and s["in_scope"]]
+        row = next((r for r in result["summary"] if r["phase"] == phase and r["set"] == "all"), None)
+        if len(values) < 2 or row is None:
+            continue
+        marks = [("nominal", row["nominal_counts"])] + [
+            (name, row[key]) for name, key in (("P5", "p05_counts"), ("P95", "p95_counts")) if row[key] is not None]
+        charts.append(histogram(values, title=f"{phase.capitalize()}: every source together", xlabel="Drag counts",
+                                ids=(f"{phase}-t", f"{phase}-d"), marks=marks,
+                                description="Distribution of the evaluated drag counts over the in-scope samples "
+                                            "of the set all, with the nominal and the tail percentiles."))
     sources = [[escape(n), *described(s)] for n, s in study.sources.items()]
     rows = []
     for r in result["summary"]:
@@ -598,7 +612,7 @@ body{font:16px/1.55 system-ui;color:#173547;background:#f8fafb;max-width:1100px;
 h1,h2{line-height:1.2}a{color:#00685c}.scroll{overflow:auto}table{width:100%;border-collapse:collapse}
 th,td{padding:9px 12px;border-bottom:1px solid #dce6ec;text-align:left;white-space:nowrap}
 th{background:#173547;color:white}aside{padding:12px;background:#fff4df;border-left:4px solid #b67425}
-</style><h1>Uncertainty</h1>
+svg{max-width:100%;height:auto;display:block;margin:12px 0}</style><h1>Uncertainty</h1>
 """ + f"<p>{escape(plan.configuration)} · {escape(plan.geometry_revision)} · seed {study.seed} · " \
         f"{study.samples} samples per set</p>" + (
             "" if measurements is None else
@@ -613,7 +627,7 @@ freestream pressure; <a href="summary.csv">the summary</a> also gives force. Int
 together with the nominal plus each kind's, or each source's, own change on the same draw: the difference in mean and
 in variance.
 Tail percentiles need at least """ + str(TAIL_SAMPLES) + """
-in-scope samples. A sample that changes coverage is out of scope and is never averaged.</p>""" + table(
+in-scope samples. A sample that changes coverage is out of scope and is never averaged.</p>""" + "".join(charts) + table(
         ["Phase", "Set", "In scope", "Nominal", "Mean shift", "SD", "SE of mean", "Variance", "P5", "P95"], rows) \
         + "</html>"
 

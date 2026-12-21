@@ -10,7 +10,7 @@ A module imports only from its own layer or a lower one. [`tests/test_layout.py`
 flowchart TB
     L5["5 · Entry points<br/>cli · studies.cli · study · __main__"]
     L4["4 · Studies<br/>studies/"]
-    L3["3 · Saved runs<br/>io · artifacts · report · comparison"]
+    L3["3 · Saved runs<br/>io · svg · artifacts · report · comparison"]
     L2["2 · Solver<br/>methods/ · accounting · matching"]
     L1["1 · Inputs<br/>schema · conditions · provenance"]
     L0["0 · Foundations<br/>records · boundary_layer · profiles · roughness · empirical · version"]
@@ -21,7 +21,7 @@ flowchart TB
 |---|---|
 | 5 · Entry points | Commands, plus `exdrag.study`, the released import path for the sweep |
 | 4 · Studies | Compile plans into many cases, rank, report and replay a batch |
-| 3 · Saved runs | Load inputs, write and verify bundles, compare two runs |
+| 3 · Saved runs | Load inputs, write and verify bundles, compare two runs, draw the SVG charts in their pages |
 | 2 · Solver | Force per feature, the ledger and the matched-case rule |
 | 1 · Inputs | Case format, flight state, input and catalog identity |
 | 0 · Foundations | Strict record base, boundary-layer, profile-reduction and roughness relations, source data |

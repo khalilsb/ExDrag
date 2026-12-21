@@ -17,6 +17,7 @@ from ..conditions import OperatingPoint, Point
 from ..io import load_data
 from ..provenance import digest, serialize
 from ..records import Record
+from ..svg import line_chart
 from .plan import Name, load_inventory
 
 AXES = ("altitude_ft", "ktas", "isa_offset_K")
@@ -203,7 +204,13 @@ def render(result, plan, grid):
                 f"<tr><th>{altitude:g}</th>" + "".join(
                     f"<td>{_number(r['counts'], 4)}</td>" for r in rows if r["altitude_ft"] == altitude) + "</tr>"
                 for altitude in grid.altitude_ft)
-            sections.append(f"<h3>{escape(phase)}, ISA {offset:+g} K</h3><div class=\"scroll\"><table><thead><tr>"
+            lines = [(f"{altitude:,.0f} ft", [(r["grid_speed"], r["counts"]) for r in rows
+                                               if r["altitude_ft"] == altitude]) for altitude in grid.altitude_ft]
+            chart = "" if all(y is None for _, pts in lines for _, y in pts) else line_chart(
+                lines, title=f"{phase.capitalize()}, ISA {offset:+g} K", ylabel="Drag counts",
+                xlabel="Mach" if speed_name == "mach" else "KTAS", ids=(f"{phase}{offset:+g}-t", f"{phase}{offset:+g}-d"),
+                description="Evaluated drag counts against speed, one line per altitude. A gap is a blank point.")
+            sections.append(f"<h3>{escape(phase)}, ISA {offset:+g} K</h3>{chart}<div class=\"scroll\"><table><thead><tr>"
                             f"<th>Altitude ft \\ {speed_name}</th>{head}</tr></thead><tbody>{body}</tbody></table></div>")
     blank = sum(not r["in_scope"] for r in result["increments"])
     held = ", ".join(f"{escape(k)} ({escape(v)})" for k, v in meta["held_rows"].items()) or "none"
@@ -215,7 +222,7 @@ body{font:16px/1.55 system-ui;color:#173547;background:#f8fafb;max-width:1100px;
 h1,h2{line-height:1.2}a{color:#00685c}.scroll{overflow:auto}table{border-collapse:collapse}
 th,td{padding:6px 10px;border-bottom:1px solid #dce6ec;text-align:right;white-space:nowrap}
 thead th{background:#173547;color:white}aside{padding:12px;background:#fff4df;border-left:4px solid #b67425}
-</style><h1>Drag increment table</h1>
+svg{max-width:100%;height:auto;display:block;margin:12px 0}</style><h1>Drag increment table</h1>
 """ + (f"<p>{escape(plan.configuration)} · {escape(plan.geometry_revision)} · ExDrag {escape(meta['package_version'])}"
        f" · catalog {escape(meta['catalog_version'])}</p><aside>{escape(grid.applicability)}</aside>"
        "<p><a href=\"increments.csv\">Increments</a> · <a href=\"effects.csv\">By effect</a> · "

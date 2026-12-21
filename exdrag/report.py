@@ -1,5 +1,42 @@
-"""Standalone audit summary with signed bars. All values are escaped before rendering."""
+"""Standalone audit summary with charts and signed bars. All values are escaped before rendering."""
 from html import escape
+
+from .svg import bar_chart
+
+
+def _by(rows, key):
+    """Counts summed per value of key, largest magnitude first, ties by name."""
+    totals = {}
+    for r in rows:
+        totals[r[key] or "none"] = totals.get(r[key] or "none", 0.0) + r["counts"]
+    return sorted(totals.items(), key=lambda kv: (-abs(kv[1]), kv[0]))
+
+
+def charts(report, active):
+    """Where the evaluated drag sits: by zone and by method. Empty when counts are undefined."""
+    added = [r for r in active if r["action"] == "add"]
+    if not added or any(r["counts"] is None for r in added):
+        return ""
+    parts = ['<h2>Where the drag is</h2><div class="charts">']
+    zones = sorted(((z, t["counts"]) for z, t in report["zones"].items() if t), key=lambda kv: (-abs(kv[1]), kv[0]))
+    parts.append(bar_chart([(z, (c,)) for z, c in zones], title="Evaluated drag by zone", unit="Counts",
+                           description="Sum of the priced rows in each zone, in drag counts on the reference area.",
+                           ids=("zt", "zd")))
+    parts.append(bar_chart([(m, (c,)) for m, c in _by(added, "method")], title="Evaluated drag by method",
+                           unit="Counts", ids=("mt", "md"),
+                           description="Sum of the priced rows priced by each method, in drag counts."))
+    parts.append("</div>")
+    return "".join(parts)
+
+
+def coverage(report):
+    rows = report["rows"]
+    tiles = (("Priced rows", sum(r["action"] == "add" and r["status"] in ("supplied", "screening") for r in rows)),
+             ("Held elsewhere", sum(r["action"] == "included" for r in rows)),
+             ("Unresolved", len(report["unresolved"])),
+             ("Missing", len(report.get("missing_effects") or [])))
+    return ('<section class="cover">' + "".join(f"<article>{label}<strong>{n}</strong></article>" for label, n in tiles)
+            + "</section>")
 
 
 def render(report):
@@ -29,7 +66,8 @@ div.scroll{overflow:auto}.plot{width:19%;min-width:110px;vertical-align:middle}
 .bar{position:relative;height:14px;background:linear-gradient(90deg,#e4edee 49.6%,#69838d 49.6% 50.4%,#e4edee 50.4%)}
 i{position:absolute;height:100%;background:#087363}.neg{background:#505e9a}
 aside{padding:12px;border-left:4px solid #ae6115;background:#fff1d9}
-footer{margin-top:28px}tr{break-inside:avoid}@media print{body{padding:0;font-size:12px}*{print-color-adjust:exact}}
+footer{margin-top:28px}svg{max-width:100%;height:auto}.charts{display:grid;gap:12px}
+.cover article{background:#f1f4f6}tr{break-inside:avoid}@media print{body{padding:0;font-size:12px}*{print-color-adjust:exact}}
 </style><header>EXDRAG &nbsp; / &nbsp; INCREMENTAL DRAG</header>"""]
     parts.append(f'<h1>{escape(report["case"])}</h1>Baseline {escape(report["baseline"])}'
                  f' &nbsp; · &nbsp; S<sub>ref</sub> {report["S_ref_m2"]:g} m²'
@@ -64,8 +102,9 @@ footer{margin-top:28px}tr{break-inside:avoid}@media print{body{padding:0;font-si
     for label, key in (("Subtotal in counts", "counts"), ("Force in N", "force_N"),
                        ("Drag area in m²", "drag_area_m2")):
         parts.append(f'<article>{label}<strong>{fmt(total.get(key))}</strong></article>')
-    parts.append('</section>Only evaluated additions are summed. Screening estimates require '
-                 'validation. Supplied values retain their input assumptions.')
+    parts.append('</section>' + coverage(report) + 'Only evaluated additions are summed. Screening estimates '
+                 'require validation. Supplied values retain their input assumptions.')
+    parts.append(charts(report, active))
     parts.append('<h2>Contributions by absolute force</h2><div class="scroll"><table>'
                  '<tr><th>Feature and zone</th><th>Method and source</th><th>Signed force</th>'
                  '<th class="r">N</th><th class="r">Counts</th></tr>')

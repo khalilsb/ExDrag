@@ -3,7 +3,6 @@
 Run `python -m examples.figures` from the repository root. tests/test_docs.py fails when a
 committed figure differs from a fresh build, so every curve shows the implemented model.
 """
-from html import escape
 from math import log10
 from pathlib import Path
 
@@ -12,90 +11,10 @@ from exdrag.conditions import Point
 from exdrag.methods.joints import effective_pressure
 from exdrag.profiles import inviscid_velocity, reduce_profile
 from exdrag.roughness import rough_wall
+from exdrag.svg import AXIS, INK, MUTED, SERIES, Panel, heading, num, svg
 
 OUT = Path(__file__).resolve().parents[1] / "docs" / "figures"
 PLAN = Path(__file__).resolve().parents[1] / "cases" / "atr42_inventory.yaml"
-
-# Reference palette, light surface. Slots 1-3 validate as a set. Lines are labelled directly.
-SURFACE, INK, MUTED, GRID, AXIS = "#ffffff", "#191919", "#666666", "#e7e7e7", "#c2c2c2"
-SERIES = ("#257de0", "#f47230", "#00b894")
-FONT = 'font-family="system-ui,-apple-system,Segoe UI,sans-serif"'
-
-
-def num(value):
-    return f"{value:.2f}".rstrip("0").rstrip(".")
-
-
-class Panel:
-    """One plot area with linear or log10 axes, hairline grid and selective labels."""
-
-    def __init__(self, left, top, width, height, x, y, *, xlog=False):
-        self.box = left, top, width, height
-        self.x, self.y, self.xlog = x, y, xlog
-        self.items = []
-
-    def sx(self, value):
-        left, _, width, _ = self.box
-        lo, hi = self.x
-        if self.xlog:
-            value, lo, hi = log10(value), log10(lo), log10(hi)
-        return left + width*(value - lo)/(hi - lo)
-
-    def sy(self, value):
-        _, top, _, height = self.box
-        lo, hi = self.y
-        return top + height*(1 - (value - lo)/(hi - lo))
-
-    def text(self, x, y, label, *, anchor="start", color=INK, size=13, weight=400):
-        self.items.append(f'<text x="{num(x)}" y="{num(y)}" text-anchor="{anchor}" fill="{color}" '
-                          f'font-size="{size}" font-weight="{weight}">{escape(label)}</text>')
-
-    def axes(self, xticks, yticks, xlabel, ylabel, *, xfmt=str, yfmt=str):
-        left, top, width, height = self.box
-        for t in yticks:
-            y = self.sy(t)
-            self.items.append(f'<line x1="{num(left)}" x2="{num(left+width)}" y1="{num(y)}" y2="{num(y)}" '
-                              f'stroke="{GRID}" stroke-width="1"/>')
-            self.text(left - 8, y + 4, yfmt(t), anchor="end", color=MUTED, size=12)
-        for t in xticks:
-            x = self.sx(t)
-            self.items.append(f'<line x1="{num(x)}" x2="{num(x)}" y1="{num(top+height)}" y2="{num(top+height+4)}" '
-                              f'stroke="{AXIS}" stroke-width="1"/>')
-            self.text(x, top + height + 19, xfmt(t), anchor="middle", color=MUTED, size=12)
-        self.items.append(f'<line x1="{num(left)}" x2="{num(left+width)}" y1="{num(top+height)}" '
-                          f'y2="{num(top+height)}" stroke="{AXIS}" stroke-width="1"/>')
-        self.text(left + width/2, top + height + 40, xlabel, anchor="middle", color=MUTED)
-        self.text(left, top - 12, ylabel, color=MUTED)
-
-    def line(self, points, color, *, label=None, dx=6, dy=4, dash=None):
-        path = " ".join(f"{'M' if i == 0 else 'L'}{num(self.sx(x))},{num(self.sy(y))}"
-                        for i, (x, y) in enumerate(points))
-        style = f' stroke-dasharray="{dash}"' if dash else ""
-        self.items.append(f'<path d="{path}" fill="none" stroke="{color}" stroke-width="2"{style} '
-                          'stroke-linejoin="round" stroke-linecap="round"/>')
-        if label:
-            x, y = points[-1]
-            self.text(self.sx(x) + dx, self.sy(y) + dy, label)
-
-    def dot(self, x, y, color, *, label=None, anchor="start", dx=9, dy=4):
-        self.items.append(f'<circle cx="{num(self.sx(x))}" cy="{num(self.sy(y))}" r="4.5" fill="{color}" '
-                          f'stroke="{SURFACE}" stroke-width="2"/>')
-        if label:
-            self.text(self.sx(x) + (dx if anchor == "start" else -dx), self.sy(y) + dy, label,
-                      anchor=anchor, size=12)
-
-
-def svg(width, height, title, description, panels, extra=()):
-    body = "".join(item for p in panels for item in p.items) + "".join(extra)
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-            f'viewBox="0 0 {width} {height}" role="img" aria-labelledby="t d" {FONT}>'
-            f'<title id="t">{escape(title)}</title><desc id="d">{escape(description)}</desc>'
-            f'<rect width="{width}" height="{height}" fill="{SURFACE}"/>{body}</svg>\n')
-
-
-def heading(text, x=24, y=30):
-    return f'<text x="{x}" y="{y}" fill="{INK}" font-size="15" font-weight="600">{escape(text)}</text>'
-
 
 def immersion():
     """Velocity profile and the two local-pressure laws for an immersed feature."""
