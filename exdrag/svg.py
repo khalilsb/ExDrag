@@ -7,9 +7,11 @@ own `ids` so that several charts on one page keep unique element ids.
 from html import escape
 from math import ceil, floor, log10
 
-# Reference palette, light surface. Slots 1-3 validate as a set. Lines are labelled directly.
+# Reference palette, light surface. In this order the six slots pass the colour-vision checks for
+# neighbouring series, and the first three pass for every pair. Slots 2-5 are below 3:1
+# contrast on white, so their marks are labelled directly or sit beside a table.
 SURFACE, INK, MUTED, GRID, AXIS = "#ffffff", "#191919", "#666666", "#e7e7e7", "#c2c2c2"
-SERIES = ("#257de0", "#f47230", "#00b894", "#8a5cd1", "#c2185b", "#5d6d7e")
+SERIES = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17")
 FONT = 'font-family="system-ui,-apple-system,Segoe UI,sans-serif"'
 
 
@@ -37,9 +39,11 @@ class Panel:
         lo, hi = self.y
         return top + height*(1 - (value - lo)/(hi - lo))
 
-    def text(self, x, y, label, *, anchor="start", color=INK, size=13, weight=400):
+    def text(self, x, y, label, *, anchor="start", color=INK, size=13, weight=400, halo=False):
+        """A label; with halo, a white outline keeps it readable over marks."""
+        ring = ' stroke="#ffffff" stroke-width="3" paint-order="stroke"' if halo else ""
         self.items.append(f'<text x="{num(x)}" y="{num(y)}" text-anchor="{anchor}" fill="{color}" '
-                          f'font-size="{size}" font-weight="{weight}">{escape(label)}</text>')
+                          f'font-size="{size}" font-weight="{weight}"{ring}>{escape(label)}</text>')
 
     def axes(self, xticks, yticks, xlabel, ylabel, *, xfmt=str, yfmt=str):
         left, top, width, height = self.box
@@ -127,7 +131,10 @@ def bar_chart(rows, *, title, description, unit, ids, series=None, fmt=lambda v:
     """
     series = series or [("", SERIES[0])]
     values = [v for _, vs in rows for v in vs if v is not None]
-    xt, xr = ticks(min(values + [0]), max(values + [0]))
+    lo, hi = min(values + [0]), max(values + [0])
+    if lo < 0:  # room left of the longest falling bar for its value label
+        lo -= .2*(hi - lo)
+    xt, xr = ticks(lo, hi)
     bar, gap = 14, 2
     step = len(series)*(bar + gap) + 14
     top = 70 if len(series) > 1 else 50
@@ -213,7 +220,7 @@ def histogram(values, *, title, description, xlabel, ids, bins=24, marks=(), wid
     for k, (name, x) in enumerate(marks):
         p.items.append(f'<line x1="{num(p.sx(x))}" x2="{num(p.sx(x))}" y1="60" y2="{num(p.sy(0))}" '
                        f'stroke="{INK if k == 0 else SERIES[1]}" stroke-width="1.5" stroke-dasharray="4 3"/>')
-        p.text(p.sx(x) + 4, 70 + 14*k, name, size=12)
+        p.text(p.sx(x) + 4, 72 + 14*k, name, size=12, halo=True)
     return svg(width, 380, title, description, [p], [heading(title, 24, 26)], ids=ids)
 
 

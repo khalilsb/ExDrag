@@ -15,6 +15,7 @@
 - Charts in every study page: inventory subtotals by phase and scenario, a sensitivity tornado in place of the bars, flow variants, an uncertainty histogram with P5 and P95, drawing against as built, and increment counts against speed per altitude.
 - A [comparison page](docs/guide/program-workflow.md): `comparison.html` gives the totals, the blockers and a waterfall of the priced changes.
 - `exdrag.svg`, the plain SVG chart module these pages and the documentation figures share. Charts are inline and deterministic, so pages stay byte-reproducible.
+- Result figures on the example pages: drag by zone (inventory), the three joint profiles, nominal drag under each flow assumption, the measured rows drawing against as built, and the cruise increment against Mach. The program workflow shows lap drag against step height. The methods page gains a sketch of the immersed shapes with their dimensions and sign convention, the wall-body pressure law, and the union of transition-strip footprints. Each is built by `examples/figures.py` from the package and checked by the docs test.
 
 ## 0.10.0 · Repeats, surface representativeness, area weights, gap widths, export trailers
 
