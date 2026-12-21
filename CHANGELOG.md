@@ -1,6 +1,6 @@
 # Release history
 
-## Unreleased
+## 0.11.0 · Charts, comparison page, result figures, roadmap
 
 **Format change, saved comparisons only.** `--compare` also writes `comparison.html`, so a comparison folder now holds four files. Case schema, plan, measurement, uncertainty, as-built and catalog versions are unchanged, and no drag value changed: every ledger, CSV table and JSON result is byte-identical to 0.10.0 apart from the version string.
 
@@ -16,6 +16,12 @@
 - A [comparison page](docs/guide/program-workflow.md): `comparison.html` gives the totals, the blockers and a waterfall of the priced changes.
 - `exdrag.svg`, the plain SVG chart module these pages and the documentation figures share. Charts are inline and deterministic, so pages stay byte-reproducible.
 - Result figures on the example pages: drag by zone (inventory), the three joint profiles, nominal drag under each flow assumption, the measured rows drawing against as built, and the cruise increment against Mach. The program workflow shows lap drag against step height. The methods page gains a sketch of the immersed shapes with their dimensions and sign convention, the wall-body pressure law, and the union of transition-strip footprints. Each is built by `examples/figures.py` from the package and checked by the docs test.
+
+### Documentation
+
+- Corrected release numbers, wording and one-name-per-term across the guides; a [glossary](docs/glossary.md).
+- The studies guide is split into [studies](docs/guide/studies.md), [uncertainty](docs/guide/uncertainty.md), [as-built](docs/guide/as-built.md) and [inspection exports](docs/guide/inspection-exports.md); the release record has its own page; Mermaid diagrams and reading paths added.
+- The [roadmap](docs/development/roadmap.md) states the measure of a complete buildup, counts the 39 checklist rows by family, and orders four method groups, each starting with a source search. Every row links to its issue.
 
 ## 0.10.0 · Repeats, surface representativeness, area weights, gap widths, export trailers
 

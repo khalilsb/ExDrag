@@ -6,7 +6,7 @@ At every design review the program needs three answers. Which physical features 
 
 This page states what is released, what makes a buildup complete, and what is left. Each row links to its [issue](https://github.com/khalilsb/ExDrag/issues) and [milestone](https://github.com/khalilsb/ExDrag/milestones). Dates, acceptance tolerances and ownership belong to the program.
 
-## Status · 0.11.0.dev0
+## Status · 0.11.0
 
 | Capability | Since | Limit |
 |---|---|---|
