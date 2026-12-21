@@ -6,6 +6,7 @@ from ..io import load_data
 from ..matching import require_matched
 from ..provenance import serialize
 from ..roughness import CRITICAL_ONSET_KS_PLUS
+from ..svg import SERIES, bar_chart
 from .inventory import publish, summarize, verified_batch
 from .local_flow import load_flow_study
 from .plan import load_inventory
@@ -177,6 +178,13 @@ def render(result, plan, study):
                     "<tr>" + "".join(f"<td>{v}</td>" for v in row) + "</tr>" for row in rows)
                 + "</tbody></table></div>")
 
+    variants = study.variants()
+    value = {(r["phase"], r["variant"]): r["counts"] for r in result["nominal"]}
+    chart = bar_chart([(p, tuple(value.get((p, v)) for v in variants)) for p in plan.points],
+                      title="Nominal drag under each flow assumption", unit="Counts", ids=("ft", "fd"),
+                      series=[(TITLES[v], SERIES[k % len(SERIES)]) for k, v in enumerate(variants)],
+                      description="Evaluated drag counts of the nominal geometry at each phase, under each "
+                                  "local-flow assumption.")
     meshes = ""
     if "mesh_totals" in result:
         rows = [[r["phase"], f'{r["fine_counts"]:.6f}', f'{r["coarse_counts"]:.6f}',
@@ -193,13 +201,13 @@ h1,h2{line-height:1.2}a{color:#00685c}.scroll{overflow:auto}table{width:100%;bor
 th,td{padding:9px 12px;border-bottom:1px solid #dce6ec;text-align:left;white-space:nowrap}
 td:nth-child(n+3),th:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
 th{background:#173547;color:white}aside{padding:12px;background:#fff4df;border-left:4px solid #b67425}
-</style><h1>Local-flow sensitivity</h1>
+svg{max-width:100%;height:auto;display:block;margin:12px 0}</style><h1>Local-flow sensitivity</h1>
 """ + f"<p>{escape(plan.configuration)} · {escape(plan.geometry_revision)}</p>" + """
 <aside>Illustrative flow states and manufacturing limits. All totals apply to the evaluated scope.</aside>
 <p><a href="stations.csv">Station conditions</a> · <a href="effects.csv">Nominal effects</a> ·
 <a href="rankings.csv">Tolerance ranges</a> · <a href="comparison.json">Full results</a></p>
 <h2>Nominal geometry</h2>
-<p>Changes reflect different flow assumptions at the same aircraft operating point.</p>""" + table(titles, nominal) + """
+<p>Changes reflect different flow assumptions at the same aircraft operating point.</p>""" + chart + table(titles, nominal) + """
 <h2>Manufacturing ranges by phase</h2>
 <p>Each range is in drag counts. Parentheses show the rank within that phase and assumption.</p>""" + table(
         ["Phase", "Group", *(TITLES[v] for v in study.variants())], leading) + """

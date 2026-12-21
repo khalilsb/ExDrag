@@ -28,6 +28,7 @@ from ..provenance import digest, serialize
 from ..records import Key, Nonnegative, Positive, Record
 from ..roughness import equivalent_sand_grain
 from ..schema import Case
+from ..svg import SERIES, bar_chart
 from .common import compare
 from .plan import CHECKED, Name, dimension_field, load_inventory
 
@@ -827,6 +828,11 @@ def render(result, plan, measurements):
                 + "</tr></thead><tbody>" + "".join("<tr>" + "".join(f"<td>{v}</td>" for v in r) + "</tr>"
                                                    for r in rows) + "</tbody></table></div>")
 
+    chart = bar_chart([(r["phase"], (r["drawing_counts"], r["as_built_counts"])) for r in result["summary"]],
+                      title="Drag counts, drawing and as built", unit="Counts", ids=("at", "ad"),
+                      series=[("Drawing", SERIES[0]), ("As built", SERIES[1])],
+                      description="Evaluated drag counts of the drawing geometry and of the measured article, "
+                                  "by phase.")
     summary = [[escape(r["phase"]), _number(r["drawing_counts"]), _number(r["as_built_counts"]),
                 _number(r["delta_counts"], sign=True), r["changed_rows"]] for r in result["summary"]]
     records = [[escape(r["record"]), escape(r["effect"]), escape(r["dimension"]), f'{r["readings"]}'
@@ -848,13 +854,13 @@ body{font:16px/1.55 system-ui;color:#173547;background:#f8fafb;max-width:1100px;
 h1,h2{line-height:1.2}a{color:#00685c}.scroll{overflow:auto}table{width:100%;border-collapse:collapse}
 th,td{padding:9px 12px;border-bottom:1px solid #dce6ec;text-align:left;white-space:nowrap}
 th{background:#173547;color:white}aside{padding:12px;background:#fff4df;border-left:4px solid #b67425}
-</style><h1>As built</h1>
+svg{max-width:100%;height:auto;display:block;margin:12px 0}</style><h1>As built</h1>
 """ + f"<p>{escape(plan.configuration)} · {escape(plan.geometry_revision)} · {escape(measurements.article)} · " \
         f"{escape(measurements.id)}, {escape(measurements.date)}</p><aside>{escape(measurements.applicability)}" \
         "</aside>" + """
 <p><a href="effects.csv">Every effect</a> · <a href="records.csv">Records</a> · <a href="readings.csv">Readings</a>
 · <a href="aggregation.csv">Pricing by reading</a></p>
-<h2>Drag counts, drawing and as built</h2>""" + table(
+<h2>Drag counts, drawing and as built</h2>""" + chart + table(
         ["Phase", "Drawing", "As built", "Change", "Rows changed"], summary) + """
 <h2>Measured records</h2>
 <p>Each record is reduced to one value by its stated statistic, which replaces the drawing value. A gap width is

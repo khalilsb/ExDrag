@@ -73,7 +73,7 @@ python -m exdrag --compare results/atr42_inventory/atr42_inventory.cruise.nomina
 python -m exdrag --verify results/cruise-review-01
 ```
 
-The before folder comes first. Negative means a reduction on the stated scope. Omit `-o` for a console review. `effects.csv` lists both owners, methods, quantities, evidence and individual deltas. `verify_comparison(folder, runs=(before, after))` repeats the comparison from the original bundles.
+The before folder comes first. Negative means a reduction on the stated scope. Omit `-o` for a console review. `comparison.html` shows the totals, a waterfall of each priced change and every effect with no individual delta. `effects.csv` lists both owners, methods, quantities, evidence and individual deltas. `verify_comparison(folder, runs=(before, after))` repeats the comparison from the original bundles.
 
 | Output | Meaning |
 |---|---|

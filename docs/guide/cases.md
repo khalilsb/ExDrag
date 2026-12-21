@@ -173,7 +173,7 @@ geometry: {type: transition_strip, area_m2: 10.0, clean_xc: 0.6, delta_cf: 0.002
 |---|---|
 | `report.json` | Authoritative result: identity, flight state, boundary layers, rows, subtotals, zones and coverage |
 | `ledger.csv` | Spreadsheet review. Per-item pressure, area and coefficient precede count-weighted force and counts. Formula-like text gets a leading apostrophe. |
-| `summary.html` | Readable overview sorted by absolute force |
+| `summary.html` | Readable report: totals, coverage (priced, held elsewhere, unresolved, missing), charts of drag by zone and by method, then every row by absolute force. Prints on paper. |
 | `case.snapshot.json` | Validated input with defaults. `input_sha256` covers it. Keep the original YAML for its comments. |
 | `catalog.json` | Coefficients used. `catalog_sha256` covers it. |
 | `manifest.json` | SHA-256 of the other five files |

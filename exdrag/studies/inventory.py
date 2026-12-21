@@ -6,6 +6,7 @@ from math import fsum
 from ..accounting import evaluate
 from ..artifacts import check_manifest, write_manifest
 from ..io import load_data, verify_results, write_results
+from ..svg import SERIES, bar_chart
 from .common import compare, write_csv
 from .plan import load_inventory
 
@@ -47,6 +48,15 @@ def summarize(plan):
             yield summary, effects, case, result
 
 
+def chart(rows, plan):
+    scenarios = list(plan.scenarios)
+    value = {(r["phase"], r["scenario"]): r["subtotal_counts"] for r in rows}
+    return bar_chart([(p, tuple(value.get((p, s)) for s in scenarios)) for p in plan.points],
+                     title="Evaluated drag by phase and scenario", unit="Counts", ids=("it", "id"),
+                     series=[(s, SERIES[k % len(SERIES)]) for k, s in enumerate(scenarios)],
+                     description="Evaluated subtotal in drag counts for each phase and manufacturing scenario.")
+
+
 def render(rows, plan):
     body = []
     for r in rows:
@@ -73,12 +83,13 @@ def render(rows, plan):
     td,th{text-align:right;padding:10px 7px;border-bottom:1px solid #dae4eb}
     th{background:#12394d;color:white}td:nth-child(-n+2),th:nth-child(-n+2){text-align:left}
     aside{padding:14px;background:#fff4dd;border-left:4px solid #cf8128;margin:20px 0}
-    tr:hover{background:#e4f5f0}</style><h1>Manufacturing scenarios</h1>
+    tr:hover{background:#e4f5f0}svg{max-width:100%;height:auto;display:block;margin:12px 0}</style><h1>Manufacturing scenarios</h1>
     """ + f"<p>{escape(plan.configuration)} · {escape(plan.geometry_revision)}</p>" + """
     <aside>Partial screening subtotals. Geometry, limits and local flow are illustrative.
     Open effects have no estimate. Included effects belong to an external owner.</aside>
     <p>Each change uses nominal geometry in the same phase. Select a scenario for its ledger summary.
     Scenarios are deterministic and have no assigned probability.</p>
+    """ + chart(rows, plan) + """
     <section><table><thead><tr><th>Phase</th><th>Scenario</th><th>ft</th><th>KTAS</th>
     <th>Mach</th><th>C<sub>L</sub></th><th>Re / 10⁶</th><th>N</th><th>Counts</th>
     <th>Δ counts</th><th>Priced</th><th>Included</th><th>Open</th><th>Missing</th>
