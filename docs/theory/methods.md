@@ -34,6 +34,8 @@ with $q$ and $A$ on the source's own basis, and $p$ the station's `drag_projecti
 
 $h$ is step or sheet height, $L$ span normal to the flow, $e$ groove width in the flow direction, $d$ depth and $D$ diameter. The coefficients are stored in `exdrag/data/empirical.json` with their basis and source. `python -m exdrag --catalog` prints them.
 
+![Cross-sections of the immersed shapes with the flow from left to right: forward-facing step with h > 0, aft-facing step with h < 0, rivet head, groove of width e and depth d, cavity of diameter D and depth d, and a body of height h, under the boundary-layer edge δ.](../figures/shapes.svg)
+
 ## Immersed steps and joints
 
 These methods require attached turbulent flow, a documented upstream thickness and a feature inside the layer, $0 < h/\delta < 1$. Edges must be transverse ($90°$ to the flow). The two pressure laws are shown in [flow and atmosphere](flow.md#station-thickness).
@@ -103,6 +105,8 @@ D_1 = q_{eff}\,A_{frontal}\,c_{D\bullet}\,p .
 
 Above the edge only the body's base sits in slow air, so Hoerner treats the momentum loss as a sheet of thickness $`0.25\,\delta`$. Both laws give 0.75 at $h = \delta$. Square plates tested at Munich and Göttingen follow the curve with $c_{D\bullet} = 1.16$, the free-flow value (Fig. 7). Their markers span $h/\delta$ from 0.14 to 4.4. The drawn curve continues to 8 but no test confirms it, so the method refuses $h/\delta > 4.4$ for every body. `shape: square_plate` uses 1.16 on $h^2$ and also refuses $h/\delta < 0.14$. For any other body give `shape: supplied` with its `frontal_area_m2`, a free-flow `cd_independent` on that area and its `source`; inside the layer Eq. 9 applies as for the joints.
 
+![Effective pressure over edge pressure against h/δ: 0.75 (h/δ)^(1/3) inside the layer, 1 − 0.25 δ/h above it, with the square-plate data from 0.14 and refusal above 4.4.](../figures/wall_body.svg)
+
 This is plane-wall drag. It excludes interference with the parent body: on a fuselage a small plate gives between 0.3 and 3.9 times its free-flow coefficient of 1.17 depending on position, up to $c_{D\bullet} = 4.5$ on top of the cabin; a nacelle reaches 3 to 4; and a rod gives about 1.7 times its free-flow value (Hoerner VIII, pp. 8-9 to 8-10, Figs. 20–22). Book that interference separately, or use an `installed_area` from a matched test. Two-dimensional strips are not wall bodies: Hoerner gives $c_{D\bullet} \approx 1.25$ for them on a wall against 1.97 in free flow. Attached turbulent flow and an edge thickness are required. Compressibility is not modeled.
 
 ## Surfaces and transition
@@ -123,6 +127,8 @@ D_1 = q_e\,A_{strip}\,\Delta C_f\,p \int_0^1 \left(x_c - x_1(\eta)\right) d\eta 
 ```
 
 The integral is exact: between consecutive band edges the covering set is constant. Overlapping footprints count once, a trip behind another footprint adds nothing, and a trip aft of $x_c$ costs nothing. With every band at $[0, 1]$ this is the earliest trip, as in `transition_strip_v1`.
+
+![A strip with clean transition at 0.45 of chord and four trips. The shaded union of the footprints is the lost laminar area, 0.2125 of the strip; the footprints summed give 0.2325. The trip aft of clean transition costs nothing.](../figures/transition_footprint.svg)
 
 The baseline transition must be known. A fully turbulent baseline requires $x_c = 0$. Put all trips on one strip in one row. Under the uniform-strip assumption a span fraction is an area fraction. The band is supplied: ExDrag applies no wedge spreading angle, so include any spread of a turbulent wedge in the band, or split a tapered strip into strips of nearly uniform chord.
 
