@@ -43,6 +43,11 @@ class Charts(unittest.TestCase):
         out = histogram(values, title="t", description="d", xlabel="Counts", ids=("h1", "h2"), bins=5)
         heights = re.findall(r'<rect x="[^"]+" y="[^"]+" width="[^"]+" height="([^"]+)" fill="#257de0"', out)
         self.assertEqual(len(heights), 5)
+        args = dict(title="t", description="d", xlabel="Counts", ids=("h1", "h2"))
+        self.assertEqual(histogram([None], **args), "")  # nothing to draw
+        same = histogram([1.0]*4, marks=(("P5", None), ("nominal", 1.0)), **args)
+        self.assertIn("nominal", same)
+        self.assertNotIn("P5", same)
 
 
 class Report(unittest.TestCase):

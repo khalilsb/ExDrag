@@ -187,7 +187,14 @@ def line_chart(series, *, title, description, xlabel, ylabel, ids, width=760, fm
 
 
 def histogram(values, *, title, description, xlabel, ids, bins=24, marks=(), width=760):
-    """Counts of values in equal bins, with labelled vertical marks such as the nominal and percentiles."""
+    """Counts of values in equal bins, with labelled vertical marks such as the nominal and percentiles.
+
+    Null values and marks are left out; with no values there is no chart.
+    """
+    values = [v for v in values if v is not None]
+    marks = [(name, m) for name, m in marks if m is not None]
+    if not values:
+        return ""
     lo, hi = min(values), max(values)
     if hi == lo:
         hi = lo + 1

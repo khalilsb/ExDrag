@@ -6,7 +6,7 @@
 
 ### Migration from 0.10
 
-- Inputs need no change. 0.10 case folders and uncertainty study folders verify under 0.11. Inventory, sensitivity, flow, as-built and increment study folders replay their cases, which carry the package version, so verify them with 0.10.0.
+- Inputs need no change. 0.10 case folders and uncertainty study folders, with or without measurements, verify under 0.11. Inventory, sensitivity, flow, as-built and increment study folders replay their cases, which carry the package version, so verify them with 0.10.0.
 - A 0.10 comparison folder fails `--verify` ("Unexpected or incomplete comparison manifest"). Run `--compare` again on the same two case folders; `comparison.json` and `effects.csv` come out byte-identical.
 
 ### Added
