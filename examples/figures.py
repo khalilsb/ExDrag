@@ -11,7 +11,7 @@ from exdrag.conditions import Point
 from exdrag.methods.joints import effective_pressure
 from exdrag.profiles import inviscid_velocity, reduce_profile
 from exdrag.roughness import rough_wall
-from exdrag.svg import AXIS, INK, MUTED, SERIES, Panel, heading, num, svg
+from exdrag.svg import AXIS, INK, MUTED, SERIES, Panel, bar_chart, heading, line_chart, num, svg
 
 OUT = Path(__file__).resolve().parents[1] / "docs" / "figures"
 PLAN = Path(__file__).resolve().parents[1] / "cases" / "atr42_inventory.yaml"
@@ -152,8 +152,96 @@ def edge():
                [panel], [heading("Edge from the reconstructed inviscid velocity")])
 
 
+CASES = PLAN.parent
+
+
+def _plan():
+    from exdrag.studies.plan import load_inventory
+    return load_inventory(PLAN)
+
+
+def zones():
+    """Cruise nominal drag of the ATR-scale inventory by zone; zones with no priced row are left out."""
+    from exdrag import evaluate
+    result = evaluate(_plan().build("cruise", "nominal"))
+    rows = sorted(((z.capitalize(), (t["counts"],)) for z, t in result["zones"].items() if t),
+                  key=lambda r: (-abs(r[1][0]), r[0]))
+    return bar_chart(rows, ids=("t", "d"), title="Cruise drag by zone, nominal", unit="Drag counts", fmt=lambda v: f"{v:.6f}",
+                     description="Evaluated drag counts of the priced rows in each zone of the ATR-scale inventory "
+                                 "at nominal cruise. Zones whose rows are all unresolved are not shown.")
+
+
+def joints():
+    """The fixed-condition joint comparison: one case per Fig. 10 profile."""
+    from exdrag import evaluate, load_case
+    from examples.atr42 import joint_variant
+    case = load_case(CASES / "atr42_600.yaml")
+    rows = [(label, (evaluate(model)["evaluated_subtotal"]["counts"],)) for label, model in
+            (("c, sharp", case), ("d, bevel", joint_variant(case, "d")), ("e, rounded", joint_variant(case, "e")))]
+    return bar_chart(rows, ids=("t", "d"), title="Cruise drag with each Fig. 10 joint profile", unit="Drag counts",
+                     fmt=lambda v: f"{v:.5f}",
+                     description="Evaluated drag counts of the ATR 42-600 joint example with the sheet joints drawn "
+                                 "as Hoerner Fig. 10 profiles c, d and e at unchanged thickness and span.")
+
+
+def local_flow():
+    """Nominal subtotal per phase under each flow assumption of the local-flow example."""
+    from exdrag import evaluate
+    from exdrag.studies.flow import load_flow_study
+    plan, study = _plan(), load_flow_study(CASES / "atr42_flow.yaml")
+    names = {"reference": "Reference", "surface": "Surface speeds", "powered": "With slipstream"}
+    variants = study.variants()
+    plans = {v: plan if v == "reference" else study.compile(plan, v)[0] for v in variants}
+    rows = [(phase.capitalize(), tuple(evaluate(plans[v].build(phase, "nominal"))["evaluated_subtotal"]["counts"]
+                                       for v in variants)) for phase in plan.points]
+    return bar_chart(rows, ids=("t", "d"), title="Nominal drag under each flow assumption", unit="Drag counts",
+                     series=[(names.get(v, v), SERIES[i]) for i, v in enumerate(variants)],
+                     description="Evaluated drag counts at nominal geometry for each phase, with freestream "
+                                 "reference stations, surface speeds and surface speeds with slipstream.")
+
+
+def as_built():
+    """Cruise counts of the three measured rows, drawing against as built."""
+    from exdrag.studies.as_built import _results, load_measurements
+    result, _ = _results(_plan(), load_measurements(CASES / "atr42_wing_measurements.yaml"))
+    rows = [(f"{e['effect']}", (e["before_counts"], e["after_counts"])) for e in result["effects"]
+            if e["phase"] == "cruise" and e["basis"] == "measured"]
+    return bar_chart(rows, ids=("t", "d"), title="Cruise drag of the measured rows", unit="Drag counts",
+                     series=[("Drawing", SERIES[0]), ("As built", SERIES[1])], fmt=lambda v: f"{v:.6f}",
+                     description="Drag counts of the three measured rows at cruise, priced at the drawing value and "
+                                 "at the value reduced from the readings.")
+
+
+def increments():
+    """Cruise increment against Mach, one line per altitude, ISA."""
+    from exdrag.studies.increments import _results, load_grid
+    result = _results(_plan(), load_grid(CASES / "atr42_increments.yaml"))
+    points = [r for r in result["increments"] if r["phase"] == "cruise" and r["isa_offset_K"] == 0]
+    series = [(f"{alt:,.0f} ft", [(r["grid_speed"], r["counts"] if r["in_scope"] else None)
+                               for r in points if r["altitude_ft"] == alt])
+              for alt in sorted({r["altitude_ft"] for r in points})]
+    return line_chart(series, ids=("t", "d"), title="Cruise increment against Mach, ISA", xlabel="Mach", ylabel="Drag counts",
+                      description="Evaluated drag counts of the ATR-scale inventory at cruise for each grid altitude. "
+                                  "A line stops where the turbulent plate leaves its Reynolds-number range.")
+
+
+def lap_trade():
+    """Drag of the example's aft-facing lap against step height: the manufacturing trade."""
+    from exdrag import load_case
+    from exdrag.study import sweep
+    rows = sweep(load_case(CASES / "example_case.yaml"), "panel_01_aft", "signed_height_m",
+                 [-i/10000 for i in range(1, 11)])
+    return line_chart(ids=("t", "d"), series=[("panel_01_aft", [(-1000*r["value"], r["feature_counts"]) for r in rows])],
+                      title="Lap drag against step height", xlabel="Aft-facing step height, mm",
+                      ylabel="Drag counts",
+                      description="Drag counts of the example case's aft-facing lap, panel_01_aft, swept from "
+                                  "0.1 to 1.0 mm at fixed local flow. The case's own height is 0.6 mm.")
+
+
 FIGURES = {"immersion.svg": immersion, "flat_plate.svg": plates,
-           "rough_wall.svg": roughness, "tolerance_ranges.svg": tornado, "profile_edge.svg": edge}
+           "rough_wall.svg": roughness, "tolerance_ranges.svg": tornado, "profile_edge.svg": edge,
+           "inventory_zones.svg": zones, "joint_profiles.svg": joints, "local_flow.svg": local_flow,
+           "as_built.svg": as_built, "increments.svg": increments, "lap_trade.svg": lap_trade}
 
 
 def build(out=OUT):

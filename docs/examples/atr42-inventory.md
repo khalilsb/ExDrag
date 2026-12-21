@@ -56,6 +56,8 @@ At nominal cruise the expanded scope has **18 priced, 2 included and 50 unresolv
 | Service edge | 0.001596 |
 | **Expanded subtotal** | **0.756008** |
 
+![Cruise drag counts by zone at nominal geometry: wing, fuselage, propulsion and tail.](../figures/inventory_zones.svg)
+
 The additions are scope, not a performance change. Splitting a pending item raises the open count without changing drag.
 
 ## Tolerance ranking

@@ -33,6 +33,8 @@ Nominal subtotal, counts:
 | Cruise | 0.756008 | 0.881013 | 0.942183 |
 | Descent | 0.759831 | 0.892274 | 0.899230 |
 
+![Nominal drag counts per phase with reference stations, surface speeds and surface speeds with slipstream.](../figures/local_flow.svg)
+
 Sampled range of the two leading tolerance groups, counts:
 
 | Phase | Group | Reference | Surface | Powered |

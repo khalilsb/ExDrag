@@ -118,6 +118,8 @@ In the lap case, the TN 695 force scales as $h \cdot h^{2/7} = h^{9/7}$. Halving
 
 of direct drag at fixed local flow. It excludes transition, nearby joints and pressure response. A tolerance on a laminar surface needs the location, the manufacturing distribution, the pressure gradient and evidence of transition response. For a full tolerance ranking see [studies](studies.md#sensitivity-ranking).
 
+![Drag counts of the example lap against aft-facing step height from 0.1 to 1.0 mm, from the sweep in sample_outputs/lap_sensitivity.csv.](../figures/lap_trade.svg)
+
 ## 5. Update evidence through service
 
 | Stage | Record | Review before hand-off |
