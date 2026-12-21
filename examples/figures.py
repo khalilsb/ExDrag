@@ -3,6 +3,7 @@
 Run `python -m examples.figures` from the repository root. tests/test_docs.py fails when a
 committed figure differs from a fresh build, so every curve shows the implemented model.
 """
+from html import escape
 from math import log10
 from pathlib import Path
 
@@ -238,10 +239,149 @@ def lap_trade():
                                   "0.1 to 1.0 mm at fixed local flow. The case's own height is 0.6 mm.")
 
 
+def shapes():
+    """Cross-sections of the immersed shapes, with the dimensions and sign each geometry type takes."""
+    wall_fill, items = "#dfe4e8", []
+
+    def poly(points):
+        items.append(f'<polygon points="{" ".join(f"{num(x)},{num(y)}" for x, y in points)}" '
+                     f'fill="{wall_fill}" stroke="{INK}" stroke-width="1.2"/>')
+
+    def text(x, y, label, *, size=12, color=INK, anchor="start", weight=400):
+        items.append(f'<text x="{num(x)}" y="{num(y)}" text-anchor="{anchor}" fill="{color}" font-size="{size}" '
+                     f'font-weight="{weight}">{escape(label)}</text>')
+
+    def dim(x1, y1, x2, y2, label, lx, ly, anchor="start"):
+        items.append(f'<line x1="{num(x1)}" y1="{num(y1)}" x2="{num(x2)}" y2="{num(y2)}" stroke="{SERIES[1]}" '
+                     f'stroke-width="1.5"/>')
+        for x, y in ((x1, y1), (x2, y2)):
+            if x1 == x2:
+                items.append(f'<line x1="{num(x-4)}" y1="{num(y)}" x2="{num(x+4)}" y2="{num(y)}" '
+                             f'stroke="{SERIES[1]}" stroke-width="1.5"/>')
+            else:
+                items.append(f'<line x1="{num(x)}" y1="{num(y-4)}" x2="{num(x)}" y2="{num(y+4)}" '
+                             f'stroke="{SERIES[1]}" stroke-width="1.5"/>')
+        text(lx, ly, label, color=INK, anchor=anchor, weight=600)
+
+    def frame(x0, y0, title, types):
+        wall = y0 + 132
+        text(x0, y0, title, size=14, weight=600)
+        text(x0, y0 + 18, types, size=12, color=MUTED)
+        items.append(f'<line x1="{num(x0)}" y1="{num(y0+42)}" x2="{num(x0+44)}" y2="{num(y0+42)}" '
+                     f'stroke="{MUTED}" stroke-width="1.5"/>'
+                     f'<polygon points="{num(x0+44)},{num(y0+38)} {num(x0+52)},{num(y0+42)} {num(x0+44)},{num(y0+46)}" '
+                     f'fill="{MUTED}"/>')
+        text(x0 + 58, y0 + 46, "flow", color=MUTED)
+        items.append(f'<line x1="{num(x0)}" y1="{num(wall-74)}" x2="{num(x0+240)}" y2="{num(wall-74)}" '
+                     f'stroke="{SERIES[0]}" stroke-width="1.2" stroke-dasharray="5 4"/>')
+        text(x0 + 244, wall - 70, "δ", color=SERIES[0], weight=600)
+        return wall
+
+    x = (24, 300, 576)
+    w = frame(x[0], 60, "Forward-facing step, h > 0", "forward_joint · sheet_joint · step_curve")
+    poly([(x[0], w), (x[0]+120, w), (x[0]+120, w-26), (x[0]+240, w-26), (x[0]+240, w+16), (x[0], w+16)])
+    dim(x[0]+134, w, x[0]+134, w-26, "h", x[0]+142, w-9)
+    w = frame(x[1], 60, "Aft-facing step, h < 0", "plain_lap · step_curve")
+    poly([(x[1], w-26), (x[1]+120, w-26), (x[1]+120, w), (x[1]+240, w), (x[1]+240, w+16), (x[1], w+16)])
+    dim(x[1]+134, w, x[1]+134, w-26, "|h|", x[1]+142, w-9)
+    w = frame(x[2], 60, "Rivet head", "brazier_head")
+    poly([(x[2], w), (x[2]+240, w), (x[2]+240, w+16), (x[2], w+16)])
+    items.append(f'<path d="M{num(x[2]+96)},{num(w)} A28 22 0 0 1 {num(x[2]+152)},{num(w)} Z" fill="{wall_fill}" '
+                 f'stroke="{INK}" stroke-width="1.2"/>')
+    dim(x[2]+166, w, x[2]+166, w-22, "h", x[2]+174, w-7)
+    w = frame(x[0], 270, "Transverse groove", "groove · groove_curve")
+    poly([(x[0], w), (x[0]+100, w), (x[0]+100, w+30), (x[0]+140, w+30), (x[0]+140, w), (x[0]+240, w),
+          (x[0]+240, w+46), (x[0], w+46)])
+    dim(x[0]+100, w-10, x[0]+140, w-10, "e", x[0]+120, w-16, anchor="middle")
+    dim(x[0]+154, w, x[0]+154, w+30, "d", x[0]+162, w+19)
+    w = frame(x[1], 270, "Circular cavity", "cavity_curve")
+    poly([(x[1], w), (x[1]+80, w), (x[1]+80, w+30), (x[1]+120, w+30), (x[1]+120, w), (x[1]+240, w),
+          (x[1]+240, w+46), (x[1], w+46)])
+    dim(x[1]+80, w-10, x[1]+120, w-10, "D", x[1]+100, w-16, anchor="middle")
+    dim(x[1]+134, w, x[1]+134, w+30, "d", x[1]+142, w+19)
+    items.append(f'<circle cx="{num(x[1]+200)}" cy="{num(w-36)}" r="14" fill="white" stroke="{INK}" '
+                 f'stroke-width="1.2"/>')
+    text(x[1] + 200, w - 12, "plan", color=MUTED, anchor="middle")
+    w = frame(x[2], 270, "Body on the wall", "wall_body")
+    poly([(x[2], w), (x[2]+240, w), (x[2]+240, w+16), (x[2], w+16)])
+    items.append(f'<rect x="{num(x[2]+118)}" y="{num(w-52)}" width="7" height="52" fill="{wall_fill}" '
+                 f'stroke="{INK}" stroke-width="1.2"/>')
+    dim(x[2]+138, w, x[2]+138, w-52, "h", x[2]+146, w-24)
+    return svg(860, 470, "Shapes of the immersed methods",
+               "Cross-sections with the flow from left to right: a forward-facing step, an aft-facing step, a "
+               "rivet head, a transverse groove of width e and depth d, a circular cavity of diameter D and "
+               "depth d, and a body of height h on the wall. The dashed line is the boundary-layer edge.",
+               [], [heading("Shapes and dimensions of the immersed methods", 24, 30), *items])
+
+
+def wall_pressure():
+    """Effective pressure on a body on the wall: Hoerner V Eq. 9 inside the layer, VIII Eq. 1 above it."""
+    from exdrag.methods.bodies import PLATE_DATA, effective_pressure_ratio
+    p = Panel(80, 70, 620, 270, (0, 5), (0, 1))
+    p.axes([0, 1, 2, 3, 4, 5], [0, .25, .5, .75, 1], "Body height over edge thickness, h / δ", "q_eff / qe",
+           xfmt=num, yfmt=num)
+    xs = [PLATE_DATA[1]*i/400 for i in range(1, 401)]
+    p.line([(x, effective_pressure_ratio(x)) for x in xs if x <= 1], SERIES[0],
+           label="0.75 (h/δ)^(1/3), inside the layer", dx=-40, dy=-40)
+    p.line([(x, effective_pressure_ratio(x)) for x in xs if x >= 1], SERIES[1],
+           label="1 − 0.25 δ/h, above it", dx=-120, dy=-12)
+    p.items.append(f'<line x1="{num(p.sx(1))}" x2="{num(p.sx(1))}" y1="{num(p.sy(0))}" y2="{num(p.sy(1))}" '
+                   f'stroke="{AXIS}" stroke-dasharray="4 3"/>')
+    p.text(p.sx(1) + 6, p.sy(.06), "h = δ", color=MUTED, size=12)
+    lo, hi = PLATE_DATA
+    p.dot(lo, effective_pressure_ratio(lo), INK, label=f"plate data from h/δ = {lo:g}", dx=8, dy=16)
+    p.dot(hi, effective_pressure_ratio(hi), INK, label=f"refused above {hi:g}", anchor="end", dx=-8, dy=20)
+    return svg(760, 410, "Effective pressure on a body on the wall",
+               "Effective dynamic pressure as a fraction of edge pressure against body height over boundary-layer "
+               "thickness: 0.75 (h/δ)^(1/3) up to the edge, 1 − 0.25 δ/h above it, ending at the last square-plate "
+               "datum, h/δ = 4.4.", [p], [heading("Effective pressure on a body on the wall")])
+
+
+def footprint():
+    """A transition strip with four trips: the union of their footprints is the lost laminar area."""
+    from exdrag.methods.systems import lost_laminar_fraction
+    from exdrag.schema import Trip
+    xc = .45
+    trips = [Trip(xc=.10, span=[0, .35]), Trip(xc=.25, span=[.25, .65]), Trip(xc=.30, span=[.75, .95]),
+             Trip(xc=.60, span=[.45, .60])]
+    lost = lost_laminar_fraction(xc, trips)
+    summed = sum(max(xc - t.xc, 0)*(t.span[1] - t.span[0]) for t in trips)
+    p = Panel(90, 70, 560, 300, (0, 1), (0, 1))
+    p.axes([0, .25, .5, .75, 1], [0, .25, .5, .75, 1], "Chord fraction, flow from left to right",
+           "Span fraction of the strip", xfmt=num, yfmt=num)
+    edges = sorted({0.0, 1.0, *(y for t in trips for y in t.span)})
+    for a, b in zip(edges, edges[1:]):
+        front = min([xc] + [t.xc for t in trips if t.span[0] <= a and t.span[1] >= b])
+        if front < xc:
+            p.items.append(f'<rect x="{num(p.sx(front))}" y="{num(p.sy(b))}" width="{num(p.sx(xc)-p.sx(front))}" '
+                           f'height="{num(p.sy(a)-p.sy(b))}" fill="{SERIES[1]}" fill-opacity=".35"/>')
+    for k, t in enumerate(trips, 1):
+        x0, y0, y1 = p.sx(t.xc), p.sy(t.span[1]), p.sy(t.span[0])
+        if t.xc < xc:
+            p.items.append(f'<rect x="{num(x0)}" y="{num(y0)}" width="{num(p.sx(xc)-x0)}" height="{num(y1-y0)}" '
+                           f'fill="none" stroke="{SERIES[1]}" stroke-width="1.2" stroke-dasharray="4 3"/>')
+        p.items.append(f'<line x1="{num(x0)}" x2="{num(x0)}" y1="{num(y0)}" y2="{num(y1)}" stroke="{INK}" '
+                       f'stroke-width="3"/>')
+        p.text(x0 - 6, (y0 + y1)/2 + 4, f"trip {k}", anchor="end", size=12)
+    p.items.append(f'<line x1="{num(p.sx(xc))}" x2="{num(p.sx(xc))}" y1="{num(p.sy(0))}" y2="{num(p.sy(1))}" '
+                   f'stroke="{SERIES[0]}" stroke-width="1.5" stroke-dasharray="5 4"/>')
+    p.text(p.sx(xc) + 6, p.sy(1) + 14, f"clean transition, xc = {xc:g}", color=SERIES[0], size=12)
+    p.text(p.sx(.62) + 6, p.sy(.525) + 4, "aft of xc: no cost", color=MUTED, size=12)
+    p.text(p.sx(.62), p.sy(.25), f"lost laminar fraction {lost:.4f}", size=13, weight=600)
+    p.text(p.sx(.62), p.sy(.25) + 18, f"footprints summed {summed:.4f}", color=MUTED, size=12)
+    p.text(p.sx(.62), p.sy(.25) + 34, "overlap counted once", color=MUTED, size=12)
+    return svg(720, 440, "Transition strip footprint union",
+               f"A strip with clean transition at {xc:g} of chord and four trips. Each footprint runs from its "
+               f"trip to clean transition across its span band. The shaded union, {lost:.4f} of the strip, is the "
+               f"lost laminar area; the footprints summed give {summed:.4f}. The trip aft of clean transition "
+               "costs nothing.", [p], [heading("Lost laminar area: the union of trip footprints")])
+
+
 FIGURES = {"immersion.svg": immersion, "flat_plate.svg": plates,
            "rough_wall.svg": roughness, "tolerance_ranges.svg": tornado, "profile_edge.svg": edge,
            "inventory_zones.svg": zones, "joint_profiles.svg": joints, "local_flow.svg": local_flow,
-           "as_built.svg": as_built, "increments.svg": increments, "lap_trade.svg": lap_trade}
+           "as_built.svg": as_built, "increments.svg": increments, "lap_trade.svg": lap_trade,
+           "shapes.svg": shapes, "wall_body.svg": wall_pressure, "transition_footprint.svg": footprint}
 
 
 def build(out=OUT):
