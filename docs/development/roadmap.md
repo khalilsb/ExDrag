@@ -10,13 +10,13 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 
 | Capability | State |
 |---|---|
-| Single cases, supplied curves, cooling streams, sweeps | Released in 0.4 |
-| Scope, ownership, input and catalog identity, run integrity | Released in 0.4 |
+| Single cases, supplied curves, cooling streams, sweeps | Released in 0.1 and 0.2 |
+| Scope, ownership, input and catalog identity, run integrity | Released in 0.3 |
 | Inventory plans with phases, scenarios and tolerances | Released in 0.5. See [studies](../guide/studies.md). |
 | Saved-run comparison by physical effect, with baseline bridge | Released in 0.5. See [program workflow](../guide/program-workflow.md#compare-saved-runs). |
 | Manufacturing sensitivity ranking | Released in 0.5. See the [inventory example](../examples/atr42-inventory.md#tolerance-ranking). |
 | Prescribed local flow and supplied profiles | Released in 0.5. See the [local-flow example](../examples/atr42-local-flow.md). |
-| Typed flight condition (schema 0.2), with attitude, CG, flap and power per propeller | Released in 0.5. See [operating point](../guide/cases.md#operating-point). |
+| Typed flight condition (introduced with schema 0.2), with attitude, CG, flap and power per propeller | Released in 0.5. See [operating point](../guide/cases.md#operating-point). |
 | CFD profile reduction: edge, thickness, quality, and mesh checks on the station and on the drag | Released in 0.5. See [extracted CFD profiles](../theory/flow.md#extracted-cfd-profiles). Edge stability added in 0.9. |
 | Bodies on walls: effective pressure below and above the layer, Hoerner's square plate, supplied coefficients | Released in 0.6. See [wall body](../theory/methods.md#bodies-on-walls). Plane-wall drag only; installed antenna and probe data are still needed. |
 | Partially overlapping transition footprints (schema 0.3) | Released in 0.6. See [transition strip](../theory/methods.md#surfaces-and-transition). Known perturbations conserve transition area. |
@@ -24,11 +24,11 @@ The priorities below set exit criteria. Dates, acceptance tolerances and ownersh
 | `exdrag-study` command and layered package | Released in 0.5 |
 | Format-neutral increment table over altitude, speed and ISA offset, by phase | Released in 0.7. See [increment tables](../guide/studies.md#increment-tables). Phases with fixed station overrides are refused; power reaches the table only as a label. |
 | As-built rebuild from measured readings, linked to drawing revision and inspection station | Released in 0.6. See [as-built studies](../guide/studies.md#as-built-studies). The link is checked only where the plan has a tolerance for the key. The example readings are synthetic. |
-| Seeded uncertainty: metrology, operating point and model, separated by kind, with convergence | Released in 0.6. See [uncertainty studies](../guide/studies.md#uncertainty-studies). The distributions in the example are synthetic. The performance export is not started. |
+| Seeded uncertainty: metrology, operating point and model, separated by kind, with convergence | Released in 0.6. See [uncertainty studies](../guide/studies.md#uncertainty-studies). The distributions in the example are synthetic. The [increment table](../guide/studies.md#increment-tables) is the performance export; an adapter to a performance tool's format is not started. |
 | Shared tooling and finish batches, and sets by single source | Released in 0.7. A batch moves whole rows; scatter between the items of one row is not represented. |
 | Listed values as an uncertainty distribution | Released in 0.8. See [uncertainty studies](../guide/studies.md#uncertainty-studies). |
 | Inspection exports read directly, pinned by SHA-256 | Released in 0.9. See [inspection exports](../guide/studies.md#inspection-exports). An export in another layout maps its headings and states its delimiter, decimal mark and heading line, and from 0.10 its last line of data, so a trailer is cut off. Spreadsheet workbooks and text aligned without a delimiter are not read. |
-| Instrument bias correction and gauge uncertainty, one draw per instrument | Released in 0.8. See [as-built studies](../guide/studies.md#as-built-studies). Repeatability is taken from the readings. Limits are also decided with a [guard band](../guide/studies.md#as-built-studies) from the remaining bias and, from 0.9, a stated repeatability. From 0.10 it can also be computed from repeats marked in an export, pooled within points. |
+| Instrument bias correction and gauge uncertainty, one draw per instrument | Released in 0.8. See [as-built studies](../guide/studies.md#as-built-studies). In the draws, repeatability comes from the scatter of the readings. Limits are also decided with a [guard band](../guide/studies.md#as-built-studies) from the remaining bias and, from 0.9, a stated repeatability. From 0.10 it can also be computed from repeats marked in an export, pooled within points. |
 | Gap widths checked against their limits | Released in 0.10. See [as-built studies](../guide/studies.md#as-built-studies). A measured width is classified and guard-banded but not priced: no gap method takes it. Pricing one needs a 2-D groove curve or traceable gap data. |
 | As-built uncertainty from resampled readings | Released in 0.7. See [how firmly the readings fix it](../examples/atr42-as-built.md#how-firmly-the-readings-fix-it). Gauge bias is added in 0.8, and from 0.10 a stated `representativeness` spread for readings that may not represent the whole surface. Also from 0.10, readings can be weighted by the area each stands for. Nothing splits a surface into regions. |
 

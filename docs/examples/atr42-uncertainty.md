@@ -9,7 +9,7 @@ python -m examples.atr42_uncertainty                                     # 5,200
 python -m examples.atr42_uncertainty --verify results/atr42_uncertainty
 ```
 
-Use `exdrag-study uncertainty plan.yaml spec.yaml -o <fresh folder>` for other inputs.
+Use `exdrag-study uncertainty plan.yaml uncertainty.yaml -o <fresh folder>` for other inputs.
 
 ## Statements
 

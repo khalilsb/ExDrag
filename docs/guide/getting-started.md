@@ -21,16 +21,7 @@ python -m unittest discover -s tests
 python -m exdrag cases/example_case.yaml --strict -o results/lap
 ```
 
-The console prints each ledger row with its status, force and counts. The output folder holds six files.
-
-| File | Use |
-|---|---|
-| `summary.html` | Readable report, sorted by absolute force, with unresolved items listed |
-| `ledger.csv` | One row per feature with native pressure, area, coefficient, force and counts |
-| `report.json` | The authoritative result for downstream tools |
-| `case.snapshot.json` | The validated input, including defaults |
-| `catalog.json` | The empirical coefficients the run used |
-| `manifest.json` | SHA-256 hashes of the other five files |
+The console prints each ledger row with its status, force and counts. Open `results/lap/summary.html` for the readable report. The folder holds six files, described under [outputs and replay](cases.md#outputs-and-replay): the report, the ledger, the result as JSON, the validated input, the coefficients used and a manifest of hashes.
 
 `python -m exdrag --verify results/lap` confirms the folder is intact. `--strict` returns exit code 2 when coverage is incomplete, after writing the run.
 
@@ -41,9 +32,9 @@ The console prints each ledger row with its status, force and counts. The output
 | [`example_case.yaml`](../../cases/example_case.yaml) | One lap, traceable by hand | 0.107427 counts |
 | [`step_curve.yaml`](../../cases/step_curve.yaml) | A supplied edge-pressure curve | 0.012000 counts, invented data |
 | [`regional_cruise.yaml`](../../cases/regional_cruise.yaml) | Several effects and a cooling stream | 3.750759 counts, one groove unresolved |
-| [`aircraft_inventory.yaml`](../../cases/aircraft_inventory.yaml) | Components against an expected scope | 1.049309 counts, two effects pending |
-| [`atr42_600.yaml`](../../cases/atr42_600.yaml) | Published ATR 42-600 area and cruise point | 0.505392 counts, four effects open |
-| [`atr42_inventory.yaml`](../../cases/atr42_inventory.yaml) | A 70-effect plan at three phases | 0.756008 counts at cruise, 50 open |
+| [`aircraft_inventory.yaml`](../../cases/aircraft_inventory.yaml) | Components against an expected scope | 1.049309 counts, two effects unresolved |
+| [`atr42_600.yaml`](../../cases/atr42_600.yaml) | Published ATR 42-600 area and cruise point | 0.505392 counts, four effects unresolved |
+| [`atr42_inventory.yaml`](../../cases/atr42_inventory.yaml) | A 70-effect plan at three phases | 0.756008 counts at cruise, 50 unresolved |
 
 Each subtotal covers only its own declared scope. Different examples cannot be compared with each other.
 

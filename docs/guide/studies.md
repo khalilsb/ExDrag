@@ -12,6 +12,8 @@ flowchart LR
     C --> E["evaluate"]
     E --> D["Matched differences<br/>by physical effect"]
     D --> R["Rankings and<br/>reconciliation"]
+    U["Uncertainty statement<br/>measurements · grid"] --> B
+    E --> T["Uncertainty, as-built<br/>and increment tables"]
     E --> S["Saved batch<br/>nested manifests"]
 ```
 
@@ -20,9 +22,9 @@ flowchart LR
 | Study | Command | Cases |
 |---|---|---|
 | Inventory | `exdrag-study inventory plan.yaml -o out` | phases × scenarios |
-| Sensitivity | `exdrag-study sensitivity plan.yaml -o out` | phases × (scenarios + 2 per tolerance group) |
+| Sensitivity | `exdrag-study sensitivity plan.yaml -o out` | phases × (scenarios + 2 per priced tolerance group) |
 | Local flow | `exdrag-study flow plan.yaml flow.yaml -o out` | 3 flow variants × the sensitivity cases, or 4 when an extracted line has a coarse mesh |
-| Uncertainty | `exdrag-study uncertainty plan.yaml spec.yaml [--measurements readings.yaml] -o out` | phases × (one set per source kind + one per source + `all`) × `samples` |
+| Uncertainty | `exdrag-study uncertainty plan.yaml uncertainty.yaml [--measurements measurements.yaml] -o out` | phases × (one set per source kind + one per source + `all`) × `samples` |
 | As built | `exdrag-study as-built plan.yaml measurements.yaml -o out` | phases × (drawing + as built) |
 | Increment table | `exdrag-study increments plan.yaml grid.yaml -o out` | phases × altitudes × speeds × ISA offsets |
 

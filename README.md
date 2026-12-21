@@ -37,9 +37,9 @@ The 0.6 mm aft-facing lap gives **3.222796 N**, **0.0006445593 m²** and **0.107
 | Run every phase and scenario of an inventory plan | `exdrag-study inventory plan.yaml -o folder` |
 | Rank manufacturing tolerances one at a time | `exdrag-study sensitivity plan.yaml -o folder` |
 | Repeat the ranking under prescribed local flow | `exdrag-study flow plan.yaml flow.yaml -o folder` |
-| Sample stated uncertainty by source kind and by source, with shared batches | `exdrag-study uncertainty plan.yaml spec.yaml -o folder` |
+| Sample stated uncertainty by source kind and by source, with shared batches | `exdrag-study uncertainty plan.yaml uncertainty.yaml -o folder` |
 | Rebuild a measured article and compare it with the drawing | `exdrag-study as-built plan.yaml measurements.yaml -o folder` |
-| Show how firmly the readings fix the as-built drag | `exdrag-study uncertainty plan.yaml spec.yaml --measurements measurements.yaml -o folder` |
+| Show how firmly the readings fix the as-built drag | `exdrag-study uncertainty plan.yaml uncertainty.yaml --measurements measurements.yaml -o folder` |
 | Tabulate the increment over flight conditions for a performance model | `exdrag-study increments plan.yaml grid.yaml -o folder` |
 | Use from Python | `from exdrag import load_case, evaluate, write_results` |
 
@@ -51,7 +51,7 @@ The [documentation index](docs/README.md) lists every page.
 |---|---|
 | [Getting started](docs/guide/getting-started.md) | Install, run, read the output |
 | [Case format](docs/guide/cases.md) | Every input field and output file |
-| [Studies](docs/guide/studies.md) | Inventory plans, tolerance ranking and local-flow variants |
+| [Studies](docs/guide/studies.md) | Inventory plans, sensitivity ranking, local-flow variants, uncertainty, as-built rebuilds and increment tables |
 | [Program workflow](docs/guide/program-workflow.md) | Using ExDrag from concept to service |
 | [Force accounting](docs/theory/accounting.md) and [methods](docs/theory/methods.md) | Equations, figures, sources and domain limits |
 | [Validation](docs/development/validation.md) | What has been checked and what remains open |
