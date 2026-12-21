@@ -110,6 +110,16 @@ A case with a `study` record declares `expected_effects`, the independent list o
 
 Case validation enforces single ownership of every physical key:
 
+```mermaid
+flowchart LR
+    K["One physical effect key"] --> Q{"Already in the baseline?"}
+    Q -->|"yes: listed in embedded_effects"| INC["included row<br/>external owner + evidence<br/>no force added"]
+    Q -->|no| O{"Who holds its drag?"}
+    O -->|ExDrag| ADD["add row, owner exdrag<br/>priced, or unresolved with a reason"]
+    O -->|"another group"| INC
+    O -->|"one supplied increment for several keys"| COV["installed_area row<br/>lists the keys in covers"]
+```
+
 - A key appears in at most one non-comparison row, as its `effect` or in its `covers`.
 - An `add` row is owned by `exdrag` and may not touch a key in `baseline.embedded_effects`.
 - An `included` row names an external owner and its evidence.
@@ -130,6 +140,18 @@ A combined installed delta lists the keys it represents in `covers`, so one numb
 | `unchanged`, `changed` | Same row identity, both priced | $D_{after} - D_{before}$ |
 | `included`, `unresolved`, `covered`, `baseline_transfer` | No individual force to difference | null, allowed |
 | `added`, `removed`, `missing`, `regrouped`, `installation_changed`, `reclassified`, `owner_changed`, `newly_resolved`, `newly_unresolved` | Identity or scope changed | null, **blocks** a fixed-scope delta |
+
+```mermaid
+flowchart LR
+    M{"Runs match?<br/>area, flow, point, version"} -->|no| STOP["Stop: first difference named"]
+    M -->|yes| C["Classify each key"]
+    C --> P["unchanged · changed<br/>priced delta"]
+    C --> N["included · unresolved · covered · baseline_transfer<br/>no delta, allowed"]
+    C --> B["added · removed · regrouped · owner_changed ...<br/>blocks a fixed-scope delta"]
+    P --> D["Matched-effect delta"]
+    D -->|"no blockers, no bridge"| FX["fixed_scope_delta"]
+    D -->|"baseline changed: --bridge, no blockers"| RC["Reconstructed delta"]
+```
 
 **Results.** The matched-effect delta sums the priced individual deltas:
 

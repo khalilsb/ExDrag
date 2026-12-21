@@ -1,6 +1,6 @@
 # ATR 42-scale uncertainty
 
-[Docs](../README.md) · [Uncertainty statements](../../cases/atr42_uncertainty.yaml) · [Inventory example](atr42-inventory.md) · [Studies guide](../guide/studies.md#uncertainty-studies)
+[Docs](../README.md) · [Uncertainty statements](../../cases/atr42_uncertainty.yaml) · [Inventory example](atr42-inventory.md) · [Studies guide](../guide/uncertainty.md)
 
 The [inventory](atr42-inventory.md) plan at cruise, with eight stated uncertainties sampled 400 times per set. It asks how far the nominal counts could move, and which kind and which single statement move them most. Every distribution is synthetic.
 

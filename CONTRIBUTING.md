@@ -64,6 +64,6 @@ After a catalog change, rebuild the Hoerner review with `python -c "from example
 2. Move *Unreleased* in the changelog under the new version. Describe changed inputs or outputs and the migration.
 3. Build with `python -m pip wheel --no-deps --wheel-dir dist .`.
 4. Install the wheel into a clean environment and run from outside the checkout: `python -m exdrag --version`, `--catalog`, the four reference cases and `--verify` on each. `aircraft_inventory --strict` must exit 2 with two open effects. Replay a fresh archived case and compare with its original.
-5. Record the wheel SHA-256, dependency versions, operating system and evidence in [validation](docs/development/validation.md#release-record).
+5. Record the wheel SHA-256, dependency versions, operating system and evidence in the [release record](docs/development/release-record.md#releases).
 
 Ship the wheel, sources, cases, docs, tests and sample outputs. Never ship build caches, virtual environments, user results or controlled data.
