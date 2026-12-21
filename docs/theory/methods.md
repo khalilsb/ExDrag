@@ -146,15 +146,8 @@ Use `covers` to list the keys a combined increment represents.
 
 ## Adding a method
 
-1. Add the geometry record in `exdrag/schema.py`.
-2. Write the method in `exdrag/methods/`, returning `coefficient(...)` or an `Estimate` with its basis, and raising `Unsupported` outside its domain.
-3. Register it once in `LOCAL` in `exdrag/methods/__init__.py`, stating whether it needs an edge thickness or the power-law edge.
-4. Add coefficients to `exdrag/data/empirical.json` with source and basis, and bump the catalog version.
-5. Test the native result, the basis, the domain refusals and one hand-checked case. Add the method to the table above.
+The steps are in [contributing](../../CONTRIBUTING.md#add-a-geometry-or-correlation). Add the new method to the [summary](#summary) table.
 
 ## Sources
 
-- NACA TN 695, pp. 15–16, for lap and rivet coefficients. [NTRS 19930081552](https://ntrs.nasa.gov/citations/19930081552). NACA TM 1299 documents separate pressure bases and groove behavior: [NTRS 19930093931](https://ntrs.nasa.gov/citations/19930093931).
-- S. F. Hoerner, *Fluid-Dynamic Drag*, 1965, Ch. V, Eqs. 9–10 and Figs. 10, 20–21; Ch. VIII, Eq. 1 and Fig. 7 (p. 8-3), Figs. 20–22 (pp. 8-9 to 8-10). Read the [source register](sources.md) before using these values for release.
-- Brelje et al., [OpenConcept thermal management](https://openmdao.org/pubs/NATO_AVT-323-22_Brelje.pdf), §2.6, Eq. 22.
-- Young, A. D. and Paterson, J. H., *Aircraft Excrescence Drag*, AGARDograph 264, 1981 ([NASA N82-10020](https://ntrs.nasa.gov/api/citations/19820013264/downloads/19820013264.pdf#page=34)). Background only. No solver coefficient is taken from it.
+Every source, with its pages, figures, role and reading uncertainty, is in the [source register](sources.md). Read it before using these values for release.

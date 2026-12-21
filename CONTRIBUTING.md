@@ -26,7 +26,7 @@ CI runs the same two checks on Linux and Windows with the oldest and newest supp
 ## Add a geometry or correlation
 
 1. Identify the domain, geometry, axes, units, pressure basis, force direction, reference area, interaction assumptions and source revision.
-2. Add the geometry to `exdrag/schema.py` and its literal to `Geometry`. Write the method in `exdrag/methods/` using `coefficient(...)` or `Estimate`, raising `Unsupported` outside the domain. Return one item's force. Register it once in `methods.LOCAL`.
+2. Add the geometry to `exdrag/schema.py` and its literal to `Geometry`. Write the method in `exdrag/methods/` using `coefficient(...)` or `Estimate`, raising `Unsupported` outside the domain. Return one item's force. Register it once in `methods.LOCAL`, stating whether it needs an edge thickness or the power-law edge.
 3. Put coefficients in `exdrag/data/empirical.json` with source page, symbol, basis and geometry, and bump the catalog version. Keep unreviewed data under `benchmarks`. Check licensing before packaging.
 4. Test an independent hand calculation, domain boundaries, wrong orientation, zero and reference limits, count and projection, ownership and a refusal. Inspect the ledger and HTML through the CLI.
 5. Rerun matched cases and report force, count and coverage changes, including eligibility. Add the method to the [methods table](docs/theory/methods.md#summary).

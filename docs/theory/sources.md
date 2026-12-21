@@ -11,8 +11,8 @@
 | Hoerner, 1965, Ch. VIII, p. 8-3 | Eq. 1 effective pressure above the layer, Fig. 7 square plates on a wall, $c_{D\bullet} = 1.16$ for $h/\delta$ 0.14 to 4.4 | Production lookup for `wall_body` |
 | NACA TM 1299 ([NTRS](https://ntrs.nasa.gov/citations/19930093931)) | Pressure bases and groove behavior | Background |
 | Flack and Schultz (2010), Chung et al. (2021) | Equivalent sand-grain height, rough-wall shift and onset range | Closure, see [flow](flow.md#rough-wall) |
-| Brelje et al., OpenConcept, §2.6 Eq. 22 | Cooling stream momentum balance | Closure |
-| Young and Paterson, AGARDograph 264, 1981 | Excrescence drag review | Background only. No coefficient taken. |
+| Brelje et al., [OpenConcept thermal management](https://openmdao.org/pubs/NATO_AVT-323-22_Brelje.pdf), §2.6 Eq. 22 | Cooling stream momentum balance | Closure |
+| Young, A. D. and Paterson, J. H., *Aircraft Excrescence Drag*, AGARDograph 264, 1981 ([NASA N82-10020](https://ntrs.nasa.gov/api/citations/19820013264/downloads/19820013264.pdf#page=34)) | Excrescence drag review | Background only. No coefficient taken. |
 
 A source enters the production catalog only with its basis, geometry, domain, an independent check and a new catalog version. Chart readings for comparison stay out of production lookups.
 
