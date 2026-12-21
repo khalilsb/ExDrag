@@ -30,6 +30,8 @@ The cover readings are checked against the plan's `covers` tolerance, whose draw
 | Cruise | 0.756008 | 0.770543 | +0.014535 |
 | Descent | 0.759831 | 0.774465 | +0.014635 |
 
+![Cruise drag counts of the three measured rows at the drawing value and as built.](../figures/as_built.svg)
+
 Cruise, counts:
 
 | Effect | Drawing | As built | Change | Mean of readings | Residual |

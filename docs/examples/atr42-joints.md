@@ -37,6 +37,8 @@ All stations use freestream dynamic pressure and unit projection. Plates are inc
 | d, bevel | 0.11 | 0.28820 | −0.21719 | 9.871 N |
 | e, rounded | 0.04 | 0.23578 | −0.26961 | 8.075 N |
 
+![Cruise drag counts of the joint example with Fig. 10 profiles c, d and e.](../figures/joint_profiles.svg)
+
 Only the three joint rows change. The fuselage seams dominate. At fixed local thickness a joint's force scales as $h \cdot h^{1/3} = h^{4/3}$ through the effective pressure. The difference has no calibrated uncertainty and is not a complete ATR drag increment.
 
 ## Open items
