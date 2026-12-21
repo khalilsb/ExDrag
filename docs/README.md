@@ -4,7 +4,10 @@
 |---|---|---|
 | **Guide** | [Getting started](guide/getting-started.md) | Install, run a case, read the output |
 | | [Case format](guide/cases.md) | Write a case: fields, units, ownership, outputs |
-| | [Studies](guide/studies.md) | Run inventory plans, sensitivity rankings, local-flow variants, uncertainty sampling, as-built rebuilds and increment tables |
+| | [Studies](guide/studies.md) | Run inventory plans, sensitivity rankings, local-flow variants and increment tables; commands and outputs for every study |
+| | [Uncertainty studies](guide/uncertainty.md) | State distributions and read the spread by source |
+| | [As-built studies](guide/as-built.md) | Rebuild a measured article, with bias, guard bands, repeats and area weights |
+| | [Inspection exports](guide/inspection-exports.md) | Read readings straight from an inspection system's CSV |
 | | [Standard CFD output](guide/cfd-output.md) | Set up the FUN3D export for a bare-airframe case |
 | | [Program workflow](guide/program-workflow.md) | Use ExDrag through design, test and service |
 | | [Review record](guide/review-record.md) | Record a drag decision and its evidence |
@@ -21,9 +24,18 @@
 | | [ATR 42 increment table](examples/atr42-increments.md) | Read a drag-increment table over altitude and Mach |
 | **Development** | [Architecture](development/architecture.md) | Find where a change belongs in the code |
 | | [Validation](development/validation.md) | See what has been checked and what remains open |
+| | [Release record](development/release-record.md) | See what each refactor and release was checked against |
 | | [Roadmap](development/roadmap.md) | Plan capability against program milestones |
 | | [Contributing](../CONTRIBUTING.md) and [changelog](../CHANGELOG.md) | Make a change, add a method, cut a release; see what each release changed |
 | **History** | [Original design plan](history/excrescence-drag-plan.md) | Read the research proposal that started the project |
+
+## Where to start
+
+| You are | Read in this order |
+|---|---|
+| New to ExDrag | [Getting started](guide/getting-started.md) → [case format](guide/cases.md) → [inventory example](examples/atr42-inventory.md) → [studies](guide/studies.md) → [program workflow](guide/program-workflow.md) |
+| Checking the equations | [Force accounting](theory/accounting.md) → [flow and atmosphere](theory/flow.md) → [methods](theory/methods.md) → [sources](theory/sources.md) → [validation](development/validation.md) |
+| Changing the code | [Contributing](../CONTRIBUTING.md) → [architecture](development/architecture.md) → [validation](development/validation.md) → [release record](development/release-record.md) |
 
 ## Conventions used throughout
 

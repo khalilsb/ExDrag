@@ -1,6 +1,6 @@
 # ATR 42-scale as built
 
-[Docs](../README.md) · [Measurements](../../cases/atr42_wing_measurements.yaml) · [Inventory example](atr42-inventory.md) · [Studies guide](../guide/studies.md#as-built-studies)
+[Docs](../README.md) · [Measurements](../../cases/atr42_wing_measurements.yaml) · [Inventory example](atr42-inventory.md) · [Studies guide](../guide/as-built.md)
 
 The [inventory](atr42-inventory.md) plan rebuilt with measured readings on the left wing, compared with the drawing at each phase. It asks how far one measured wing moves the counts and which reading drives it. Every reading is synthetic.
 
@@ -9,7 +9,7 @@ python -m examples.atr42_as_built                                   # 6 cases: d
 python -m examples.atr42_as_built --verify results/atr42_as_built
 ```
 
-Use `exdrag-study as-built plan.yaml measurements.yaml -o <fresh folder>` for other inputs. [`atr42_wing_export.yaml`](../../cases/atr42_wing_export.yaml) takes the same readings from two synthetic [inspection exports](../guide/studies.md#inspection-exports). Its cases and tables are identical to these, and `records.csv` adds the export file and SHA-256 behind each record. The one difference is the flap gap. The export reads four of its five points again, and each point's mean is the listed reading. The gap gauge takes its [repeatability from those repeats](../guide/studies.md#as-built-studies): an SD of 0.0352 mm with 5 degrees of freedom, at $k$ = 2. That widens each gap reading's guard band to ±0.120 mm, and the decisions stay one nonconforming and one indeterminate.
+Use `exdrag-study as-built plan.yaml measurements.yaml -o <fresh folder>` for other inputs. [`atr42_wing_export.yaml`](../../cases/atr42_wing_export.yaml) takes the same readings from two synthetic [inspection exports](../guide/inspection-exports.md). Its cases and tables are identical to these, and `records.csv` adds the export file and SHA-256 behind each record. The one difference is the flap gap. The export reads four of its five points again, and each point's mean is the listed reading. The gap gauge takes its [repeatability from those repeats](../guide/as-built.md): an SD of 0.0352 mm with 5 degrees of freedom, at $k$ = 2. That widens each gap reading's guard band to ±0.120 mm, and the decisions stay one nonconforming and one indeterminate.
 
 ## Records
 
@@ -20,7 +20,7 @@ Use `exdrag-study as-built plan.yaml measurements.yaml -o <fresh folder>` for ot
 | `paint` | `wing_L.finish`, texture | 6 for 1 patch | $k_s$ 8 µm | $k_s$ 9.245 µm | 5.78 to 13.96 µm | None in the plan |
 | `flap_gap` | `controls_L.flap_hinge`, stowed gap width | 5 for 1 hinge line | 5 mm | 5.604 mm, not priced | 4.8 to 6.3 mm | 4 to 6 mm: 2 outside; 1 nonconforming, 1 indeterminate |
 
-The cover readings are checked against the plan's `covers` tolerance, whose drawing revision and inspection station they match. The plan has no tolerance for the heads or the paint, so their drawing revision, `DEMO-WING-A`, is recorded but checked against nothing. The texture readings are RMS height and skewness, converted to $k_s$ by Flack–Schultz. The flap gap is checked against the plan's `flap_gaps` limit and [not priced](../guide/studies.md#as-built-studies): the hinge gap is unmodeled, and no gap method takes a measured width. Allowing for the gap gauge's ±0.05 mm bias, the 6.02 mm reading is indeterminate and the 6.3 mm reading nonconforming. The row keeps its drawing value, so the gap moves none of the counts below.
+The cover readings are checked against the plan's `covers` tolerance, whose drawing revision and inspection station they match. The plan has no tolerance for the heads or the paint, so their drawing revision, `DEMO-WING-A`, is recorded but checked against nothing. The texture readings are RMS height and skewness, converted to $k_s$ by Flack–Schultz. The flap gap is checked against the plan's `flap_gaps` limit and [not priced](../guide/as-built.md): the hinge gap is unmodeled, and no gap method takes a measured width. Allowing for the gap gauge's ±0.05 mm bias, the 6.02 mm reading is indeterminate and the 6.3 mm reading nonconforming. The row keeps its drawing value, so the gap moves none of the counts below.
 
 ## Results
 
@@ -38,13 +38,13 @@ Cruise, counts:
 | `wing_L.fasteners` | 0.020018 | 0.020269 | +0.000251 | 0.020266 | −0.000003 |
 | `wing_L.finish` | 0.088535 | 0.100965 | +0.012430 | 0.100250 | −0.000716 |
 
-- **The paint drives the change.** Its mean $k_s$ is 16% above the drawing value and gives 86% of the cruise increase. Two of the twelve cover readings are outside the tolerance, but the covers add only +0.001854. Allowing for the step gauge's ±0.02 mm bias and its repeatability, an SD of 0.004 mm at $k$ = 2, only 0.63 mm is certainly outside. 0.61 mm could be 0.582 mm, and 0.58 mm, inside the limits, could be 0.608 mm, so both are [indeterminate](../guide/studies.md#as-built-studies).
+- **The paint drives the change.** Its mean $k_s$ is 16% above the drawing value and gives 86% of the cruise increase. Two of the twelve cover readings are outside the tolerance, but the covers add only +0.001854. Allowing for the step gauge's ±0.02 mm bias and its repeatability, an SD of 0.004 mm at $k$ = 2, only 0.63 mm is certainly outside. 0.61 mm could be 0.582 mm, and 0.58 mm, inside the limits, could be 0.608 mm, so both are [indeterminate](../guide/as-built.md).
 - **The reduction matters most for the paint.** Priced reading by reading, the paint is 0.000716 counts lower than at its mean $k_s$, because the rough-wall force rises more slowly than $k_s$. The covers go the other way: the Fig. 10c force is convex in height.
 - **Every other row keeps its drawing value.** `effects.csv` marks the three measured rows; the other 67 effects are unchanged.
 
 ## How firmly the readings fix it
 
-An [uncertainty study](../guide/studies.md#uncertainty-studies) with [`atr42_as_built_uncertainty.yaml`](../../cases/atr42_as_built_uncertainty.yaml) resamples each record's readings with replacement, 400 times, and reduces each resample by the record's mean. It also draws each instrument's remaining bias, once per sample for all of that instrument's readings: the step gauge and dial gauge within ±0.02 and ±0.01 mm, the profilometer's rms scale within ±5%. The six paint patches all lie on the outer upper surface, so a synthetic judgement adds that the rest of the wing finish is within ±15% of their $k_s$: one uniform factor from 0.85 to 1.15 on the paint's value, a `representativeness` source. The nominal is the article as built. Every instrument states a zero known bias, so the as-built values above are the readings as taken.
+An [uncertainty study](../guide/uncertainty.md) with [`atr42_as_built_uncertainty.yaml`](../../cases/atr42_as_built_uncertainty.yaml) resamples each record's readings with replacement, 400 times, and reduces each resample by the record's mean. It also draws each instrument's remaining bias, once per sample for all of that instrument's readings: the step gauge and dial gauge within ±0.02 and ±0.01 mm, the profilometer's rms scale within ±5%. The six paint patches all lie on the outer upper surface, so a synthetic judgement adds that the rest of the wing finish is within ±15% of their $k_s$: one uniform factor from 0.85 to 1.15 on the paint's value, a `representativeness` source. The nominal is the article as built. Every instrument states a zero known bias, so the as-built values above are the readings as taken.
 
 ```sh
 python -m examples.atr42_as_built_uncertainty                                     # 4,400 samples: 11 sets × 400
