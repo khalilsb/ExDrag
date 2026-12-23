@@ -2,9 +2,8 @@
 from math import isclose
 from typing import Annotated, Literal
 
-from pydantic import Field, ValidationError, model_validator
+from pydantic import Field, model_validator
 
-from ..check import problems
 from ..conditions import OperatingPoint
 from ..io import load_data
 from ..records import Fraction, Key, Positive, Record
@@ -12,6 +11,13 @@ from ..schema import Baseline, Case, Feature, Station
 
 Name = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,30}$")]
 Limit = Literal["low", "nominal", "high"]
+
+
+class BuildError(ValueError):
+    """A case that cannot be built. A run reports the first line; a check lists them all."""
+    def __init__(self, lines):
+        super().__init__(lines[0])
+        self.lines = lines
 
 
 class FlowProxy(Record):
@@ -191,9 +197,9 @@ class Inventory(Record):
                 reason = exc.errors()[0]["msg"].removeprefix("Value error, ") if hasattr(exc, "errors") else exc
                 wrong.append(f"Station {name} at {phase}: {reason}")
         if wrong:
-            raise ValueError("\n".join(wrong))
+            raise BuildError(wrong)
         local_flow.update({k: s.model_copy(deep=True) for k, s in overrides.items()})
-        data = dict(
+        case = Case(
             schema_version="0.3", baseline=self.baseline.model_dump(),
             study=dict(configuration=self.configuration, applicability=self.applicability,
                        geometry_revision=f"{self.geometry_revision}.{scenario}",
@@ -205,10 +211,6 @@ class Inventory(Record):
                       local_flow=local_flow),
             features=[f.model_dump() for f in features],
         )
-        try:
-            case = Case(**data)
-        except ValidationError as exc:
-            raise ValueError("\n".join(problems(exc, data))) from None
         declared = {key for f in primary.values() for key in (f.effect, *f.covers)}
         unexpected = declared - set(self.expected_effects)
         if unexpected:
@@ -218,7 +220,7 @@ class Inventory(Record):
         if embedded != set(self.baseline.embedded_effects):
             wrong.append("Baseline-owned rows must match embedded effects")
         if wrong:
-            raise ValueError("\n".join(wrong))
+            raise BuildError(wrong)
         return case
 
 

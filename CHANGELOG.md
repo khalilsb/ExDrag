@@ -12,7 +12,7 @@
 
 ### Changed
 
-- Input errors are one plain line each, named by feature. All broken case or plan rules are reported together.
+- Case and plan input errors are one plain line each, named by feature. `--check` and `check` list every broken rule together.
 - `owner` may be left out on an `add` row, where it is `exdrag`.
 - An inventory plan may have no `tolerances`, and then no `scenarios`, for a nominal-only run. Sensitivity and flow studies still need a priced tolerance.
 

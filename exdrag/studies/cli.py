@@ -3,8 +3,10 @@ import argparse
 from pathlib import Path
 
 import yaml
+from pydantic import ValidationError
 
-from ..check import report as report_check
+from ..check import problems, report as report_check
+from ..io import load_data
 from . import as_built, flow, increments, inventory, sensitivity, uncertainty
 from .check import check_plan
 
@@ -82,5 +84,7 @@ def main(argv=None):
             result = uncertainty.run(args.output, args.plan, args.spec, args.measurements)
             print(f"Saved {len(result['samples'])} uncertainty samples in {args.output}")
     except ERRORS as exc:
+        if args.plan and isinstance(exc, ValidationError) and exc.title == "Inventory":
+            parser.error("\n".join(problems(exc, load_data(args.plan))))
         parser.error(str(exc))
     return 0

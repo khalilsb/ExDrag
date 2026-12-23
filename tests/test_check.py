@@ -1,6 +1,7 @@
 """The check command: every error named by feature, nothing written, and a code strict mode never uses."""
 import copy
 import io
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -42,6 +43,8 @@ class Check(unittest.TestCase):
 
     def test_valid_case_lists_open_rows_and_writes_nothing(self):
         path = self.file(CASE)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.dir)          # a run without -o would write results/ here
         code, out, _ = self.run_cli(cli.main, ["--check", path])
         self.assertEqual(code, 0)
         self.assertIn("Open - door_L.seal", out)
@@ -107,11 +110,25 @@ class Check(unittest.TestCase):
         self.assertIn("Check dimension and nominal value", errors[0])
         self.assertIn("nothing.here", errors[1])
 
+    def test_a_run_still_reports_only_the_first_build_error(self):
+        """Study tables record this message, so only check lists them all."""
+        data = copy.deepcopy(PLAN)
+        first, second = list(data["tolerances"])[:2]
+        data["tolerances"][first]["nominal"] = data["tolerances"][first]["high"]
+        data["tolerances"][second]["effects"] = ["nothing.here"]
+        with self.assertRaises(ValueError) as caught:
+            Inventory.model_validate(data).build("cruise", "nominal")
+        self.assertNotIn("\n", str(caught.exception))
+        self.assertEqual(len(caught.exception.lines), 2)
+
     def test_plan_field_errors_name_the_assembly_row(self):
         data = copy.deepcopy(PLAN)
         name, assembly = next(iter(data["assemblies"].items()))
         assembly["features"][0]["count"] = 0
         errors, _, _ = check_plan(self.file(data))
+        code, _, err = self.run_cli(study_cli.main, ["inventory", self.file(data), "-o", self.dir / "run"])
+        self.assertEqual(code, 2)
+        self.assertIn(errors[0], err)
         self.assertTrue(errors[0].startswith(f"{name}.{assembly['features'][0]['id']}: count:"), errors)
 
     def test_plan_without_tolerances_checks_and_runs(self):

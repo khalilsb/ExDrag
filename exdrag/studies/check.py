@@ -20,7 +20,7 @@ def check_plan(path):
         try:
             case = plan.build(phase, scenario)
         except ERRORS as exc:
-            found, unresolved = list(problems(exc)), []
+            found, unresolved = getattr(exc, "lines", None) or list(problems(exc)), []
         else:
             rows = len(case.inventory())
             found, unresolved = check_features(case)
@@ -33,7 +33,7 @@ def check_plan(path):
             for line in lines:
                 store.setdefault(line, []).append(f"{phase}.{scenario}")
     if not errors:
-        # The study's own rules, last: what passes here also runs.
+        # The inventory study's own rules, last. The isolated limits a ranking adds are not checked.
         try:
             list(summarize(plan))
         except ERRORS as exc:
