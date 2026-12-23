@@ -443,11 +443,16 @@ def read_plan(source):
     _points(reader, data, where)
     _tolerances(reader, data, where)
     _features(reader, data, where)
+    # Zone and instances first, as a plan is written by hand, though the rows are collected before them.
+    data["assemblies"] = {name: {key: group[key] for key in ("zone", "instances", "features") if key in group}
+                          for name, group in data["assemblies"].items()}
     data = {key: value for key, value in data.items() if value is not None and (key != "tolerances" or value)}
     try:
         Inventory.model_validate(data)
     except ValidationError as exc:
-        reader.errors += filter(None, (_translate(reader, error, where) for error in exc.errors()))
+        for error in exc.errors():
+            # The plan-wide rules arrive as one message, a line each.
+            reader.errors += (_translate(reader, error, where) or "").splitlines()
     if reader.errors:
         raise BuildError(list(dict.fromkeys(reader.errors)))
     return data, hashes

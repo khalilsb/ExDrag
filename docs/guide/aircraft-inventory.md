@@ -73,7 +73,7 @@ Start from the [feature checklist](../../cases/Feature_Survey.csv). Its `candida
 | `control_gap` | `groove_curve` with matched supplied data | No method yet under lift |
 | `fastener` | `brazier_head` | Other head forms have no method yet |
 | `fitting` | `rod`, `dome`, `blister`, `wall_body`, `installed_area` | Blade antennas, probes, wicks and wipers have no method yet |
-| `finish_patch` | `rough_wall`, `finish_patch`, `transition_strip` | — |
+| `finish_patch` | `rough_wall`, `finish_patch` | — |
 | `cavity` | `cavity_curve` with supplied data | — |
 | `wave` | — | No method yet |
 | `ridge` | — | No method yet |
@@ -83,6 +83,8 @@ Start from the [feature checklist](../../cases/Feature_Survey.csv). Its `candida
 | `inlet_external` | `installed_area` from a matched test | An external owner |
 | `outlet_external` | `installed_area` from a matched test | An external owner |
 | `propulsion` | `cooling_stream` for a circuit outside the engine deck | The propulsion owner |
+
+`transition_strip` belongs to no checklist family: it prices the laminar flow lost behind disturbances, as [surfaces and transition](../theory/methods.md#surfaces-and-transition) describes.
 
 `installed_area` takes a matched test result for any family. A method's domain still applies: read [methods](../theory/methods.md) before choosing. A feature with no price is entered as `unresolved` with its reason, or `included` with its external owner and evidence, so that it stays in the ledger.
 

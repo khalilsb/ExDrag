@@ -228,6 +228,16 @@ class Refusals(unittest.TestCase):
         self.assertIn("Features row 4, action: Input should be", found)
         self.assertIn("Aircraft row 9, S_ref_m2: Input should be greater than 0", found)
 
+    def test_each_broken_plan_rule_is_its_own_error(self):
+        with TemporaryDirectory() as folder:
+            tables = example(folder)
+            scope = read_sheet(tables, "Scope")
+            write_sheet(tables, "Scope", scope + scope[:1])
+            features = read_sheet(tables, "Features")
+            next(r for r in features if r["assembly"] == "access_panel")["instances"] = "door_L; door_R"
+            write_sheet(tables, "Features", features)
+            self.assertEqual(lines(tables), ["Duplicate assembly instance", "Duplicate expected effect"])
+
     def test_an_empty_folder_names_the_missing_sheets(self):
         with TemporaryDirectory() as folder:
             found = lines(Path(folder))
@@ -319,6 +329,7 @@ class Commands(unittest.TestCase):
             self.assertEqual(record["plan_sha256"], digest((out / "plan.yaml").read_bytes()))
             self.assertEqual(record["source_sha256"]["Scope.csv"], digest((TABLES / "Scope.csv").read_bytes()))
             self.assertNotIn(b"\r", (out / "plan.yaml").read_bytes())
+            self.assertIn(b"  door:\n    zone: fuselage\n    instances:\n", (out / "plan.yaml").read_bytes())
             self.assertEqual(load_inventory(out / "plan.yaml"), load_inventory(CASES / "atr42_inventory.yaml"))
             code, _, err = self.run_command("import", TABLES, "-o", out)
             self.assertEqual(code, 2)
