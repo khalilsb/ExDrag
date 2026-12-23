@@ -262,6 +262,29 @@ class WallBody(Record):
         return self
 
 
+class Rod(Record):
+    """A round rod, whip or wire standing on the surface, at an angle to the local flow (90 is upright)."""
+    type: Literal["rod"]
+    diameter_m: Positive
+    length_m: Positive
+    axis_to_flow_deg: Annotated[float, Field(gt=0, le=90)]
+
+
+class Dome(Record):
+    """A round dome on the surface: a spherical cap, up to a hemisphere."""
+    type: Literal["dome"]
+    diameter_m: Positive
+    height_m: Positive
+
+
+class Blister(Record):
+    """A streamline fairing on the surface, with a half-elliptical cross-section."""
+    type: Literal["blister"]
+    length_m: Positive
+    width_m: Positive
+    height_m: Positive
+
+
 class Cooling(Record):
     type: Literal["cooling_stream"]
     circuit_id: Key
@@ -286,7 +309,7 @@ class Unmodeled(Record):
 
 
 Geometry = Annotated[Union[Lap, Joint, SheetJoint, Groove, GrooveCurve, CircularCavity, Rivet, TabulatedStep, Finish, RoughFinish, Strip,
-                           WallBody, Cooling, Installed, Unmodeled], Field(discriminator="type")]
+                           WallBody, Rod, Dome, Blister, Cooling, Installed, Unmodeled], Field(discriminator="type")]
 
 
 class Feature(Record):

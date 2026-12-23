@@ -39,6 +39,40 @@
       "title": "Baseline",
       "type": "object"
     },
+    "Blister": {
+      "additionalProperties": false,
+      "description": "A streamline fairing on the surface, with a half-elliptical cross-section.",
+      "properties": {
+        "type": {
+          "const": "blister",
+          "title": "Type",
+          "type": "string"
+        },
+        "length_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Length M",
+          "type": "number"
+        },
+        "width_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Width M",
+          "type": "number"
+        },
+        "height_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Height M",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "length_m",
+        "width_m",
+        "height_m"
+      ],
+      "title": "Blister",
+      "type": "object"
+    },
     "CircularCavity": {
       "additionalProperties": false,
       "properties": {
@@ -247,6 +281,34 @@
       "title": "Cooling",
       "type": "object"
     },
+    "Dome": {
+      "additionalProperties": false,
+      "description": "A round dome on the surface: a spherical cap, up to a hemisphere.",
+      "properties": {
+        "type": {
+          "const": "dome",
+          "title": "Type",
+          "type": "string"
+        },
+        "diameter_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Diameter M",
+          "type": "number"
+        },
+        "height_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Height M",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "diameter_m",
+        "height_m"
+      ],
+      "title": "Dome",
+      "type": "object"
+    },
     "Feature": {
       "additionalProperties": false,
       "properties": {
@@ -303,15 +365,18 @@
         "geometry": {
           "discriminator": {
             "mapping": {
+              "blister": "#/$defs/Blister",
               "brazier_head": "#/$defs/Rivet",
               "cavity_curve": "#/$defs/CircularCavity",
               "cooling_stream": "#/$defs/Cooling",
+              "dome": "#/$defs/Dome",
               "finish_patch": "#/$defs/Finish",
               "forward_joint": "#/$defs/Joint",
               "groove": "#/$defs/Groove",
               "groove_curve": "#/$defs/GrooveCurve",
               "installed_area": "#/$defs/Installed",
               "plain_lap": "#/$defs/Lap",
+              "rod": "#/$defs/Rod",
               "rough_wall": "#/$defs/RoughFinish",
               "sheet_joint": "#/$defs/SheetJoint",
               "step_curve": "#/$defs/TabulatedStep",
@@ -357,6 +422,15 @@
             },
             {
               "$ref": "#/$defs/WallBody"
+            },
+            {
+              "$ref": "#/$defs/Rod"
+            },
+            {
+              "$ref": "#/$defs/Dome"
+            },
+            {
+              "$ref": "#/$defs/Blister"
             },
             {
               "$ref": "#/$defs/Cooling"
@@ -996,6 +1070,41 @@
         "frontal_area_m2"
       ],
       "title": "Rivet",
+      "type": "object"
+    },
+    "Rod": {
+      "additionalProperties": false,
+      "description": "A round rod, whip or wire standing on the surface, at an angle to the local flow (90 is upright).",
+      "properties": {
+        "type": {
+          "const": "rod",
+          "title": "Type",
+          "type": "string"
+        },
+        "diameter_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Diameter M",
+          "type": "number"
+        },
+        "length_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Length M",
+          "type": "number"
+        },
+        "axis_to_flow_deg": {
+          "exclusiveMinimum": 0.0,
+          "maximum": 90.0,
+          "title": "Axis To Flow Deg",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "diameter_m",
+        "length_m",
+        "axis_to_flow_deg"
+      ],
+      "title": "Rod",
       "type": "object"
     },
     "RoughFinish": {

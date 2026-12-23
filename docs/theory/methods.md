@@ -25,6 +25,9 @@ with $q$ and $A$ on the source's own basis, and $p$ the station's `drag_projecti
 | `cavity_curve` | `cavity_curve_v1` | $q_e$ | $\pi D^2/4$ | supplied $C(d/D)$ | user data |
 | `wall_body`, square plate | `hoerner_wall_body_v1` | $q_{eff}(h)$, below or above $\delta$ | $h^2$ | 1.16 | Hoerner VIII Fig. 7 |
 | `wall_body`, supplied | `hoerner_wall_body_v1` | $q_{eff}(h)$, below or above $\delta$ | frontal area | supplied $c_{D\bullet}$ | user data |
+| `rod` | `hoerner_rod_v1` | $q_{eff}(h)$, $h = l\sin\alpha$ | $d\,l$ | $1.1\sin^3\alpha + 0.02$ | Hoerner III Fig. 18 |
+| `dome` | `hoerner_dome_v1` | $q_{eff}(h)$ | frontal, a circular segment | table in $h/d$ and Reynolds number | Hoerner V Fig. 17 |
+| `blister` | `hoerner_blister_v1` | $q_{eff}(h)$ | frontal, $\pi b h/4$ | table in $l/h$ | Hoerner VIII Fig. 10 |
 | `finish_patch` | `finish_delta_v1` | $q_e$ | wetted area | $C_{f} - C_{f,0}$ | user data |
 | `rough_wall` | `rough_wall_v1` | $q_e$ | wetted area | $C_f(k_s) - C_f(k_{s,0})$ | [flow](flow.md#rough-wall) |
 | `transition_strip` | `transition_strip_v2` | $q_e$ | lost laminar area | $\Delta C_f$ | user data |
@@ -108,6 +111,47 @@ Above the edge only the body's base sits in slow air, so Hoerner treats the mome
 ![Effective pressure over edge pressure against h/δ: 0.75 (h/δ)^(1/3) inside the layer, 1 − 0.25 δ/h above it, with the square-plate data from 0.14 and refusal above 4.4.](../figures/wall_body.svg)
 
 This is plane-wall drag. It excludes interference with the parent body: on a fuselage a small plate gives between 0.3 and 3.9 times its free-flow coefficient of 1.17 depending on position, up to $c_{D\bullet} = 4.5$ on top of the cabin; a nacelle reaches 3 to 4; and a rod gives about 1.7 times its free-flow value (Hoerner VIII, pp. 8-9 to 8-10, Figs. 20–22). Book that interference separately, or use an `installed_area` from a matched test. Two-dimensional strips are not wall bodies: Hoerner gives $c_{D\bullet} \approx 1.25$ for them on a wall against 1.97 in free flow. Attached turbulent flow and an edge thickness are required. Compressibility is not modeled.
+
+### Generic shapes for fittings
+
+Few open reports measure a modern antenna or light, so ExDrag prices the nearest simple shape. All three use the wall-body pressure law above, require attached turbulent flow and exclude interference with the parent body.
+
+| Fitting | Type | Domain |
+|---|---|---|
+| Whip or rod antenna | `rod` | $\alpha$ 20° to 90°, $l/d \ge 10$, $Re_d$ $10^3$ to $2 \cdot 10^5$ |
+| Beacon or dome light | `dome` | $h/d$ 0.2 to 0.5, $h/\delta$ 0.066 to 4.4 |
+| Faired light or small radome | `blister` | $l/h$ 3.99 to 11.9, $b/h$ 2 to 4, $h/\delta$ 0.2 to 7.4 |
+
+`rod` and `dome` need the station's speed and viscosity, so give it a `flat_plate` or `smooth_wall`. Their Reynolds number uses the diameter and the effective speed $\sqrt{q_{eff}/q_e}\,U_e$.
+
+**Rod.** The drag follows the velocity component normal to the axis, at angle $\alpha$ to the flow:
+
+```math
+D_1 = q_{eff}\,d\,l\,\left(1.1\sin^3\alpha + 0.02\right) p .
+```
+
+The 22 plotted points from 20° to 90° lie within 0.07 of this coefficient. There is no upper limit on $h/\delta$: a uniform rod loses a fixed sheet of slow air, so its correction fades as the rod grows. This goes beyond the plate tests, but the correction there is already below 6%.
+
+**Dome.** A spherical cap. The coefficients on frontal area are Fig. 17, converted from outer pressure and planform area:
+
+| $h/d$ | $Re < 10^4$ | $Re > 10^5$ |
+|---|---|---|
+| 0.2 | 0.282 | 0.056 |
+| 0.3 | 0.348 | 0.116 |
+| 0.5 | 0.577 | 0.189 |
+
+Drag falls between the two series, and no test fixes where for a given dome. The method keeps the higher coefficient up to $10^5$ and then uses the lower one, so **the result steps down there by a factor of 3 to 5**. The row's note gives the other value. Check both when a dome is near $10^5$.
+
+**Blister.** A streamline fairing with a half-elliptical cross-section. The coefficient falls from 0.061 at $l/h = 3.99$ to 0.042 at 11.9 on a plane wall. The same figure shows higher drag on fuselages, 0.179 at $l/h = 5.67$. The note quotes that value for comparison; it is never summed.
+
+**Example.** On the `fuselage` station of [`aircraft_inventory.yaml`](../../cases/aircraft_inventory.yaml), with $S_{ref} = 60\ \mathrm{m^2}$:
+
+| Shape | Size | Drag area, cm² | Counts |
+|---|---|---|---|
+| `rod`, 90° | 6 mm × 400 mm | 26.50 | 0.442 |
+| `rod`, 45° | 6 mm × 400 mm | 9.62 | 0.160 |
+| `dome` | 80 mm diameter, 40 mm high | 4.08 | 0.068 |
+| `blister` | 320 × 120 × 40 mm | 1.56 | 0.026 |
 
 ## Surfaces and transition
 
