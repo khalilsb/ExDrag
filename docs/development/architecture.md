@@ -38,6 +38,7 @@ flowchart TB
 | `sweep` | One dimension of one feature |
 | `common` | Matched differences by effect |
 | `check` | Every error of a plan before a study runs. The case half and the error lines are in `exdrag/check.py`. |
+| `workbook` | Input tables to a plan: one description of the columns drives the reader and the blank template |
 | `uncertainty` | Uncertainty statements, batches, resampled as-built readings and gauge bias, seeded draws per source, separation by kind and by source |
 | `as_built` | Measurement records and instruments, bias correction, reduction, tolerance link, pricing by reading |
 | `increments` | Flight-condition grid, blank points, held inputs, table identity |
@@ -51,6 +52,7 @@ flowchart TB
 | New geometry and method | Geometry in `schema.py`, function in `methods/`, one entry in `methods.LOCAL` | [Methods](../theory/methods.md), JSON schema, tests |
 | Flight-state field | `conditions.py` | [Case format](../guide/cases.md#operating-point), [flow theory](../theory/flow.md#flight-condition) |
 | What makes two cases comparable | `matching.py` | [Accounting](../theory/accounting.md#comparing-two-saved-runs) |
+| Plan or geometry field | Its column follows from the schema in `studies/workbook.py`; give a new dimension its table unit | [Full-aircraft input](../guide/aircraft-inventory.md) |
 | Saved file or manifest | `artifacts.py` writes and checks. The owning module lists its files. | Output tables in the guides |
 | New batch study | A runner in `studies/` with `run` and `verify`, and a command in `studies/cli.py` | [Studies](../guide/studies.md) |
 | Coefficient or source data | `exdrag/data/empirical.json`, new catalog version | [Sources](../theory/sources.md) |

@@ -32,6 +32,7 @@ This page states what is released, what makes a buildup complete, and what is le
 | Gap widths checked against limits | 0.10 | Checked, not priced: no gap method takes a measured width |
 | Charts in run, study and comparison pages; result figures in the docs | 0.11 | — |
 | [Check command](../guide/cases.md#check-before-running) for cases and plans | 0.12 | Skips the isolated limits a ranking adds |
+| [Full-aircraft input](../guide/aircraft-inventory.md) from an Excel workbook or CSV tables | 0.12 | Phase station overrides and station reassignments have no sheet |
 
 ## To a complete buildup
 
@@ -76,7 +77,6 @@ Gap pricing is already blocked on this search: the cruise groove at $e/\delta = 
 
 - A stated compressibility limit. The plate, roughness and empirical methods are incompressible, and no method checks Mach number today.
 - Interference between neighbouring features. Every method prices one item alone, apart from what a matched `installed_area` carries.
-- Easier input for a full aircraft: a check command with errors named by feature, a shared table reader and workbook input (milestone [0.12.0](https://github.com/khalilsb/ExDrag/milestones); [#60](https://github.com/khalilsb/ExDrag/issues/60), [#61](https://github.com/khalilsb/ExDrag/issues/61), [#62](https://github.com/khalilsb/ExDrag/issues/62)).
 
 ## Priorities
 

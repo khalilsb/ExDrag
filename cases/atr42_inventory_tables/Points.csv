@@ -1,0 +1,4 @@
+point,altitude_ft,ktas,mass_kg,lift_over_weight,reference_length_m,alpha_deg,beta_deg,angle_reference,cg_percent_mac,flap_deg,elevator_deg,trim_reference,cooling_schedule,source,propellers.left.power_W,propellers.left.rpm,propellers.right.power_W,propellers.right.rpm
+climb,10000,200,17670,1,1.2,4,0,"Assumed, fuselage reference line",25,0,-2,Assumed climb setting,assumed_high,Illustrative climb,1500000,1100,1500000,1100
+cruise,24000,289,17670,1,1.2,1,0,"Assumed, fuselage reference line",25,0,0,Assumed neutral,assumed_normal,"ATR 2022 maximum cruise altitude, speed and mass only. Other settings assumed.",1100000,950,1100000,950
+descent,15000,230,17670,1,1.2,0,0,"Assumed, fuselage reference line",25,0,1,Assumed descent setting,assumed_low,Illustrative descent,300000,900,300000,900

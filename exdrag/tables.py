@@ -36,7 +36,7 @@ def _headings(file, head, columns):
     return columns.value is None, headings
 
 
-def _records(reader, file, offset):
+def read_records(reader, file, offset):
     """Each record of an export with its line number in the file. A record must sit on one line: an unbalanced quote
     would otherwise join the lines after it into one cell and hide their rows. Parser errors name the line."""
     last = 0
@@ -79,7 +79,7 @@ def read_export(folder, name, export):
     if export.last_line is not None and len(lines) < export.last_line:
         raise ValueError(f"{export.file} ends at line {len(lines)}, before its last line {export.last_line}")
     offset = export.heading_line - 1
-    records = _records(csv.reader(iter(lines[offset:export.last_line]), delimiter=DELIMITERS[export.delimiter]),
+    records = read_records(csv.reader(iter(lines[offset:export.last_line]), delimiter=DELIMITERS[export.delimiter]),
                        export.file, offset)
     head = [h.strip() for h in next(records, (0, []))[1]]
     texture, headings = _headings(export.file, head, export.columns)
