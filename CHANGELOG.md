@@ -1,5 +1,13 @@
 # Release history
 
+## Unreleased
+
+**New geometry types and catalog 2026.12.4.** Existing inputs need no change, and no existing drag value changed.
+
+### Added
+
+- [Generic shapes for fittings](docs/theory/methods.md#generic-shapes-for-fittings): `rod` for whip antennas, `dome` for beacons and dome lights, and `blister` for faired lights. Each is plane-wall drag from published tests and excludes interference with the parent body. `rod` and `dome` need a station with speed and viscosity.
+
 ## 0.11.0 · Charts, comparison page, result figures, roadmap
 
 **Format change, saved comparisons only.** `--compare` also writes `comparison.html`, so a comparison folder now holds four files. Case schema, plan, measurement, uncertainty, as-built and catalog versions are unchanged, and no drag value changed: every ledger, CSV table and JSON result is byte-identical to 0.10.0 apart from the version string.

@@ -68,13 +68,16 @@ The helper reads only the two drawn traces. It requires $b/e > 8$, matches both 
 
 ## Protuberances and bodies on walls
 
-Read from the page images of the same scan. Only Fig. 7 prints a coefficient, its basis and the tested height range together, so only it is in the catalog.
+Read from the page images of the same scan. The catalog holds the sources named in the Use column.
 
 | Page | Content | Use |
 |---|---|---|
 | 8-3, Fig. 7 and Eqs. 1–3 | Square plates on a plane wall (Munich and Göttingen). $C_{D\bullet} = 1.16 \cdot 0.75\sqrt[3]{h/\delta}$ below the edge, $`1.16\,(1 - 0.25\,\delta/h)`$ above. The axis runs to $h/\delta = 8$, but the markers span 0.14 to 4.40, read at ±0.02 from the scan (104.6 px per unit). Fig. 7 prints 1.16; the text and Figs. 20–21 use 1.17 for circular and square plates in free flow. Eq. 2 gives a rough $`\delta \approx 0.02\,x`$; ExDrag uses the station thickness instead. Strips on a wall: $c_{D\bullet} \approx 1.25$ against 1.97 in free flow. | `hoerner_fig8_7_square_plate` |
 | 5-8, Fig. 13 | Printed independent coefficients of small bodies, by Hoerner's letter: a) 1.20, block with $l < h$; b) 0.74, block with $l > 2h$; c) 0.48, thin body with $h$ = 3 in; d) 0.40, bracket; e) 0.80, turbulator pin; f) 0.76, bolt; g) 0.07, streamlined. Match the sketch before using one. The text gives 1.0 to 1.3 for square plates. | Comparison only. The tested $h/\delta$ and Reynolds number are not printed. |
 | 8-9 to 8-10, Figs. 20–22 | A small plate's coefficient varies with its position on a fuselage between 0.3 and 3.9 times 1.17, and on a nacelle up to 3 to 4. A rod on a streamline body gives about 1.7 times its free-flow value. | Shows that plane-wall drag is not installed drag. No coefficient taken. |
+| 3-11, Fig. 18 and Eq. 23 | Wires, cables and cylinders inclined to the flow. Read twice, the second time blind: 22 markers agree within 0.007 in $C_D$. Below 20° the symbols merge and are not used. | `hoerner_inclined_rod` |
+| 5-9, Fig. 17 | Round heads below $10^4$ and above $10^5$, converted to frontal area and effective pressure at the figure's $d/x = 0.005$ with $\delta/x = 0.015$. That $\delta/x$ is inferred: it reproduces the drawn subcritical line of Fig. 16. No hemisphere point reaches the 0.09 line of Fig. 16, so 0.09 is not used. | `hoerner_round_dome` |
+| 8-4, Fig. 10 | Streamline fairings on a plane wall and on fuselages. Read twice: 16 markers agree within 0.001. Converted to effective pressure at each series' printed $h/\delta$; the two points near $l/h = 8$ are averaged. | `hoerner_blister`; the fuselage points are comparison only |
 | 15-8, Fig. 9 | Half-streamline sheet-metal antenna rods against Mach, clamped to a balance, hand-made, $R_c$ from $10^5$ to $5 \cdot 10^5$ | Background. No wall or boundary layer, so not an installed antenna. |
 
 ## Before adopting a further correlation

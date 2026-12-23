@@ -45,7 +45,7 @@ The 39 checklist rows, by family, against what prices them today:
 | Panel | 8 | The steps around a panel | Gaps over a range of widths ([#63](https://github.com/khalilsb/ExDrag/issues/63)) |
 | Control gap | 5 | `groove_curve` with matched supplied data only | Hinge and side gaps under lift ([#63](https://github.com/khalilsb/ExDrag/issues/63)) |
 | Fastener | 1 | `brazier_head` | Flush, countersunk, recessed heads and screws ([#64](https://github.com/khalilsb/ExDrag/issues/64)) |
-| Fitting | 6 | `wall_body` on a plane wall, `installed_area` from a matched test | Interference with the parent body ([#65](https://github.com/khalilsb/ExDrag/issues/65)) |
+| Fitting | 6 | `rod`, `dome`, `blister` and `wall_body` on a plane wall, `installed_area` from a matched test | Blade antennas and masts, probes and booms, wicks, wipers; interference with the parent body ([#65](https://github.com/khalilsb/ExDrag/issues/65)) |
 | Finish | 3 | `rough_wall`, `finish_patch` | Onset review ([#6](https://github.com/khalilsb/ExDrag/issues/6)) |
 | Cavity | 1 | `cavity_curve` with supplied data | A published default |
 | Wave, ridge, vent, leak | 4 | Nothing | All four ([#66](https://github.com/khalilsb/ExDrag/issues/66)) |
@@ -61,7 +61,7 @@ Each group starts with a source search and a go or no-go under the P0 source rul
 |---|---|---:|---|---|
 | 1 | Gaps over a range of widths; edges not at 90° | 13 (5 control gap, 8 panel) | Hoerner V Figs. 20–22 and 26–29; NACA TM 1299 | [#63](https://github.com/khalilsb/ExDrag/issues/63) |
 | 2 | Flush, countersunk and recessed fasteners; screws | 1 row, most items | Hoerner V Figs. 14–17; NACA TN 695 | [#64](https://github.com/khalilsb/ExDrag/issues/64) |
-| 3 | Fittings: antennas, probes, lights, wicks, wipers, with interference | 6 | Hoerner VIII Figs. 20–22 | [#65](https://github.com/khalilsb/ExDrag/issues/65) |
+| 3 | Fittings: antennas, probes, lights, wicks, wipers, with interference | 6 | Hoerner III, V, VI, VIII and XV; NACA TR 451, TN 3038 | [#65](https://github.com/khalilsb/ExDrag/issues/65) |
 | 4 | Waviness, ridges, leakage, vents and drains | 4 | Hoerner V Figs. 9 and 12; Hoerner IX Figs. 30–31 | [#66](https://github.com/khalilsb/ExDrag/issues/66) |
 
 Gap pricing is already blocked on this search: the cruise groove at $e/\delta = 0.30$ has no matched test (P0).

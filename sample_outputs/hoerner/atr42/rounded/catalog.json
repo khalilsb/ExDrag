@@ -1225,6 +1225,46 @@
       "source": "Hoerner (1965), V, p. 5-7, Fig. 10g, Eqs. 9-10",
       "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=86"
     },
+    "hoerner_blister": {
+      "basis": "effective q \u00d7 frontal area, converted from outer q at each series' printed h/delta",
+      "cd": [
+        0.061,
+        0.055,
+        0.049,
+        0.042,
+        0.042
+      ],
+      "domain": "3.99 <= l/h <= 11.9; 0.2 <= h/delta <= 7.4 (Figs. 10 and 11)",
+      "family": "body",
+      "fuselage_cd": [
+        0.179,
+        0.113,
+        0.081,
+        0.056,
+        0.043,
+        0.05,
+        0.045
+      ],
+      "fuselage_length_over_height": [
+        5.67,
+        6.62,
+        7.98,
+        9.01,
+        10.0,
+        11.03,
+        13.23
+      ],
+      "geometry": "Streamline fairing (blister) on a plane wall, width 2 to 4 heights, G\u00f6ttingen and M\u00fcnchen tests; fuselage points from Junkers and NACA are comparison only",
+      "length_over_height": [
+        3.99,
+        6.12,
+        7.9,
+        8.83,
+        11.9
+      ],
+      "source": "Hoerner (1965), VIII, p. 8-4, Fig. 10",
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=139"
+    },
     "hoerner_fig8_7_square_plate": {
       "basis": "effective q (V Eq. 9 below delta, VIII Eq. 1 above) \u00d7 plate frontal area h\u00b2",
       "cd": 1.16,
@@ -1250,6 +1290,17 @@
       "source": "Hoerner Chapter V, Fig. 21",
       "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=89"
     },
+    "hoerner_inclined_rod": {
+      "basis": "effective q (V Eq. 9 below delta, VIII Eq. 1 above) \u00d7 diameter \u00d7 length along the axis",
+      "cd_friction": 0.02,
+      "cd_normal": 1.1,
+      "domain": "20 to 90 degrees to the flow; diameter Reynolds number 1e3 to 2e5, below the drag drop; length at least 10 diameters",
+      "family": "body",
+      "geometry": "Circular wires, cables and cylinders inclined to the flow",
+      "scatter": 0.07,
+      "source": "Hoerner (1965), III, p. 3-11, Fig. 18 and Eq. 23",
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=54"
+    },
     "hoerner_joint": {
       "basis": "effective pressure \u00d7 frontal area",
       "cd": 0.4,
@@ -1257,6 +1308,29 @@
       "geometry": "Fig. 10 c/g sharp forward joint",
       "source": "Hoerner Chapter V, Fig. 10 and discussion",
       "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=86"
+    },
+    "hoerner_round_dome": {
+      "basis": "effective q \u00d7 frontal area of a circular segment, converted from outer q \u00d7 pi d\u00b2/4 at d/x 0.005 and delta/x 0.015",
+      "cd_high_re": [
+        0.056,
+        0.116,
+        0.189
+      ],
+      "cd_low_re": [
+        0.282,
+        0.348,
+        0.577
+      ],
+      "domain": "0.2 <= h/d <= 0.5; tested h/delta 0.067 to 0.17, extended to 4.4 by the plate pressure law (VIII Fig. 7); low series Re_w < 1e4, high series Re_w > 1e5, Re_w on diameter and effective speed",
+      "family": "body",
+      "geometry": "Round head: a spherical cap on a plane wall",
+      "h_over_d": [
+        0.2,
+        0.3,
+        0.5
+      ],
+      "source": "Hoerner (1965), V, p. 5-9, Fig. 17",
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=88"
     },
     "tn695_aft_lap": {
       "basis": "q at feature top \u00d7 frontal area",
@@ -1275,5 +1349,5 @@
       "url": "https://ntrs.nasa.gov/citations/19930081552"
     }
   },
-  "version": "2026.12.3"
+  "version": "2026.12.4"
 }
