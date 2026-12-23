@@ -2,11 +2,19 @@
 
 ## Unreleased
 
-**New geometry types and catalog 2026.12.4.** Existing inputs need no change, and no existing drag value changed.
+**New geometry types, a check command and catalog 2026.12.4.** Existing inputs need no change, and no existing drag value changed. The case schema (0.3) and inventory plan (2) keep their versions: inputs are only relaxed.
 
 ### Added
 
+- `python -m exdrag --check case.yaml` and `exdrag-study check plan.yaml` list every input error by feature, write nothing, and exit 1 when there are errors.
+
 - [Generic shapes for fittings](docs/theory/methods.md#generic-shapes-for-fittings): `rod` for whip antennas, `dome` for beacons and dome lights, and `blister` for faired lights. Each is plane-wall drag from published tests and excludes interference with the parent body. `rod` and `dome` need a station with speed and viscosity.
+
+### Changed
+
+- Input errors are one plain line each, named by feature. All broken case or plan rules are reported together.
+- `owner` may be left out on an `add` row, where it is `exdrag`.
+- An inventory plan may have no `tolerances`, and then no `scenarios`, for a nominal-only run. Sensitivity and flow studies still need a priced tolerance.
 
 ## 0.11.0 · Charts, comparison page, result figures, roadmap
 

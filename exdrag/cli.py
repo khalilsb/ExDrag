@@ -4,6 +4,7 @@ from .empirical import catalog
 from pathlib import Path
 import yaml
 from .accounting import evaluate
+from .check import check_case, report as report_check
 from .io import load_case, load_data, write_results, verify_results
 from .comparison import compare_saved, verify_comparison, write_comparison
 from .version import __version__
@@ -26,9 +27,15 @@ def main(argv=None):
     modes.add_argument("--verify", type=Path, help="Check a saved run or comparison folder")
     modes.add_argument("--archive", action="store_true", help="Require a new output directory")
     modes.add_argument("--catalog", action="store_true", help="Print the source database")
+    modes.add_argument("--check", action="store_true",
+                       help="List every input error of a case without writing a run; exit 1 if any")
     args = parser.parse_args(argv)
     if args.bridge and not args.compare:
         parser.error("--bridge requires --compare")
+    if args.check:
+        if args.case is None or args.output or args.strict:
+            parser.error("Supply one case after --check, without -o or --strict")
+        return report_check(args.case, *check_case(args.case))
     if args.compare:
         if args.case:
             parser.error("Supply two run directories after --compare and no case")
@@ -85,7 +92,8 @@ def main(argv=None):
         output = args.output or Path("results") / result["case"]
         write_results(model, result, output, archive=args.archive)
     except (ValueError, OSError, yaml.YAMLError, ArithmeticError) as exc:
-        parser.error(str(exc))
+        # The same lines as --check, named by feature. Falls back for an output failure.
+        parser.error("\n".join(check_case(args.case)[0]) or str(exc))
     print(f"{result['case']} / {result['baseline']}    {result['coverage']}")
     print(f"{'Feature':<27} {'Status':<14} {'N':>13} {'Counts':>13}")
     for r in result["rows"]:

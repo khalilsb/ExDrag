@@ -32,6 +32,7 @@ The 0.6 mm aft-facing lap gives **3.222796 N**, **0.0006445593 m²** and **0.107
 | Task | Command or entry point |
 |---|---|
 | Evaluate one configuration at one flight condition | `python -m exdrag case.yaml -o folder` |
+| List every input error before running | `python -m exdrag --check case.yaml`, `exdrag-study check plan.yaml` |
 | Check a saved run has not changed | `python -m exdrag --verify folder` |
 | Compare two saved runs by physical effect | `python -m exdrag --compare before after -o folder` |
 | Run every phase and scenario of an inventory plan | `exdrag-study inventory plan.yaml -o folder` |

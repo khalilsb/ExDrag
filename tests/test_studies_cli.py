@@ -67,7 +67,7 @@ class StudyCommandLine(unittest.TestCase):
         self.assertFalse(out.exists())
         code, _, err = call()
         self.assertEqual(code, 2)
-        self.assertIn("{inventory,sensitivity,flow,uncertainty,as-built,increments}", err)
+        self.assertIn("{check,inventory,sensitivity,flow,uncertainty,as-built,increments}", err)
 
     def test_as_built_run_and_verify(self):
         out = self.root / "as_built"

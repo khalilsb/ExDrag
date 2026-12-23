@@ -23,7 +23,7 @@ python -m exdrag cases/example_case.yaml --strict -o results/lap
 
 The console prints each ledger row with its status, force and counts. Open `results/lap/summary.html` for the readable report. The folder holds six files, described under [outputs and replay](cases.md#outputs-and-replay): the report, the ledger, the result as JSON, the validated input, the coefficients used and a manifest of hashes.
 
-`python -m exdrag --verify results/lap` confirms the folder is intact. `--strict` returns exit code 2 when coverage is incomplete, after writing the run.
+`python -m exdrag --check cases/example_case.yaml` [lists input errors](cases.md#check-before-running) without writing anything. `python -m exdrag --verify results/lap` confirms the folder is intact. `--strict` returns exit code 2 when coverage is incomplete, after writing the run.
 
 ## Choose an example
 
