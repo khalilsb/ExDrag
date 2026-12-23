@@ -13,6 +13,13 @@ Name = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,30}$")]
 Limit = Literal["low", "nominal", "high"]
 
 
+class BuildError(ValueError):
+    """A case that cannot be built. A run reports the first line; a check lists them all."""
+    def __init__(self, lines):
+        super().__init__(lines[0])
+        self.lines = lines
+
+
 class FlowProxy(Record):
     """Attached turbulent station at a prescribed ratio of edge speed to TAS."""
     plate_x_m: Positive | None = None
@@ -84,29 +91,36 @@ class Tolerance(Record):
         return self.dimension not in CHECKED
 
     def apply(self, rows, level, assigned):
+        """Set this limit on its effects. Returns what is wrong, one line per effect."""
         field, scale = dimension_field(self.dimension)
+        wrong = []
         for effect in self.effects:
             if (effect, field) in assigned:
-                raise ValueError(f"Duplicate tolerance for {effect}.{field}")
+                wrong.append(f"Duplicate tolerance for {effect}.{field}")
+                continue
             assigned.add((effect, field))
             row = rows.get(effect)
             if not self.priced:
                 # Any primary feature, priced or not. Its geometry and evidence stay as drawn.
                 if row is None:
-                    raise ValueError(f"Tolerance requires a primary feature for {effect}")
+                    wrong.append(f"Tolerance requires a primary feature for {effect}")
+                    continue
                 actual = getattr(row.geometry, field, None)
                 if actual is not None and not isclose(actual*scale, self.nominal, rel_tol=1e-12):
-                    raise ValueError(f"Check dimension and nominal value for {effect}.{field}")
+                    wrong.append(f"Check dimension and nominal value for {effect}.{field}")
                 continue
             if row is None or row.action != "add":
-                raise ValueError(f"Tolerance requires a primary addition for {effect}")
+                wrong.append(f"Tolerance requires a primary addition for {effect}")
+                continue
             actual = getattr(row.geometry, field, None)
             if actual is None or not isclose(actual*scale, self.nominal, rel_tol=1e-12):
-                raise ValueError(f"Check dimension and nominal value for {effect}.{field}")
+                wrong.append(f"Check dimension and nominal value for {effect}.{field}")
+                continue
             setattr(row.geometry, field, getattr(self, level)/scale)
             trace = (f"{self.drawing_revision} / {self.inspection_station} / "
                      f"{self.dimension}={getattr(self, level):g} ({level})")
             row.evidence = f"{row.evidence}. {trace}" if row.evidence else trace
+        return wrong
 
 
 class Inventory(Record):
@@ -122,34 +136,38 @@ class Inventory(Record):
     stations: dict[Key, FlowProxy]
     points: dict[Name, OperatingPoint] = Field(min_length=1)
     assemblies: dict[Name, Assembly] = Field(min_length=1)
-    tolerances: dict[Name, Tolerance] = Field(min_length=1)
-    scenarios: dict[Name, dict[Name, Limit]] = Field(min_length=1)
+    tolerances: dict[Name, Tolerance] = Field(default_factory=dict)   # none gives a nominal-only run
+    scenarios: dict[Name, dict[Name, Limit]] = Field(default_factory=lambda: {"nominal": {}}, min_length=1)
     phase_stations: dict[Name, dict[Key, Station]] = Field(default_factory=dict)
     effect_stations: dict[Key, Key] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def validate_plan(self):
+        """Report every broken plan-wide rule at once, one per line."""
+        found = []
         instances = [i for group in self.assemblies.values() for i in group.instances]
         if len(instances) != len(set(instances)):
-            raise ValueError("Duplicate assembly instance")
+            found.append("Duplicate assembly instance")
         if len(set(self.expected_effects)) != len(self.expected_effects):
-            raise ValueError("Duplicate expected effect")
+            found.append("Duplicate expected effect")
         if self.scenarios.get("nominal") != {}:
-            raise ValueError("Provide nominal: {} as the unchanged reference")
+            found.append("Provide nominal: {} as the unchanged reference")
         for name, selections in self.scenarios.items():
             if selections.keys() - self.tolerances.keys():
-                raise ValueError(f"Unknown tolerance in {name}")
+                found.append(f"Unknown tolerance in {name}")
             for group in selections:
-                if not self.tolerances[group].priced:
-                    raise ValueError(f"Scenario {name} selects {group}, a {self.tolerances[group].dimension} limit "
-                                     "checked as built and never applied")
+                if group in self.tolerances and not self.tolerances[group].priced:
+                    found.append(f"Scenario {name} selects {group}, a {self.tolerances[group].dimension} limit "
+                                 "checked as built and never applied")
         for name, point in self.points.items():
             if point.undeclared():
-                raise ValueError(f"Declare {', '.join(point.undeclared())} for operating point {name}")
-        if len({frozenset(point.propellers) for point in self.points.values()}) > 1:
-            raise ValueError("Name the same propellers at every operating point")
+                found.append(f"Declare {', '.join(point.undeclared())} for operating point {name}")
+        if len({frozenset(p.propellers) for p in self.points.values() if p.propellers is not None}) > 1:
+            found.append("Name the same propellers at every operating point")
         if self.phase_stations.keys() - self.points.keys():
-            raise ValueError("Station overrides reference unknown operating points")
+            found.append("Station overrides reference unknown operating points")
+        if found:
+            raise ValueError("\n".join(found))
         return self
 
     def build(self, phase: str, scenario: str) -> Case:
@@ -158,13 +176,15 @@ class Inventory(Record):
         flow = point.flow()
         features = [f for group in self.assemblies.values() for f in group.expand()]
         primary = {f.effect: f for f in features if f.action != "comparison"}
+        wrong = []
         for effect, station in self.effect_stations.items():
             if effect not in primary or not primary[effect].station:
-                raise ValueError(f"Cannot reassign station for {effect}")
+                wrong.append(f"Cannot reassign station for {effect}")
+                continue
             primary[effect].station = station
         assigned = set()
         for name, tolerance in self.tolerances.items():
-            tolerance.apply(primary, selections.get(name, "nominal"), assigned)
+            wrong += tolerance.apply(primary, selections.get(name, "nominal"), assigned)
 
         overrides = self.phase_stations.get(phase, {})
         local_flow = {}
@@ -175,7 +195,9 @@ class Inventory(Record):
                 local_flow[name] = proxy.station(flow)
             except ValueError as exc:
                 reason = exc.errors()[0]["msg"].removeprefix("Value error, ") if hasattr(exc, "errors") else exc
-                raise ValueError(f"Station {name} at {phase}: {reason}") from None
+                wrong.append(f"Station {name} at {phase}: {reason}")
+        if wrong:
+            raise BuildError(wrong)
         local_flow.update({k: s.model_copy(deep=True) for k, s in overrides.items()})
         case = Case(
             schema_version="0.3", baseline=self.baseline.model_dump(),
@@ -192,11 +214,13 @@ class Inventory(Record):
         declared = {key for f in primary.values() for key in (f.effect, *f.covers)}
         unexpected = declared - set(self.expected_effects)
         if unexpected:
-            raise ValueError(f"Undeclared effects in inventory: {sorted(unexpected)}")
+            wrong.append(f"Undeclared effects in inventory: {sorted(unexpected)}")
         embedded = {key for f in primary.values() if f.action == "included" and f.owner == "baseline"
                     for key in (f.effect, *f.covers)}
         if embedded != set(self.baseline.embedded_effects):
-            raise ValueError("Baseline-owned rows must match embedded effects")
+            wrong.append("Baseline-owned rows must match embedded effects")
+        if wrong:
+            raise BuildError(wrong)
         return case
 
 

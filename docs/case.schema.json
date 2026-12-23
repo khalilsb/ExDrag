@@ -335,6 +335,7 @@
           "type": "string"
         },
         "owner": {
+          "default": "exdrag",
           "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$",
           "title": "Owner",
           "type": "string"
@@ -481,7 +482,6 @@
       "required": [
         "id",
         "effect",
-        "owner",
         "action",
         "geometry"
       ],

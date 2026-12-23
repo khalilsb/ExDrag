@@ -13,6 +13,8 @@ def _isolated_id(group, level):
 
 def expand_plan(plan: Inventory) -> Inventory:
     """Preserve original scenarios and add two isolated limits per tolerance group."""
+    if not any(t.priced for t in plan.tolerances.values()):
+        raise ValueError("Ranking needs at least one priced tolerance in the plan")
     data = plan.model_dump()
     for group, tolerance in plan.tolerances.items():
         if not tolerance.priced:

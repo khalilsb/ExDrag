@@ -18,7 +18,7 @@ LAYERS = (
     {"records", "version", "boundary_layer", "roughness", "profiles", "empirical"},
     {"conditions", "schema", "provenance"},
     {"methods", "accounting", "matching"},
-    {"svg", "artifacts", "report", "io", "comparison"},
+    {"svg", "artifacts", "report", "io", "comparison", "check"},
     {"studies"},
     {"cli", "study", "__init__", "__main__"},
 )

@@ -39,6 +39,8 @@ flowchart TB
 | As built | `exdrag-study as-built plan.yaml measurements.yaml -o out` | phases × (drawing + as built) |
 | Increment table | `exdrag-study increments plan.yaml grid.yaml -o out` | phases × altitudes × speeds × ISA offsets |
 
+`exdrag-study check plan.yaml` builds every phase and scenario, writes nothing, and lists every error by feature, tolerance or station. A line that holds for only some cases ends in `[phase.scenario and n more]`. Exit codes are as for [`--check`](cases.md#check-before-running). It covers the plan's own scenarios, not the isolated limits that the sensitivity and flow studies add, so one of those can still be refused.
+
 `exdrag-study <study> --verify out`, with no plan or `-o`, checks every hash, recompiles the saved plan, replays each case and reproduces the tables. `python -m exdrag.studies` is the same command. The `examples.atr42_*` runners call these with the ATR-scale inputs.
 
 ## Inventory plans
@@ -54,8 +56,8 @@ A plan describes the aircraft once and compiles each phase and scenario to a cas
 | `stations` | Station proxies: `plate_x_m` (turbulent plate from an effective origin) or `historical_edge_m` (fixed thickness), plus `speed_ratio` and `drag_projection` |
 | `points` | Named [operating points](cases.md#operating-point). Every field must be declared, and every point names the same propellers. |
 | `assemblies` | Reusable feature templates with `zone`, `instances` and `features` |
-| `tolerances` | Named groups of `effects` with one `dimension`, absolute `low`, `nominal`, `high`, `drawing_revision` and `inspection_station` |
-| `scenarios` | Named selections of tolerance limits. `nominal: {}` is required. |
+| `tolerances` | Optional. Named groups of `effects` with one `dimension`, absolute `low`, `nominal`, `high`, `drawing_revision` and `inspection_station` |
+| `scenarios` | Named selections of tolerance limits. `nominal: {}` is required. A plan without `tolerances` may leave this out and runs the nominal case only. The sensitivity and flow studies need at least one priced tolerance. |
 
 **Assemblies.** Each instance qualifies every feature: instance `door_L` with feature `edge` and effect `leading_edge` gives row `door_L.edge` and key `door_L.leading_edge`. Explicit instance names keep keys stable when rows are reordered. Counts are per instance. Cooling circuits and stations keep global names.
 

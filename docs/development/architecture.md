@@ -37,6 +37,7 @@ flowchart TB
 | `ranking` | Isolated limits, ranges and combined-scenario reconciliation |
 | `sweep` | One dimension of one feature |
 | `common` | Matched differences by effect |
+| `check` | Every error of a plan before a study runs. The case half and the error lines are in `exdrag/check.py`. |
 | `uncertainty` | Uncertainty statements, batches, resampled as-built readings and gauge bias, seeded draws per source, separation by kind and by source |
 | `as_built` | Measurement records and instruments, bias correction, reduction, tolerance link, pricing by reading |
 | `increments` | Flight-condition grid, blank points, held inputs, table identity |

@@ -92,7 +92,7 @@ operating_point:
 | `id` | Unique row ID |
 | `effect` | Stable physical key. Keep it unchanged across revisions. |
 | `covers` | Further keys represented by this row, for a combined estimate |
-| `owner` | `exdrag` for additions, otherwise the owning team or source |
+| `owner` | `exdrag` for additions, and it may be left out there. Every other row states the owning team or source. |
 | `action` | `add`, `included`, `comparison` or `unresolved` |
 | `count` | Identical items, default 1. Methods return one item's force. |
 | `station` | Key in `case.local_flow`, for local methods |
@@ -168,6 +168,22 @@ geometry: {type: transition_strip, area_m2: 10.0, clean_xc: 0.6, delta_cf: 0.002
            trips: [{xc: 0.2, span: [0.0, 0.5]}, {xc: 0.3, span: [0.4, 1.0]}],
            source: Observed wedges}     # lost fraction 0.35, so 42 N at q_e 6000 Pa
 ```
+
+## Check before running
+
+```sh
+python -m exdrag --check case.yaml
+```
+
+Lists every input error, one line each, named by feature, and writes nothing. The exit code is 0 with no errors and 1 with errors; `--strict` and usage errors use 2. Rows that will be unresolved and missing expected effects are listed as `Open` and are not errors.
+
+```text
+door_L.aft_edge: geometry.length_m: Input should be greater than 0, got -1
+access_01.aft_edge: effect: Field required
+2 errors in case.yaml
+```
+
+Errors come in two passes. The first lists every field error: types, ranges and unknown names. Once the fields are right, the second lists every broken rule across rows: ownership, stations and repeated keys. A plain run prints the same lines.
 
 ## Outputs and replay
 

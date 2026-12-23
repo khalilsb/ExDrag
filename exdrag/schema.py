@@ -317,13 +317,19 @@ class Feature(Record):
     zone: Key = "unassigned"
     count: Annotated[int, Field(ge=1)] = 1
     effect: Key
-    owner: Key
+    owner: Key = "exdrag"   # the default holds for an add row only; every other row states its owner
     action: Literal["add", "included", "comparison", "unresolved"]
     station: Key | None = None
     geometry: Geometry
     method: Key | None = None
     covers: list[Key] = Field(default_factory=list)
     evidence: str | None = None
+
+    @model_validator(mode="after")
+    def owner_stated(self):
+        if "owner" not in self.model_fields_set and self.action != "add":
+            raise ValueError(f"State the owner of a row with action {self.action}")
+        return self
 
     def qualified(self, component: str, zone: str):
         """Give each installation independent geometry and local physical keys."""
@@ -376,51 +382,54 @@ class Case(Record):
         return [*self.features, *(f for component in self.components for f in component.expanded())]
 
     @model_validator(mode="after")
-    def verify_flight_condition(self):
+    def verify_case(self):
+        """Report every broken case-wide rule at once, one per line."""
+        found = [*self._flight_condition(), *self._ownership()]
+        if found:
+            raise ValueError("\n".join(found))
+        return self
+
+    def _flight_condition(self):
         """The freestream used by the methods must be the one the study declares."""
         if self.study is not None:
             flow = self.study.operating_point.flow()
             for field, key in (("q_inf_Pa", "q"), ("V_inf_m_s", "speed")):
                 value = getattr(self.case, field)
                 if value is not None and not isclose(value, flow[key], rel_tol=1e-4):
-                    raise ValueError(f"case.{field} {value:g} disagrees with study.operating_point "
-                                     f"({flow[key]:g})")
-        return self
+                    yield f"case.{field} {value:g} disagrees with study.operating_point ({flow[key]:g})"
 
-    @model_validator(mode="after")
-    def verify_ownership(self):
+    def _ownership(self):
         ids, effects, circuits = set(), set(), set()
         embedded = set(self.baseline.embedded_effects)
         if len(embedded) != len(self.baseline.embedded_effects):
-            raise ValueError("Duplicate effect in baseline.embedded_effects")
+            yield "Duplicate effect in baseline.embedded_effects"
         inventory = self.inventory()
         if not inventory:
-            raise ValueError("Supply at least one feature or component")
+            yield "Supply at least one feature or component"
         if len({c.id for c in self.components}) != len(self.components):
-            raise ValueError("Duplicate component ID")
+            yield "Duplicate component ID"
         for f in inventory:
             if f.id in ids:
-                raise ValueError(f"Duplicate feature ID {f.id}")
+                yield f"Duplicate feature ID {f.id}"
             ids.add(f.id)
             if f.station and f.station not in self.case.local_flow:
-                raise ValueError(f"{f.id} references unknown station {f.station}")
+                yield f"{f.id} references unknown station {f.station}"
             if f.action == "comparison":
                 continue
             if f.action == "add" and f.owner != "exdrag":
-                raise ValueError(f"{f.id} must be owned by exdrag to add")
+                yield f"{f.id} must be owned by exdrag to add"
             if f.action == "included" and (f.owner == "exdrag" or not f.evidence):
-                raise ValueError(f"{f.id} needs external owner and evidence")
+                yield f"{f.id} needs external owner and evidence"
             keys = {f.effect, *f.covers}
             if len(keys) != 1 + len(f.covers) or keys & effects:
-                raise ValueError(f"{f.id} duplicates an effect or coverage key")
+                yield f"{f.id} duplicates an effect or coverage key"
             if f.action == "add" and keys & embedded:
-                raise ValueError(f"{f.id} would duplicate a baseline effect")
+                yield f"{f.id} would duplicate a baseline effect"
             effects.update(keys)
             if isinstance(f.geometry, Cooling):
                 cid = f.geometry.circuit_id
                 if cid in circuits or f.count != 1:
-                    raise ValueError(f"Use exactly one row per cooling circuit ({cid})")
+                    yield f"Use exactly one row per cooling circuit ({cid}) at {f.id}"
                 circuits.add(cid)
             if isinstance(f.geometry, Strip) and f.count != 1:
-                raise ValueError("Use one transition row per physical strip")
-        return self
+                yield f"Use one transition row per physical strip ({f.id})"
