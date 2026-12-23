@@ -142,6 +142,8 @@ The 22 plotted points from 20° to 90° lie within 0.07 of this coefficient. The
 
 Drag falls between the two series, and no test fixes where for a given dome. The method keeps the higher coefficient up to $10^5$ and then uses the lower one, so **the result steps down there by a factor of 3 to 5**. The row's note gives the other value. Check both when a dome is near $10^5$.
 
+The dome tests cover $h/\delta$ 0.067 to 0.17 only. From there to 4.4 the method relies on the pressure law confirmed for square plates, and the note says so. The dome in the example below, at $h/\delta = 1.78$, is in that range.
+
 **Blister.** A streamline fairing with a half-elliptical cross-section. The coefficient falls from 0.061 at $l/h = 3.99$ to 0.042 at 11.9 on a plane wall. The same figure shows higher drag on fuselages, 0.179 at $l/h = 5.67$. The note quotes that value for comparison; it is never summed.
 
 **Example.** On the `fuselage` station of [`aircraft_inventory.yaml`](../../cases/aircraft_inventory.yaml), with $S_{ref} = 60\ \mathrm{m^2}$:

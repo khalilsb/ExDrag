@@ -83,6 +83,8 @@ class Fittings(unittest.TestCase):
             self.assertAlmostEqual(r["coefficient"], coefficient)
             self.assertIn(text, r["note"])
         self.assertAlmostEqual(r["area_basis_m2"], pi * .02 ** 2 / 8)     # a hemisphere's half disk
+        self.assertIn("Above the dome tests", r["note"])
+        self.assertNotIn("Above the dome tests", row(fitting(DOME, delta=.06))["note"])
         self.refused({**DOME, "height_m": .0039}, "h/d")
         self.refused({**DOME, "height_m": .0101}, "h/d")
         self.refused(DOME, "h/delta", delta=.002)

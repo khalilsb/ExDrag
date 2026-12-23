@@ -82,7 +82,9 @@ def dome(g: Dome, s):
     shape, xs = g.height_m / g.diameter_m, card["h_over_d"]
     within(shape, xs[0], xs[-1], "h/d")
     ratio = on_wall(g.height_m, s)
-    within(ratio, 0.066, PLATE_DATA[1], "h/delta")   # Fig. 17 starts at h/delta 1/15
+    # Fig. 17 covers h/delta 1/15 to 1/6 only. Above that the plate tests support the pressure law, not the dome.
+    within(ratio, 0.066, PLATE_DATA[1], "h/delta")
+    reach = " Above the dome tests, which end at h/delta 0.17: relies on the plate pressure law." if ratio > 0.17 else ""
     k = effective_pressure_ratio(ratio)
     re = reynolds(g.diameter_m, k, s)
     low, high = (interpolate(shape, xs, card[key], "h/d") for key in ("cd_low_re", "cd_high_re"))
@@ -91,7 +93,7 @@ def dome(g: Dome, s):
               f"in the critical range: the higher coefficient is used and it could fall to {high:.3g}" if re < 1e5 else
               f"above the critical range: near its start the coefficient could still rise toward {low:.3g}")
     return coefficient("hoerner_dome_v1", card["source"],
-                       f"q_eff/q_e {k:.5g} at h/delta {ratio:.4g}, h/d {shape:.3g}. Re_w {re:.3g} is {regime}. {PARENT}",
+                       f"q_eff/q_e {k:.5g} at h/delta {ratio:.4g}, h/d {shape:.3g}. Re_w {re:.3g} is {regime}.{reach} {PARENT}",
                        "effective/frontal", s.q_edge_Pa * k, segment_area(g.diameter_m, g.height_m), cd, s, ratio)
 
 

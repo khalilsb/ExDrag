@@ -21,7 +21,7 @@
       "cd_high_re": [0.056, 0.116, 0.189],
       "basis": "effective q × frontal area of a circular segment, converted from outer q × pi d²/4 at d/x 0.005 and delta/x 0.015",
       "geometry": "Round head: a spherical cap on a plane wall",
-      "domain": "0.2 <= h/d <= 0.5; low series Re_w < 1e4, high series Re_w > 1e5, Re_w on diameter and effective speed"
+      "domain": "0.2 <= h/d <= 0.5; tested h/delta 0.067 to 0.17, extended to 4.4 by the plate pressure law (VIII Fig. 7); low series Re_w < 1e4, high series Re_w > 1e5, Re_w on diameter and effective speed"
     },
     "hoerner_blister": {
       "family": "body",

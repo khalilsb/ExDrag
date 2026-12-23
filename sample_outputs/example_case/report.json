@@ -3,7 +3,7 @@
   "baseline": "synthetic_smooth",
   "boundary_layers": {},
   "case": "example_01",
-  "catalog_sha256": "a414e6ebc90bfccc873dde566676aef219ab10eb68a84ded06f3d91ea9456064",
+  "catalog_sha256": "8851fd163469fbbf64a45cb2cdc68df522c2af5473f7bf85920bbed0ed96fcbe",
   "catalog_version": "2026.12.4",
   "coverage": "declared_scope_only",
   "critical_onset_subtotal": {

@@ -1321,7 +1321,7 @@
         0.348,
         0.577
       ],
-      "domain": "0.2 <= h/d <= 0.5; low series Re_w < 1e4, high series Re_w > 1e5, Re_w on diameter and effective speed",
+      "domain": "0.2 <= h/d <= 0.5; tested h/delta 0.067 to 0.17, extended to 4.4 by the plate pressure law (VIII Fig. 7); low series Re_w < 1e4, high series Re_w > 1e5, Re_w on diameter and effective speed",
       "family": "body",
       "geometry": "Round head: a spherical cap on a plane wall",
       "h_over_d": [
