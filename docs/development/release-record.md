@@ -39,6 +39,7 @@ Every structural change is proven numerically unchanged against the previous com
 | Charts in run, study and comparison pages (0.11.0.dev0) | 1,319 files | 436 differ, all of them pages or manifests: 206 `summary.html`, 12 study `index.html` and 218 manifests. Every ledger, CSV table and JSON result is byte-identical. Saved comparisons gain `comparison.html`, a format change; `comparison.json` and `effects.csv` are byte-identical. The later validated palette changes only the increment study page. |
 | Rod, dome and blister (0.12.0.dev0, catalog 2026.12.4) | 1,394 files | Against 0.11.0, 510 byte-identical, among them all 218 ledgers and all 253 CSV tables. The other 884 differ only in the package version, the catalog version and file hashes, and the 218 `catalog.json` gain the three new cards. No example uses the new types. |
 | Check command and plain errors (0.12.0.dev0) | 1,394 files | Against merged main before the change, all byte-identical. Inputs are relaxed only: `owner` may be left out on an `add` row, and a plan may have no tolerances. |
+| Shared table reader (0.12.0.dev0) | 1,394 files | Against merged main before the change, all byte-identical. The delimited-text reader moved from the as-built study to `exdrag/tables.py`. |
 
 ## Releases
 
