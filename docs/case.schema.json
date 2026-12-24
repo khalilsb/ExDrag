@@ -381,6 +381,7 @@
               "rough_wall": "#/$defs/RoughFinish",
               "sheet_joint": "#/$defs/SheetJoint",
               "step_curve": "#/$defs/TabulatedStep",
+              "strut": "#/$defs/Strut",
               "transition_strip": "#/$defs/Strip",
               "unmodeled": "#/$defs/Unmodeled",
               "wall_body": "#/$defs/WallBody"
@@ -432,6 +433,9 @@
             },
             {
               "$ref": "#/$defs/Blister"
+            },
+            {
+              "$ref": "#/$defs/Strut"
             },
             {
               "$ref": "#/$defs/Cooling"
@@ -1373,6 +1377,49 @@
         "source"
       ],
       "title": "Strip",
+      "type": "object"
+    },
+    "Strut": {
+      "additionalProperties": false,
+      "description": "A streamline strut standing on the surface: a blade antenna, mast or probe stem.",
+      "properties": {
+        "type": {
+          "const": "strut",
+          "title": "Type",
+          "type": "string"
+        },
+        "chord_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Chord M",
+          "type": "number"
+        },
+        "thickness_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Thickness M",
+          "type": "number"
+        },
+        "height_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Height M",
+          "type": "number"
+        },
+        "build": {
+          "default": "fabricated",
+          "enum": [
+            "fabricated",
+            "smooth"
+          ],
+          "title": "Build",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "chord_m",
+        "thickness_m",
+        "height_m"
+      ],
+      "title": "Strut",
       "type": "object"
     },
     "Study": {
