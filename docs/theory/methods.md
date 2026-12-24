@@ -161,7 +161,7 @@ D_1 = \left[ q_{eff}\,c\,h\;k_b\,2C_f\left(1 + 2\frac{t}{c} + 60\left(\frac{t}{c
 | `smooth` | 1.0 | A machined section held true to shape |
 
 - **The 1.3** is the median of nine readings, to Mach 0.5, on three sheet-metal antenna rods (Hoerner XV Fig. 9, $t/c = 0.2$, $Re_c$ 1.3 to 2.1 × 10⁵), which lie between 1.0 and 1.7 times the equation. A fourth, thickest near three quarters of its chord, lies at 3.3 to 4.3 and is left out. No independent test checks the factor.
-- **The section equation** is checked against a smooth strut-type wire at $Re_c \approx 10^5$ (NACA TN 480), which measures 1.16 to 1.25 times it.
+- **The section equation** has one check: a strut-type wire at $Re_c \approx 10^5$ and Mach about 0.5 (NACA TN 480) measures 1.16 to 1.2 times it, so the equation may be low near that Reynolds number.
 - **The junction** is Hoerner's Eq. 12, $\Delta D/(q\,t^2) = 0.75\,t/c - 0.0003/(t/c)^2$, without its second term. That term, about $-0.0003\,c^2$ of drag area, is what the slow air at the wall removes at the tests' $\delta/c \approx 0.1$, and the wall-body law already takes it off the section. Eq. 11 prints 0.8 for the first term's constant; ExDrag uses the 0.75 of Eq. 12 and Fig. 23.
 - **Limits.** The row's note gives $\delta/c$; the junction tests sit near 0.1. A tapered blade uses its mean thickness at the junction, which understates that term. There is no upper limit on $h/\delta$, as for the rod. No relief is taken for sweep, the free tip is not counted, and compressibility is not modeled (Mach 0.5 and below).
 

@@ -24,8 +24,8 @@ STRUT = {"type": "strut", "chord_m": .2, "thickness_m": .024, "height_m": .25}
 FIG9_RODS = [(.328, .0197), (.426, .0209), (.503, .0226), (.413, .029), (.478, .0302),
              (.3, .0244), (.4, .0249), (.454, .0273), (.501, .0301)]
 # NACA TN 480, Fig. 3, the thin strut-type wire: (R, C_D), both on the square root of the section area,
-# which is 0.742 chord x thickness (Table I), with c/t 3.66. Two readings.
-TN480 = [(47200, .070), (50900, .074)]
+# which is 0.742 chord x thickness (Table I), with c/t 3.66. The point at Mach about 0.5; higher ones are left out.
+TN480 = (47200, .070)
 
 
 def fitting(geometry, speed=100.0, delta=.02):
@@ -163,13 +163,11 @@ class Fittings(unittest.TestCase):
         self.assertTrue(low - .03 < min(ratios) and max(ratios) < high)
 
     def test_strut_section_against_naca_tn_480(self):
-        """Held back: a smooth strut-type wire at Re_c near 1e5, converted to chord x height."""
+        """Held back: a strut-type wire at Re_c near 1e5 and Mach about 0.5, converted to chord x height."""
         thickness = 1 / 3.66
         scale = sqrt(.742 * thickness)
-        for re, cd in TN480:
-            with self.subTest(re=re):
-                ratio = cd * scale / self.section(.02, thickness, re / scale)
-                self.assertTrue(1.0 < ratio < 1.3)
+        re, cd = TN480
+        self.assertTrue(1.0 < cd * scale / self.section(.02, thickness, re / scale) < 1.3)
 
     def test_wall_layer_takes_off_what_equation_12_subtracts(self):
         """At Eq. 12's delta/c of 0.1 the pressure law removes about its 0.0003 c^2, so that term is not repeated."""

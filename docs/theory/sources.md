@@ -82,7 +82,7 @@ Read from the page images of the same scan. The catalog holds the sources named 
 | 6-6, Eq. 6 | Profile drag of strut and airfoil sections with turbulent boundary layers and thickness near 30% chord, $C_{Ds} = 2C_f\,(1 + 2t/c + 60(t/c)^4)$ on chord × span; Fig. 5 shows the data to $t/c = 0.4$. | `hoerner_streamline_strut` |
 | 2-5, Eq. 26 | Turbulent friction of a plate, $1/\sqrt{C_f} = 3.46\log R - 5.6$, within 2% of Schoenherr. | `hoerner_streamline_strut` |
 | 8-10, Eqs. 11–12 and Fig. 23 | Drag of the junction of a strut with a plane wall, at $\delta/c$ about 0.1. | `hoerner_streamline_strut`, positive term only |
-| NACA TN 480, Fig. 3 | Streamline wires. The thin strut-type wire, converted from the square root of its section area: two points, 1.16 to 1.25 times Eq. 6 at $Re_c$ 1.0 to 1.1 × 10⁵. | Held-back check of Eq. 6 |
+| NACA TN 480, Fig. 3 | Streamline wires. The thin strut-type wire, converted from the square root of its section area: one point at Mach about 0.5, read twice: 1.16 to 1.2 times Eq. 6 at $Re_c \approx 10^5$. Points at higher Mach are not used. | Held-back check of Eq. 6 |
 
 ## Before adopting a further correlation
 
