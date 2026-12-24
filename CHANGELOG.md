@@ -1,8 +1,13 @@
 # Release history
 
-## Unreleased
+## 0.12.0 · Full-aircraft input, fitting shapes, check command
 
 **Workbook input, new geometry types, a check command and catalog 2026.12.4.** Existing inputs need no change, and no existing drag value changed. The case schema (0.3) and inventory plan (2) keep their versions: inputs are only relaxed.
+
+### Migration from 0.11
+
+- Inputs need no change. Every ledger and CSV table from the example runs is byte-identical to 0.11.0; `catalog.json` gains the three new cards and the catalog version, and the other files change only by the version strings and file hashes.
+- 0.11 case folders, comparison folders and uncertainty study folders, with or without measurements, verify under 0.12. Inventory, sensitivity, flow, as-built and increment study folders replay their cases, which carry the package and catalog versions, so verify them with 0.11.0.
 
 ### Added
 

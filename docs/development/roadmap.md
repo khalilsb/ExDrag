@@ -6,7 +6,7 @@ At every design review the program needs three answers. Which physical features 
 
 This page states what is released, what makes a buildup complete, and what is left. Each row links to its [issue](https://github.com/khalilsb/ExDrag/issues) and [milestone](https://github.com/khalilsb/ExDrag/milestones). Dates, acceptance tolerances and ownership belong to the program.
 
-## Status · 0.11.0
+## Status · 0.12.0
 
 | Capability | Since | Limit |
 |---|---|---|
@@ -20,6 +20,7 @@ This page states what is released, what makes a buildup complete, and what is le
 | [CFD profile reduction](../theory/flow.md#extracted-cfd-profiles): edge, thickness, quality, mesh checks | 0.5 | Edge stability from 0.9 |
 | [Critical-onset comparison](../theory/flow.md#rough-wall) for rough walls | 0.5 | Comparison only until coupon data decide the onset ([#6](https://github.com/khalilsb/ExDrag/issues/6)) |
 | [Bodies on walls](../theory/methods.md#bodies-on-walls) | 0.6 | Plane-wall drag; no interference with the parent body |
+| [Generic shapes for fittings](../theory/methods.md#generic-shapes-for-fittings): rod, dome, blister | 0.12 | Plane-wall drag; no interference with the parent body |
 | [Transition footprint union](../theory/methods.md#surfaces-and-transition) (schema 0.3) | 0.6 | Uniform strip; the band includes any wedge spread |
 | [As-built rebuild](../guide/as-built.md) from readings, linked to drawing revision and station | 0.6 | Link checked only where the plan has a tolerance |
 | [Seeded uncertainty](../guide/uncertainty.md) by kind and source, with convergence | 0.6 | Example distributions are synthetic |
@@ -95,7 +96,8 @@ Gap pricing is already blocked on this search: the cruise groove at $e/\delta = 
 | Release | Milestone | Content |
 |---|---|---|
 | 0.11.0 | [Docs, plots and report](https://github.com/khalilsb/ExDrag/milestones) | Docs corrections and structure, charts and the comparison page, result figures, this roadmap |
-| 0.12.0 | [Full-aircraft input](https://github.com/khalilsb/ExDrag/milestones) | Check command, shared table reader, workbook input |
+| 0.12.0 | [Full-aircraft input](https://github.com/khalilsb/ExDrag/milestones) | Check command, shared table reader, workbook input, generic fitting shapes |
+| 0.13.0 | [Report and docs follow-ups](https://github.com/khalilsb/ExDrag/milestones) | Remaining docs structure ([#56](https://github.com/khalilsb/ExDrag/issues/56)) and report work ([#57](https://github.com/khalilsb/ExDrag/issues/57)) |
 
 ## Program milestones
 
