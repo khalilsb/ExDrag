@@ -25,7 +25,7 @@ from ..io import load_data
 from ..provenance import serialize
 from ..records import Key, Positive, Record
 from .as_built import _as_built, _check as _check_measurements, load_measurements, load_snapshot, reduce
-from ..svg import histogram
+from ..svg import SERIES, bar_chart, histogram
 from .plan import Name, dimension_field, load_inventory
 
 KINDS = ("metrology", "measured", "representativeness", "gauge", "batch", "operating_point", "model")
@@ -535,6 +535,30 @@ def _number(value, digits=6, sign=False):
     return "—" if value is None else f"{value:+.{digits}f}" if sign else f"{value:.{digits}f}"
 
 
+def _variance_shares(summary, phases):
+    """Each source's variance alone, and the interaction, as a percentage of the variance of all together."""
+    values = {}
+    for phase in phases:
+        rows = [r for r in summary if r["phase"] == phase]
+        total = next((r["variance_counts2"] for r in rows if r["level"] == "all"), None)
+        for r in rows:
+            if r["level"] == "source":
+                share = None if not total or r["variance_counts2"] is None else 100*r["variance_counts2"]/total
+                values.setdefault(r["set"], {})[phase] = share
+    shares = [(name, tuple(by_phase.get(p) for p in phases)) for name, by_phase in values.items()]
+    if all(v is None for _, vs in shares for v in vs):
+        return ""
+    shares.sort(key=lambda row: (row[0] == "interaction", -max((v for v in row[1] if v is not None), default=0)))
+    chart = bar_chart(shares, title="Share of the variance, by source", unit="Percent of all sources together",
+                      ids=("vt", "vd"), fmt=lambda v: f"{v:.1f}%",
+                      series=[(p.capitalize(), SERIES[k % len(SERIES)]) for k, p in enumerate(phases)],
+                      description="Variance of the drag counts with each source sampled alone, and the "
+                                  "interaction, as a percentage of the variance with every source together.")
+    return ("<p>A share is the variance with that source alone over the variance with all together. The shares and "
+            "the interaction need not add to 100%: the rest is chance covariance between sources at this sample "
+            "count.</p>" + chart)
+
+
 def render(result, plan, study, measurements=None):
     def table(head, rows):
         return ('<div class="scroll"><table><thead><tr>' + "".join(f"<th>{h}</th>" for h in head)
@@ -627,7 +651,8 @@ freestream pressure; <a href="summary.csv">the summary</a> also gives force. Int
 together with the nominal plus each kind's, or each source's, own change on the same draw: the difference in mean and
 in variance.
 Tail percentiles need at least """ + str(TAIL_SAMPLES) + """
-in-scope samples. A sample that changes coverage is out of scope and is never averaged.</p>""" + "".join(charts) + table(
+in-scope samples. A sample that changes coverage is out of scope and is never averaged.</p>""" + "".join(charts) \
+        + _variance_shares(result["summary"], study.phases) + table(
         ["Phase", "Set", "In scope", "Nominal", "Mean shift", "SD", "SE of mean", "Variance", "P5", "P95"], rows) \
         + "</html>"
 

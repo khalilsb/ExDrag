@@ -25,6 +25,24 @@ python -m exdrag cases/example_case.yaml --strict -o results/lap
 
 The console prints each ledger row with its status, force and counts. Open `results/lap/summary.html` for the readable report. The folder holds six files, described under [outputs and replay](cases.md#outputs-and-replay): the report, the ledger, the result as JSON, the validated input, the coefficients used and a manifest of hashes.
 
+## Read the report
+
+`summary.html` answers where the drag is before you open a CSV. This is drag by zone from `cases/regional_cruise.yaml`:
+
+![Evaluated drag by zone, supplied and screening stacked](../figures/report_zones.svg)
+
+| Section | What it tells you |
+|---|---|
+| Totals and coverage | The evaluated subtotal, and how many rows are priced, held elsewhere, unresolved or missing |
+| Supplied and screening | How much of the subtotal comes from values you gave, and how much from screening methods |
+| Where the drag is | The same subtotal by zone and by method. Past ten bars the smallest are summed |
+| Open items | Every unresolved row with its zone, owner and reason, and every expected effect no row declares |
+| Contributions and excluded rows | Each row with its method, source and note |
+
+Printing the page gives one summary sheet: it lists the first eight open items and leaves the last section to `ledger.csv`.
+
+## Check and verify
+
 `python -m exdrag --check cases/example_case.yaml` [lists input errors](cases.md#check-before-running) without writing anything. `python -m exdrag --verify results/lap` confirms the folder is intact. `--strict` returns exit code 2 when coverage is incomplete, after writing the run.
 
 ## Choose an example

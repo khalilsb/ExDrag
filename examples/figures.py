@@ -11,6 +11,7 @@ from exdrag.boundary_layer import flat_plate
 from exdrag.conditions import Point
 from exdrag.methods.joints import effective_pressure
 from exdrag.profiles import inviscid_velocity, reduce_profile
+from exdrag.report import drag_chart
 from exdrag.roughness import rough_wall
 from exdrag.svg import AXIS, INK, MUTED, SERIES, Panel, bar_chart, heading, line_chart, num, svg
 
@@ -377,7 +378,15 @@ def footprint():
                "costs nothing.", [p], [heading("Lost laminar area: the union of trip footprints")])
 
 
-FIGURES = {"immersion.svg": immersion, "flat_plate.svg": plates,
+def report_zones():
+    """The run report's chart of the regional cruise case."""
+    from exdrag import evaluate, load_case
+    result = evaluate(load_case(CASES / "regional_cruise.yaml"))
+    return drag_chart([r for r in result["rows"] if r["action"] == "add" and r["counts"] is not None],
+                      "zone", ("t", "d"))
+
+
+FIGURES = {"report_zones.svg": report_zones, "immersion.svg": immersion, "flat_plate.svg": plates,
            "rough_wall.svg": roughness, "tolerance_ranges.svg": tornado, "profile_edge.svg": edge,
            "inventory_zones.svg": zones, "joint_profiles.svg": joints, "local_flow.svg": local_flow,
            "as_built.svg": as_built, "increments.svg": increments, "lap_trade.svg": lap_trade,
