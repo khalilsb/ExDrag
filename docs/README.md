@@ -16,6 +16,7 @@
 | **Theory** | [Force accounting](theory/accounting.md) | Follow how features become counts, coverage and comparisons |
 | | [Methods](theory/methods.md) | Check each correlation's equations, basis and limits |
 | | [Flow and atmosphere](theory/flow.md) | Check flight conditions, plates, profiles and roughness |
+| | [Study equations](theory/studies.md) | Check the ranking, sampling and as-built arithmetic |
 | | [Sources](theory/sources.md) | Trace the Hoerner readings and other references |
 | **Worked examples** | [ATR 42 joints](examples/atr42-joints.md) | Follow one aircraft-scale case by hand |
 | | [ATR 42 inventory](examples/atr42-inventory.md) | Review a 70-effect plan and its tolerance ranking |
@@ -23,6 +24,7 @@
 | | [ATR 42 uncertainty](examples/atr42-uncertainty.md) | See how stated uncertainty spreads the counts, by source kind and by source, and what a shared paint lot does |
 | | [ATR 42 as built](examples/atr42-as-built.md) | Rebuild one wing from measured readings, and see how firmly the readings fix it |
 | | [ATR 42 increment table](examples/atr42-increments.md) | Read a drag-increment table over altitude and Mach |
+| | [Filled review record](examples/review-record.md) | See the template completed for one limit change |
 | **Development** | [Architecture](development/architecture.md) | Find where a change belongs in the code |
 | | [Validation](development/validation.md) | See what has been checked and what remains open |
 | | [Release record](development/release-record.md) | See what each refactor and release was checked against |
@@ -35,7 +37,7 @@
 | You are | Read in this order |
 |---|---|
 | New to ExDrag | [Getting started](guide/getting-started.md) → [case format](guide/cases.md) → [inventory example](examples/atr42-inventory.md) → [full-aircraft input](guide/aircraft-inventory.md) → [studies](guide/studies.md) → [program workflow](guide/program-workflow.md) |
-| Checking the equations | [Force accounting](theory/accounting.md) → [flow and atmosphere](theory/flow.md) → [methods](theory/methods.md) → [sources](theory/sources.md) → [validation](development/validation.md) |
+| Checking the equations | [Force accounting](theory/accounting.md) → [flow and atmosphere](theory/flow.md) → [methods](theory/methods.md) → [study equations](theory/studies.md) → [sources](theory/sources.md) → [validation](development/validation.md) |
 | Changing the code | [Contributing](../CONTRIBUTING.md) → [architecture](development/architecture.md) → [validation](development/validation.md) → [release record](development/release-record.md) |
 
 ## Conventions used throughout

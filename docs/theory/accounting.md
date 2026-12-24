@@ -171,4 +171,4 @@ No individual zero is ever assigned to an included or unresolved key.
 
 ## Studies use the same rules
 
-Every study case is an ordinary case. Inventory, sensitivity, flow, uncertainty, as-built and increment studies call the same `evaluate`, the same matching rule (`exdrag/matching.py`) and the same per-effect differences. See [studies](../guide/studies.md) for the ranking and reconciliation equations.
+Every study case is an ordinary case. Inventory, sensitivity, flow, uncertainty, as-built and increment studies call the same `evaluate`, the same matching rule (`exdrag/matching.py`) and the same per-effect differences. The ranking, reconciliation and statistics they add are in [study equations](studies.md).

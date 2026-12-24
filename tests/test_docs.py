@@ -5,6 +5,8 @@ import unittest
 from pathlib import Path
 
 from examples.figures import FIGURES, build
+from exdrag import evaluate
+from exdrag.studies.plan import load_inventory
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIP = {".venv", "results", "dist", "build", ".git", "node_modules"}
@@ -69,6 +71,34 @@ class Links(unittest.TestCase):
         pages = [p.relative_to(ROOT / "docs").as_posix() for p in (ROOT / "docs").rglob("*.md")
                  if p.name != "README.md"]
         self.assertEqual([p for p in pages if f"({p})" not in index], [])
+
+
+class ReviewRecord(unittest.TestCase):
+    def test_filled_record_matches_the_cases_it_names(self):
+        page = (ROOT / "docs" / "examples" / "review-record.md").read_text(encoding="utf-8").replace("\u2212", "-")
+        plan = load_inventory(ROOT / "cases" / "atr42_inventory.yaml")
+        before, after = (evaluate(plan.build("cruise", name)) for name in ("nominal", "low"))
+        old, new = before["evaluated_subtotal"], after["evaluated_subtotal"]
+        for value in (f'{old["counts"]:.6f}', f'{new["counts"]:.6f}', f'{new["counts"] - old["counts"]:.6f}',
+                      f'{new["force_N"] - old["force_N"]:.5f}', f'{len(before["unresolved"])} rows are unresolved'):
+            self.assertIn(value, page)
+        rows = {r["effect"]: r for r in after["rows"]}
+        changes = {r["effect"]: rows[r["effect"]]["counts"] - r["counts"] for r in before["rows"]
+                   if r["counts"] is not None and rows[r["effect"]]["counts"] != r["counts"]}
+        # One table line per group: its keys, and their summed change.
+        listed = []
+        for line in page.splitlines():
+            keys = re.findall(r"`([a-z_A-Z]+\.[a-z_]+)`", line.split("|")[1]) if line.startswith("| `") else []
+            if keys:
+                listed += keys
+                self.assertIn(f'| {sum(changes[k] for k in keys):.6f} |', line)
+        self.assertEqual(sorted(listed), sorted(changes))
+        # The limitation it states: without the cowl finish rows, which critical onset zeroes.
+        cowl = sum(changes[k] for k in ("cowl_L.finish", "cowl_R.finish"))
+        self.assertIn(f'{sum(changes.values()) - cowl:.6f} counts', page)
+        for result in (before, after):
+            self.assertTrue(all(r["critical_onset_force_N"] == 0 for r in result["rows"]
+                                if r["effect"] in ("cowl_L.finish", "cowl_R.finish")))
 
 
 class Figures(unittest.TestCase):

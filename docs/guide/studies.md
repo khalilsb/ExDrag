@@ -63,13 +63,7 @@ A plan describes the aircraft once and compiles each phase and scenario to a cas
 
 **Assemblies.** Each instance qualifies every feature: instance `door_L` with feature `edge` and effect `leading_edge` gives row `door_L.edge` and key `door_L.leading_edge`. Explicit instance names keep keys stable when rows are reordered. Counts are per instance. Cooling circuits and stations keep global names.
 
-**Station proxies.** For each phase a proxy becomes an attached turbulent station at local speed $`U_e = r\,V_\infty`$:
-
-```math
-q_e = \tfrac12 \rho_\infty (r V_\infty)^2 .
-```
-
-A `plate_x_m` station recomputes the turbulent plate at that speed, density and viscosity. A `historical_edge_m` station keeps its thickness fixed.
+**Station proxies.** For each phase a proxy becomes an attached turbulent station at a stated ratio of the local speed to true airspeed. A `plate_x_m` station recomputes the turbulent plate at that speed, density and viscosity. A `historical_edge_m` station keeps its thickness fixed. See the [equations](../theory/studies.md#station-proxies).
 
 **Tolerances.** Supported dimensions are `signed_height_mm`, `height_mm`, `length_mm`, `ks_um` and `width_mm`. The nominal must equal the plan geometry. Each key and dimension may have one tolerance.
 
@@ -77,13 +71,7 @@ A `plate_x_m` station recomputes the turbulent plate at that speed, density and 
 
 ## Sensitivity ranking
 
-The sensitivity study keeps the plan's scenarios and adds `only_<group>_low` and `only_<group>_high` for each group. Within each phase, every group's sampled range is
-
-```math
-R_g = \max(0,\ \Delta_{low},\ \Delta_{high}) - \min(0,\ \Delta_{low},\ \Delta_{high}),
-```
-
-with $\Delta$ the change in evaluated counts from nominal. Groups are ranked by $R_g$. Equal ranges share a rank. Each side also gets a slope, $\Delta/(x_{limit}-x_{nominal})$, in counts per unit.
+The sensitivity study keeps the plan's scenarios and adds `only_<group>_low` and `only_<group>_high` for each group. Within each phase, groups are ranked by the range of drag counts their two limits and the nominal span. Equal ranges share a rank. Each side also gets a slope in counts per unit. See the [equations](../theory/studies.md#sensitivity-ranking).
 
 `rankings.csv` repeats the range with every rough wall under the [critical-onset](../theory/flow.md#rough-wall) closure: `low_` and `high_critical_onset_delta_counts`, `critical_onset_range_counts` and `critical_onset_rank`. `regime_dependent` is true for a group whose own range changes with the closure. If any group's alternative is unavailable, no group in that phase gets a critical-onset rank. The priced `rank` never uses the alternative. Inventory `matrix.csv` gains `critical_onset_counts` and `critical_onset_change_counts`.
 
@@ -113,16 +101,65 @@ flowchart LR
 
 Each entry is `kind: prescribed`, a proxy with `surface`, `region` and `source`; `kind: profile`, a clean SI velocity profile; or `kind: extracted`, a raw CFD line that ExDrag reduces and checks. `assignments` moves effect keys onto flow-study stations. Geometry, baseline, scope and operating point must not change across variants. The local flow alone differs.
 
+### The flow-study file
+
+| Field | Meaning |
+|---|---|
+| `version` | `"1"` |
+| `reference` | Identity of this set of flow assumptions, copied into each variant's `flow_reference` |
+| `assignments` | Effect key → station name, for effects that move onto a station of this file. May be `{}`. |
+| `surface` | Phase → station name → entry. Every plan phase needs a map, which may be `{}`. |
+| `powered` | Phase → station name → `prescribed` entry with `region: slipstream`, replacing a `surface` station of the same name. Every plan phase needs a map. |
+| `max_mesh_force_change_counts` | Optional, with a coarse line. See *Mesh dependence* below. |
+
+A complete file for the [ATR-scale plan](../../cases/atr42_inventory.yaml), moving one wing finish to a faster station:
+
+```yaml
+version: "1"
+reference: FLOW-A
+assignments:
+  wing_L.finish: wing_outboard
+surface:
+  climb: &surface
+    wing_outboard: {kind: prescribed, surface: Outboard upper wing, region: surface, source: Assumed outer flow, plate_x_m: 1.2, speed_ratio: 1.13}
+  cruise: *surface
+  descent: *surface
+powered: {climb: {}, cruise: {}, descent: {}}
+```
+
+| `prescribed` field | Meaning |
+|---|---|
+| `kind` | `prescribed` |
+| `surface`, `source` | Where the station is, and what the speed rests on |
+| `region` | `surface`, or `slipstream` under `powered` |
+| `plate_x_m` or `historical_edge_m` | Turbulent plate from an effective origin, or a fixed thickness. One of the two. |
+| `speed_ratio` | Local speed over true airspeed. Default 1. |
+| `drag_projection` | Default 1 |
+
 ### Supplying a velocity profile
 
-A profile is a wall-normal set of samples at one surface and operating point, with `kind: profile`, `state: attached_turbulent`, `surface` and `source`. Give at least four positions `y_m` and speeds `u_m_s` in SI, starting at the no-slip point $(0, 0)$, with edge `Ue_m_s`, `rho_kg_m3` and `mu_Pa_s`. Bind it to its condition with `operating_point_sha256`:
+A profile is a wall-normal set of samples at one surface and operating point.
+
+| `profile` field | Meaning |
+|---|---|
+| `kind`, `state` | `profile`, `attached_turbulent` |
+| `surface`, `source` | Where the profile is, and where it comes from |
+| `operating_point_sha256` | Binds it to the phase's condition, below |
+| `Ue_m_s`, `rho_kg_m3`, `mu_Pa_s` | Edge speed, density and viscosity, SI |
+| `y_m`, `u_m_s` | At least four wall distances and speeds, from the no-slip point $(0, 0)$ |
+| `smooth_tau_wall_Pa` | Optional. Smooth-wall shear for the rough-wall method. |
+| `dp_ds_Pa_m` | Optional. Streamwise pressure gradient, positive when pressure rises downstream. Reported, not applied. |
+| `drag_projection` | Default 1 |
+| `applicability` | Required with a wall shear or a nonzero gradient |
+
+Get the binding hash from the plan:
 
 ```python
 from exdrag.studies.local_flow import operating_point_digest
 operating_point_digest(plan.points["cruise"], plan.baseline.S_ref_m2)
 ```
 
-Speeds must not decrease and must end exactly at $U_e$. The second sample must lie below $`0.99\,U_e`$ and the second-to-last at or above it, so the 99% point is bracketed inside the profile. The reduction is described in [flow and atmosphere](../theory/flow.md#supplied-velocity-profiles). Optional `smooth_tau_wall_Pa` supplies the smooth-wall shear for the rough-wall method. Optional `dp_ds_Pa_m` records the streamwise pressure gradient, positive when pressure rises downstream. It is reported as a diagnostic and not applied to any correlation. A shear or a nonzero gradient requires an `applicability` statement.
+Speeds must not decrease and must end exactly at $U_e$. The second sample must lie below $`0.99\,U_e`$ and the second-to-last at or above it, so the 99% point is bracketed inside the profile. The reduction is described in [flow and atmosphere](../theory/flow.md#supplied-velocity-profiles).
 
 ### Supplying an extracted CFD line
 
@@ -149,8 +186,9 @@ tail:
   fallback: {plate_x_m: 0.75, speed_ratio: 0.95}
 ```
 
-| Field | Meaning |
+| `extracted` field | Meaning |
 |---|---|
+| `kind`, `state`, `surface`, `source`, `operating_point_sha256` | As for a profile, with `kind: extracted` |
 | `length_scale_m`, `velocity_scale_m_s` | Required. SI = value × scale for `y`, and for `u` and `v`. |
 | `pressure_scale_Pa`, `pressure_offset_Pa` | Required with `p` or `tau_wall`. SI pressure = value × scale + offset. Shear uses the scale only. |
 | `rho_kg_m3` or `density_scale_kg_m3` | Constant SI density, or the scale for `rho` samples. One or the other. |

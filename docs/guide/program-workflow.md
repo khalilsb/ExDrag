@@ -106,6 +106,15 @@ after_counts: 250.5
 evidence: Synthetic matched mesh A and B example
 ```
 
+| Bridge field | Meaning |
+|---|---|
+| `version` | `"1"` |
+| `before_input_sha256`, `after_input_sha256` | `input_sha256` from each run's `report.json`. A bridge for other runs, or in the wrong order, is refused. |
+| `before_counts`, `after_counts` | Signed baseline counts on the common reference area |
+| `evidence` | Where the two baseline numbers come from |
+
+Every field is required.
+
 `python -m exdrag --compare A B --bridge baseline.yaml` then reports a reconstructed change of zero. `test_transfer_needs_bound_evidence_and_preserves_total` in [`test_comparison.py`](../../tests/test_comparison.py) checks this and the rejection of reversed hashes.
 
 ### Example: a manufacturing trade
