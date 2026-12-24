@@ -1,5 +1,9 @@
 # Release history
 
+## Unreleased
+
+- A test holds `docs/case.schema.json` to the case model.
+
 ## 0.13.0 · Run report, study charts, strut shape
 
 **A one-page run report, two study charts, and a strut shape for blade antennas, masts and probe stems, catalog 2026.12.5.** Existing inputs need no change, and no existing drag value changed. The case schema (0.3) and inventory plan (2) keep their versions.

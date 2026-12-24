@@ -1,11 +1,12 @@
 """Documentation integrity: relative links and anchors resolve, and figures match the code."""
+import json
 import re
 import tempfile
 import unittest
 from pathlib import Path
 
 from examples.figures import FIGURES, build
-from exdrag import evaluate
+from exdrag import Case, evaluate
 from exdrag.studies.plan import load_inventory
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -71,6 +72,29 @@ class Links(unittest.TestCase):
         pages = [p.relative_to(ROOT / "docs").as_posix() for p in (ROOT / "docs").rglob("*.md")
                  if p.name != "README.md"]
         self.assertEqual([p for p in pages if f"({p})" not in index], [])
+
+
+def portable(node):
+    """A JSON schema without the entries that only some supported Pydantic versions write."""
+    if isinstance(node, list):
+        return [portable(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    out = {}
+    for key, value in node.items():
+        if key == "minLength" or (key == "additionalProperties" and value is True) or (key == "enum" and "const" in node):
+            continue
+        value = portable(value)
+        if key != "propertyNames" or value:
+            out[key] = value
+    return out
+
+
+class CaseSchema(unittest.TestCase):
+    def test_committed_schema_matches_the_case_model(self):
+        committed = json.loads((ROOT / "docs" / "case.schema.json").read_text(encoding="utf-8"))
+        self.assertEqual(portable(committed), portable(Case.model_json_schema()),
+                         "docs/case.schema.json is stale: regenerate it as CONTRIBUTING.md describes")
 
 
 class ReviewRecord(unittest.TestCase):
