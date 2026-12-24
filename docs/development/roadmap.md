@@ -6,7 +6,7 @@ At every design review the program needs three answers. Which physical features 
 
 This page states what is released, what makes a buildup complete, and what is left. Each row links to its [issue](https://github.com/khalilsb/ExDrag/issues) and [milestone](https://github.com/khalilsb/ExDrag/milestones). Dates, acceptance tolerances and ownership belong to the program.
 
-## Status · 0.11.0
+## Status · 0.12.0
 
 | Capability | Since | Limit |
 |---|---|---|
@@ -95,7 +95,8 @@ Gap pricing is already blocked on this search: the cruise groove at $e/\delta = 
 | Release | Milestone | Content |
 |---|---|---|
 | 0.11.0 | [Docs, plots and report](https://github.com/khalilsb/ExDrag/milestones) | Docs corrections and structure, charts and the comparison page, result figures, this roadmap |
-| 0.12.0 | [Full-aircraft input](https://github.com/khalilsb/ExDrag/milestones) | Check command, shared table reader, workbook input |
+| 0.12.0 | [Full-aircraft input](https://github.com/khalilsb/ExDrag/milestones) | Check command, shared table reader, workbook input, generic fitting shapes |
+| 0.13.0 | [Report and docs follow-ups](https://github.com/khalilsb/ExDrag/milestones) | Remaining docs structure ([#56](https://github.com/khalilsb/ExDrag/issues/56)) and report work ([#57](https://github.com/khalilsb/ExDrag/issues/57)) |
 
 ## Program milestones
 
