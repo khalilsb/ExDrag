@@ -1,8 +1,13 @@
 # Release history
 
-## Unreleased
+## 0.13.0 · Run report, study charts, strut shape
 
-**A one-page run report, two study charts, and a strut shape for blade antennas, masts and probe stems, catalog 2026.12.5.** Existing inputs need no change, and no existing drag value changed.
+**A one-page run report, two study charts, and a strut shape for blade antennas, masts and probe stems, catalog 2026.12.5.** Existing inputs need no change, and no existing drag value changed. The case schema (0.3) and inventory plan (2) keep their versions.
+
+### Migration from 0.12
+
+- Inputs need no change. Every ledger and CSV table from the example runs is byte-identical to 0.12.0. `catalog.json` gains the `strut` card and the catalog version, `summary.html` and the uncertainty pages have the new content below, and the other files change only by the version strings and file hashes.
+- 0.12 case folders, comparison folders and uncertainty study folders, with or without measurements, verify under 0.13. Inventory, sensitivity, flow, as-built and increment study folders replay their cases, which carry the package and catalog versions, so verify them with 0.12.0.
 
 ### Added
 
@@ -14,6 +19,10 @@
 
 - Printing `summary.html` now gives one summary page: the first eight open items, and no row tables. `ledger.csv` holds every row.
 - Unresolved rows moved from the excluded table of `summary.html` to its open items. Charts there sum the smallest bars past ten.
+
+### Fixed
+
+- `docs/case.schema.json` now lists the `strut` type.
 
 ### Documentation
 

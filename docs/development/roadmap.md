@@ -6,7 +6,7 @@ At every design review the program needs three answers. Which physical features 
 
 This page states what is released, what makes a buildup complete, and what is left. Each row links to its [issue](https://github.com/khalilsb/ExDrag/issues) and [milestone](https://github.com/khalilsb/ExDrag/milestones). Dates, acceptance tolerances and ownership belong to the program.
 
-## Status · 0.12.0
+## Status · 0.13.0
 
 | Capability | Since | Limit |
 |---|---|---|
@@ -33,6 +33,7 @@ This page states what is released, what makes a buildup complete, and what is le
 | Repeats, guard bands from computed repeatability, area weights, representativeness | 0.10 | — |
 | Gap widths checked against limits | 0.10 | Checked, not priced: no gap method takes a measured width |
 | Charts in run, study and comparison pages; result figures in the docs | 0.11 | — |
+| [Run report](../guide/getting-started.md#read-the-report): supplied and screening split, open items, one-page print | 0.13 | The as-built readings have no chart |
 | [Check command](../guide/cases.md#check-before-running) for cases and plans | 0.12 | Skips the isolated limits a ranking adds |
 | [Full-aircraft input](../guide/aircraft-inventory.md) from an Excel workbook or CSV tables | 0.12 | Phase station overrides and station reassignments have no sheet |
 
@@ -98,7 +99,7 @@ Gap pricing is already blocked on this search: the cruise groove at $e/\delta = 
 |---|---|---|
 | 0.11.0 | [Docs, plots and report](https://github.com/khalilsb/ExDrag/milestones) | Docs corrections and structure, charts and the comparison page, result figures, this roadmap |
 | 0.12.0 | [Full-aircraft input](https://github.com/khalilsb/ExDrag/milestones) | Check command, shared table reader, workbook input, generic fitting shapes |
-| 0.13.0 | [Report and docs follow-ups](https://github.com/khalilsb/ExDrag/milestones) | Remaining docs structure ([#56](https://github.com/khalilsb/ExDrag/issues/56)) and report work ([#57](https://github.com/khalilsb/ExDrag/issues/57)) |
+| 0.13.0 | [Report and docs follow-ups](https://github.com/khalilsb/ExDrag/milestones) | One-page run report and study charts ([#57](https://github.com/khalilsb/ExDrag/issues/57)), study equations and field tables ([#56](https://github.com/khalilsb/ExDrag/issues/56)), strut shape |
 
 ## Program milestones
 
