@@ -3,8 +3,8 @@
   "baseline": "flat_plate",
   "boundary_layers": {},
   "case": "step_interpolation",
-  "catalog_sha256": "8851fd163469fbbf64a45cb2cdc68df522c2af5473f7bf85920bbed0ed96fcbe",
-  "catalog_version": "2026.12.4",
+  "catalog_sha256": "8a3c310ba9cc002e2c12b9a540ab4ccb0e3de59cba06c6613c5dc3619ac7d19d",
+  "catalog_version": "2026.12.5",
   "coverage": "declared_scope_only",
   "critical_onset_subtotal": {
     "counts": 0.011999999999999997,
@@ -21,7 +21,7 @@
   "flight_state": null,
   "input_sha256": "ab163a7f702ebeea5408d75c0d524e7c2980d6a7166a504bac2f4d35d12dd2ae",
   "missing_effects": [],
-  "package_version": "0.12.0",
+  "package_version": "0.13.0.dev0",
   "q_inf_Pa": 5000.0,
   "rows": [
     {

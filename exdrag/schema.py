@@ -285,6 +285,15 @@ class Blister(Record):
     height_m: Positive
 
 
+class Strut(Record):
+    """A streamline strut standing on the surface: a blade antenna, mast or probe stem."""
+    type: Literal["strut"]
+    chord_m: Positive
+    thickness_m: Positive
+    height_m: Positive
+    build: Literal["fabricated", "smooth"] = "fabricated"
+
+
 class Cooling(Record):
     type: Literal["cooling_stream"]
     circuit_id: Key
@@ -309,7 +318,7 @@ class Unmodeled(Record):
 
 
 Geometry = Annotated[Union[Lap, Joint, SheetJoint, Groove, GrooveCurve, CircularCavity, Rivet, TabulatedStep, Finish, RoughFinish, Strip,
-                           WallBody, Rod, Dome, Blister, Cooling, Installed, Unmodeled], Field(discriminator="type")]
+                           WallBody, Rod, Dome, Blister, Strut, Cooling, Installed, Unmodeled], Field(discriminator="type")]
 
 
 class Feature(Record):

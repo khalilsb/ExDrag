@@ -78,7 +78,11 @@ Read from the page images of the same scan. The catalog holds the sources named 
 | 3-11, Fig. 18 and Eq. 23 | Wires, cables and cylinders inclined to the flow. Read twice, the second time blind: 22 markers agree within 0.007 in $C_D$. Below 20° the symbols merge and are not used. | `hoerner_inclined_rod` |
 | 5-9, Fig. 17 | Round heads below $10^4$ and above $10^5$, converted to frontal area and effective pressure at the figure's $d/x = 0.005$ with $\delta/x = 0.015$. That $\delta/x$ is inferred: it reproduces the drawn subcritical line of Fig. 16. No hemisphere point reaches the 0.09 line of Fig. 16, so 0.09 is not used. | `hoerner_round_dome` |
 | 8-4, Fig. 10 | Streamline fairings on a plane wall and on fuselages. Read twice: 16 markers agree within 0.001. Converted to effective pressure at each series' printed $h/\delta$; the two points near $l/h = 8$ are averaged. | `hoerner_blister`; the fuselage points are comparison only |
-| 15-8, Fig. 9 | Half-streamline sheet-metal antenna rods against Mach, clamped to a balance, hand-made, $R_c$ from $10^5$ to $5 \cdot 10^5$ | Background. No wall or boundary layer, so not an installed antenna. |
+| 15-8, Fig. 9 | Half-streamline sheet-metal antenna rods against Mach, clamped to a balance, hand-made, $R_c$ from $10^5$ to $5 \cdot 10^5$ | `hoerner_streamline_strut` build factor, from rods 6, 8 and 9 at Mach 0.5 and below (nine readings, each read twice). No wall or boundary layer, so the factor covers the section only. |
+| 6-6, Eq. 6 | Profile drag of strut and airfoil sections with turbulent boundary layers and thickness near 30% chord, $C_{Ds} = 2C_f\,(1 + 2t/c + 60(t/c)^4)$ on chord × span; Fig. 5 shows the data to $t/c = 0.4$. | `hoerner_streamline_strut` |
+| 2-5, Eq. 26 | Turbulent friction of a plate, $1/\sqrt{C_f} = 3.46\log R - 5.6$, within 2% of Schoenherr. | `hoerner_streamline_strut` |
+| 8-10, Eqs. 11–12 and Fig. 23 | Drag of the junction of a strut with a plane wall, at $\delta/c$ about 0.1. | `hoerner_streamline_strut`, positive term only |
+| NACA TN 480, Fig. 3 | Streamline wires. The thin strut-type wire, converted from the square root of its section area: one point at Mach about 0.5, read twice: 1.16 to 1.2 times Eq. 6 at $Re_c \approx 10^5$. Points at higher Mach are not used. | Held-back check of Eq. 6 |
 
 ## Before adopting a further correlation
 

@@ -28,6 +28,7 @@ with $q$ and $A$ on the source's own basis, and $p$ the station's `drag_projecti
 | `rod` | `hoerner_rod_v1` | $q_{eff}(h)$, $h = l\sin\alpha$ | $d\,l$ | $1.1\sin^3\alpha + 0.02$ | Hoerner III Fig. 18 |
 | `dome` | `hoerner_dome_v1` | $q_{eff}(h)$ | frontal, a circular segment | table in $h/d$ and Reynolds number | Hoerner V Fig. 17 |
 | `blister` | `hoerner_blister_v1` | $q_{eff}(h)$ | frontal, $\pi b h/4$ | table in $l/h$ | Hoerner VIII Fig. 10 |
+| `strut` | `hoerner_strut_v1` | $q_{eff}(h)$; $q_e$ at the junction | $c\,h$; $t^2$ at the junction | section and junction, [below](#generic-shapes-for-fittings) | Hoerner VI Eq. 6, VIII Eq. 12 |
 | `finish_patch` | `finish_delta_v1` | $q_e$ | wetted area | $C_{f} - C_{f,0}$ | user data |
 | `rough_wall` | `rough_wall_v1` | $q_e$ | wetted area | $C_f(k_s) - C_f(k_{s,0})$ | [flow](flow.md#rough-wall) |
 | `transition_strip` | `transition_strip_v2` | $q_e$ | lost laminar area | $\Delta C_f$ | user data |
@@ -114,15 +115,16 @@ This is plane-wall drag. It excludes interference with the parent body: on a fus
 
 ### Generic shapes for fittings
 
-Few open reports measure a modern antenna or light, so ExDrag prices the nearest simple shape. All three use the wall-body pressure law above, require attached turbulent flow and exclude interference with the parent body.
+Few open reports measure a modern antenna or light, so ExDrag prices the nearest simple shape. All four use the wall-body pressure law above, require attached turbulent flow and exclude interference with the parent body.
 
 | Fitting | Type | Domain |
 |---|---|---|
 | Whip or rod antenna | `rod` | $\alpha$ 20° to 90°, $l/d \ge 10$, $Re_d$ $10^3$ to $2 \cdot 10^5$ |
 | Beacon or dome light | `dome` | $h/d$ 0.2 to 0.5, $h/\delta$ 0.066 to 4.4 |
 | Faired light or small radome | `blister` | $l/h$ 3.99 to 11.9, $b/h$ 2 to 4, $h/\delta$ 0.2 to 7.4 |
+| Blade antenna, mast or probe stem | `strut` | $t/c$ 0.05 to 0.40, $Re_c$ $10^5$ to $10^7$, $h/\delta \ge 0.14$ |
 
-`rod` and `dome` need the station's speed and viscosity, so give it a `flat_plate` or `smooth_wall`. Their Reynolds number uses the diameter and the effective speed $\sqrt{q_{eff}/q_e}\,U_e$.
+`rod`, `dome` and `strut` need the station's speed and viscosity, so give it a `flat_plate` or `smooth_wall`. Their Reynolds number uses the diameter, or the chord of a strut, and the effective speed $\sqrt{q_{eff}/q_e}\,U_e$.
 
 **Rod.** The drag follows the velocity component normal to the axis, at angle $\alpha$ to the flow:
 
@@ -146,6 +148,23 @@ The dome tests cover $h/\delta$ 0.067 to 0.17 only. From there to 4.4 the method
 
 **Blister.** A streamline fairing with a half-elliptical cross-section. The coefficient falls from 0.061 at $l/h = 3.99$ to 0.042 at 11.9 on a plane wall. The same figure shows higher drag on fuselages, 0.179 at $l/h = 5.67$. The note quotes that value for comparison; it is never summed.
 
+**Strut.** A streamline section standing on the wall, thickest near 30% of its chord. Give the mean streamwise chord $c$, the mean maximum thickness $t$ and the exposed height $h$.
+
+```math
+D_1 = \left[ q_{eff}\,c\,h\;k_b\,2C_f\left(1 + 2\frac{t}{c} + 60\left(\frac{t}{c}\right)^{4}\right) + q_e\,0.75\,\frac{t}{c}\,t^2 \right] p,
+\qquad \frac{1}{\sqrt{C_f}} = 3.46\log_{10} Re_c - 5.6 .
+```
+
+| `build` | $k_b$ | Use for |
+|---|---|---|
+| `fabricated` (default) | 1.3 | A blade as fitted |
+| `smooth` | 1.0 | A machined section held true to shape |
+
+- **The 1.3** is the median of nine readings, to Mach 0.5, on three sheet-metal antenna rods (Hoerner XV Fig. 9, $t/c = 0.2$, $Re_c$ 1.3 to 2.1 × 10⁵), which lie between 1.0 and 1.7 times the equation. A fourth, thickest near three quarters of its chord, lies at 3.3 to 4.3 and is left out. No independent test checks the factor.
+- **The section equation** has one check: a strut-type wire at $Re_c \approx 10^5$ and Mach about 0.5 (NACA TN 480) measures 1.16 to 1.2 times it, so the equation may be low near that Reynolds number.
+- **The junction** is Hoerner's Eq. 12, $\Delta D/(q\,t^2) = 0.75\,t/c - 0.0003/(t/c)^2$, without its second term. That term, about $-0.0003\,c^2$ of drag area, is what the slow air at the wall removes at the tests' $\delta/c \approx 0.1$, and the wall-body law already takes it off the section. Eq. 11 prints 0.8 for the first term's constant; ExDrag uses the 0.75 of Eq. 12 and Fig. 23.
+- **Limits.** The row's note gives $\delta/c$; the junction tests sit near 0.1. A tapered blade uses its mean thickness at the junction, which understates that term. There is no upper limit on $h/\delta$, as for the rod. No relief is taken for sweep, the free tip is not counted, and compressibility is not modeled (Mach 0.5 and below).
+
 **Example.** On the `fuselage` station of [`aircraft_inventory.yaml`](../../cases/aircraft_inventory.yaml), with $S_{ref} = 60\ \mathrm{m^2}$:
 
 | Shape | Size | Drag area, cm² | Counts |
@@ -154,6 +173,9 @@ The dome tests cover $h/\delta$ 0.067 to 0.17 only. From there to 4.4 the method
 | `rod`, 45° | 6 mm × 400 mm | 9.62 | 0.160 |
 | `dome` | 80 mm diameter, 40 mm high | 4.08 | 0.068 |
 | `blister` | 320 × 120 × 40 mm | 1.56 | 0.026 |
+| `strut`, fabricated | chord 200, thickness 24, height 250 mm | 7.46 | 0.124 |
+| `strut`, smooth | chord 200, thickness 24, height 250 mm | 5.86 | 0.098 |
+| `strut`, smooth | chord 60, thickness 12, height 100 mm | 1.17 | 0.020 |
 
 ## Surfaces and transition
 

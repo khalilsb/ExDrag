@@ -21,6 +21,7 @@ This page states what is released, what makes a buildup complete, and what is le
 | [Critical-onset comparison](../theory/flow.md#rough-wall) for rough walls | 0.5 | Comparison only until coupon data decide the onset ([#6](https://github.com/khalilsb/ExDrag/issues/6)) |
 | [Bodies on walls](../theory/methods.md#bodies-on-walls) | 0.6 | Plane-wall drag; no interference with the parent body |
 | [Generic shapes for fittings](../theory/methods.md#generic-shapes-for-fittings): rod, dome, blister | 0.12 | Plane-wall drag; no interference with the parent body |
+| [Strut shape](../theory/methods.md#generic-shapes-for-fittings) for blade antennas, masts and probe stems | 0.13 | Junction term tested near $\delta/c = 0.1$; no interference with the parent body |
 | [Transition footprint union](../theory/methods.md#surfaces-and-transition) (schema 0.3) | 0.6 | Uniform strip; the band includes any wedge spread |
 | [As-built rebuild](../guide/as-built.md) from readings, linked to drawing revision and station | 0.6 | Link checked only where the plan has a tolerance |
 | [Seeded uncertainty](../guide/uncertainty.md) by kind and source, with convergence | 0.6 | Example distributions are synthetic |
@@ -48,7 +49,7 @@ The 39 checklist rows, by family, against what prices them today:
 | Panel | 8 | The steps around a panel | Gaps over a range of widths ([#63](https://github.com/khalilsb/ExDrag/issues/63)) |
 | Control gap | 5 | `groove_curve` with matched supplied data only | Hinge and side gaps under lift ([#63](https://github.com/khalilsb/ExDrag/issues/63)) |
 | Fastener | 1 | `brazier_head` | Flush, countersunk, recessed heads and screws ([#64](https://github.com/khalilsb/ExDrag/issues/64)) |
-| Fitting | 6 | `rod`, `dome`, `blister` and `wall_body` on a plane wall, `installed_area` from a matched test | Blade antennas and masts, probes and booms, wicks, wipers; interference with the parent body ([#65](https://github.com/khalilsb/ExDrag/issues/65)) |
+| Fitting | 6 | `strut`, `rod`, `dome`, `blister` and `wall_body` on a plane wall, `installed_area` from a matched test | Probe heads and booms, wicks, wipers; interference with the parent body ([#65](https://github.com/khalilsb/ExDrag/issues/65)) |
 | Finish | 3 | `rough_wall`, `finish_patch` | Onset review ([#6](https://github.com/khalilsb/ExDrag/issues/6)) |
 | Cavity | 1 | `cavity_curve` with supplied data | A published default |
 | Wave, ridge, vent, leak | 4 | Nothing | All four ([#66](https://github.com/khalilsb/ExDrag/issues/66)) |

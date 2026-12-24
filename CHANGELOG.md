@@ -1,5 +1,13 @@
 # Release history
 
+## Unreleased
+
+**A strut shape for blade antennas, masts and probe stems, catalog 2026.12.5.** Existing inputs need no change, and no existing drag value changed.
+
+### Added
+
+- [`strut`](docs/theory/methods.md#generic-shapes-for-fittings): a streamline section on a wall, from `chord_m`, `thickness_m`, `height_m` and `build`. The section drag is multiplied by 1.3 for a `fabricated` blade (the default, from tests of sheet-metal antenna rods) or 1.0 for a `smooth` one, and the wall junction is added. It excludes interference with the parent body. It needs a station with speed and viscosity. Input tables take `chord_mm` and `thickness_mm`.
+
 ## 0.12.0 · Full-aircraft input, fitting shapes, check command
 
 **Workbook input, new geometry types, a check command and catalog 2026.12.4.** Existing inputs need no change, and no existing drag value changed. The case schema (0.3) and inventory plan (2) keep their versions: inputs are only relaxed.
