@@ -31,15 +31,20 @@ def _locate(data, loc):
     return [".".join(path) for path in (owner, field) if path]
 
 
+def message(error):
+    """What one validation error says, with the value refused where it is a single one."""
+    text = error["msg"].removeprefix("Value error, ")
+    if error["type"] != "value_error" and isinstance(error.get("input"), (str, int, float)):
+        text += f", got {error['input']!r}"
+    return text
+
+
 def problems(exc, data=None):
     """Plain lines for a failure to load or validate. data is the input the failing model was built from."""
     if isinstance(exc, ValidationError):
         for error in exc.errors():
             where = _locate(data, error["loc"])
-            message = error["msg"].removeprefix("Value error, ")
-            if error["type"] != "value_error" and isinstance(error.get("input"), (str, int, float)):
-                message += f", got {error['input']!r}"
-            for line in message.split("\n"):
+            for line in message(error).split("\n"):
                 yield ": ".join([*where, line])
     elif isinstance(exc, yaml.MarkedYAMLError) and exc.problem_mark:
         yield f"Line {exc.problem_mark.line + 1}: {exc.problem}"

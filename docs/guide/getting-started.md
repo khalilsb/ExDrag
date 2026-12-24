@@ -13,6 +13,8 @@ python -m pip install -e ".[dev]"   # dev adds the lint tool used by the tests a
 python -m unittest discover -s tests
 ```
 
+To [read `.xlsx` input tables](aircraft-inventory.md), add the `excel` extra: `python -m pip install -e ".[excel]"`.
+
 **Windows without a terminal.** Double-click `Run_ExDrag.cmd`. It creates `.venv`, installs the project, runs the nine-case ATR-scale matrix and opens `results/atr42_matrix/index.html`. The first run needs access to a package index. A frozen copy of that report is in [`sample_outputs/atr42_matrix`](../../sample_outputs/atr42_matrix/index.html).
 
 ## Run one case
@@ -74,5 +76,6 @@ assert verify_results("results/python-lap") == result
 ## Next steps
 
 - Write your own case with the [case format](cases.md).
+- Enter a whole aircraft as [workbook or CSV tables](aircraft-inventory.md).
 - Set up a controlled study with the [program workflow](program-workflow.md).
 - Check whether a method applies with [methods](../theory/methods.md).

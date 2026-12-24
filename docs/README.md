@@ -4,6 +4,7 @@
 |---|---|---|
 | **Guide** | [Getting started](guide/getting-started.md) | Install, run a case, read the output |
 | | [Case format](guide/cases.md) | Write a case: fields, units, ownership, outputs |
+| | [Full-aircraft input](guide/aircraft-inventory.md) | Enter a whole aircraft as a workbook or CSV tables, from the survey checklist to a plan |
 | | [Studies](guide/studies.md) | Run inventory plans, sensitivity rankings, local-flow variants and increment tables; commands and outputs for every study |
 | | [Uncertainty studies](guide/uncertainty.md) | State distributions and read the spread by source |
 | | [As-built studies](guide/as-built.md) | Rebuild a measured article, with bias, guard bands, repeats and area weights |
@@ -33,7 +34,7 @@
 
 | You are | Read in this order |
 |---|---|
-| New to ExDrag | [Getting started](guide/getting-started.md) → [case format](guide/cases.md) → [inventory example](examples/atr42-inventory.md) → [studies](guide/studies.md) → [program workflow](guide/program-workflow.md) |
+| New to ExDrag | [Getting started](guide/getting-started.md) → [case format](guide/cases.md) → [inventory example](examples/atr42-inventory.md) → [full-aircraft input](guide/aircraft-inventory.md) → [studies](guide/studies.md) → [program workflow](guide/program-workflow.md) |
 | Checking the equations | [Force accounting](theory/accounting.md) → [flow and atmosphere](theory/flow.md) → [methods](theory/methods.md) → [sources](theory/sources.md) → [validation](development/validation.md) |
 | Changing the code | [Contributing](../CONTRIBUTING.md) → [architecture](development/architecture.md) → [validation](development/validation.md) → [release record](development/release-record.md) |
 

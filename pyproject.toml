@@ -12,6 +12,7 @@ dependencies = ["PyYAML>=6,<7", "pydantic>=2.8,<3"]
 
 [project.optional-dependencies]
 dev = ["pyflakes>=3"]
+excel = ["openpyxl>=3.1,<4"]
 
 [project.scripts]
 exdrag = "exdrag.cli:main"

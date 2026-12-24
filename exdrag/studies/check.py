@@ -7,9 +7,16 @@ from .plan import Inventory
 
 def check_plan(path):
     """(errors, open items, feature rows) of an inventory plan file."""
-    data = None
     try:
         data = load_data(path)
+    except ERRORS as exc:
+        return list(problems(exc)), [], 0
+    return check_data(data)
+
+
+def check_data(data):
+    """The same for a plan already loaded."""
+    try:
         plan = Inventory.model_validate(data)
     except ERRORS as exc:
         return list(problems(exc, data)), [], 0

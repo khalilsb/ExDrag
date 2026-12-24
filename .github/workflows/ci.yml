@@ -20,6 +20,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e ".[dev]"
+      # One job reads .xlsx workbooks. The others show the package works without openpyxl.
+      - if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        run: python -m pip install -e ".[excel]"
       - run: python -m unittest discover -s tests
       - run: python -m pyflakes exdrag examples tests
       - name: Reference case

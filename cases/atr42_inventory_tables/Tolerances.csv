@@ -1,0 +1,8 @@
+name,effects,dimension,low,nominal,high,drawing_revision,inspection_station,scenario.low,scenario.nominal,scenario.high
+rings,body.rings,signed_height_mm,0.6,0.8,1.0,DEMO-BARREL-A,Partial ring transverse sections,low,,high
+doors,door_L.leading_edge; door_R.leading_edge,signed_height_mm,0.4,0.6,0.8,DEMO-DOOR-A,Forward jambs,low,,high
+covers,access_L.laps; access_R.laps,signed_height_mm,0.4,0.5,0.6,DEMO-COVER-A,Six cover leading edges per wing,low,,high
+tail_panels,tail_L.inspection_lap; tail_R.inspection_lap,signed_height_mm,0.2,0.3,0.4,DEMO-TAIL-A,Horizontal tail inspection edges,low,,high
+cowl_joints,cowl_L.joint; cowl_R.joint,signed_height_mm,0.3,0.5,0.7,DEMO-COWL-A,Transverse panel joint,low,,high
+cowl_finish,cowl_L.finish; cowl_R.finish,ks_um,5,10,20,DEMO-COATING-A,Equivalent sand-grain input for smooth-shell patch,low,,high
+flap_gaps,controls_L.flap_hinge; controls_R.flap_hinge,width_mm,4.0,5.0,6.0,DEMO-FLAP-A,"Stowed flap hinge line, five spanwise stations",,,

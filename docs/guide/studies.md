@@ -41,11 +41,13 @@ flowchart TB
 
 `exdrag-study check plan.yaml` builds every phase and scenario, writes nothing, and lists every error by feature, tolerance or station. A line that holds for only some cases ends in `[phase.scenario and n more]`. Exit codes are as for [`--check`](cases.md#check-before-running). It covers the plan's own scenarios, not the isolated limits that the sensitivity and flow studies add, so one of those can still be refused.
 
+`exdrag-study template` and `exdrag-study import` turn [workbook or CSV tables](aircraft-inventory.md) into a plan.
+
 `exdrag-study <study> --verify out`, with no plan or `-o`, checks every hash, recompiles the saved plan, replays each case and reproduces the tables. `python -m exdrag.studies` is the same command. The `examples.atr42_*` runners call these with the ATR-scale inputs.
 
 ## Inventory plans
 
-A plan describes the aircraft once and compiles each phase and scenario to a case. See [`atr42_inventory.yaml`](../../cases/atr42_inventory.yaml).
+A plan describes the aircraft once and compiles each phase and scenario to a case. See [`atr42_inventory.yaml`](../../cases/atr42_inventory.yaml), or enter the plan as [tables](aircraft-inventory.md).
 
 | Field | Meaning |
 |---|---|

@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-**New geometry types, a check command and catalog 2026.12.4.** Existing inputs need no change, and no existing drag value changed. The case schema (0.3) and inventory plan (2) keep their versions: inputs are only relaxed.
+**Workbook input, new geometry types, a check command and catalog 2026.12.4.** Existing inputs need no change, and no existing drag value changed. The case schema (0.3) and inventory plan (2) keep their versions: inputs are only relaxed.
 
 ### Added
+
+- [Full-aircraft input](docs/guide/aircraft-inventory.md): `exdrag-study template` writes blank tables and `exdrag-study import` turns an Excel workbook or a folder of CSV files into `plan.yaml`, refusing any cell it cannot read by sheet, row and column. Workbooks need the new `excel` extra (`openpyxl`); CSV folders need nothing more.
 
 - `python -m exdrag --check case.yaml` and `exdrag-study check plan.yaml` list every input error by feature, write nothing, and exit 1 when there are errors.
 

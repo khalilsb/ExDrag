@@ -35,6 +35,7 @@ The 0.6 mm aft-facing lap gives **3.222796 N**, **0.0006445593 m²** and **0.107
 | List every input error before running | `python -m exdrag --check case.yaml`, `exdrag-study check plan.yaml` |
 | Check a saved run has not changed | `python -m exdrag --verify folder` |
 | Compare two saved runs by physical effect | `python -m exdrag --compare before after -o folder` |
+| [Enter a whole aircraft as a workbook or CSV tables](docs/guide/aircraft-inventory.md) | `exdrag-study template -o aircraft.xlsx`, `exdrag-study import aircraft.xlsx -o plan` |
 | Run every phase and scenario of an inventory plan | `exdrag-study inventory plan.yaml -o folder` |
 | Rank manufacturing tolerances one at a time | `exdrag-study sensitivity plan.yaml -o folder` |
 | Repeat the ranking under prescribed local flow | `exdrag-study flow plan.yaml flow.yaml -o folder` |

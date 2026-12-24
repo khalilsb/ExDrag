@@ -1,0 +1,11 @@
+field,value
+id,atr42_inventory
+configuration,"ATR 42-600 scale demonstrator, clean, gear retracted, full aircraft"
+applicability,Illustrative assumptions only. No measured installations or performance validation.
+geometry_revision,DEMO-A
+scope_reference,SURVEY-39-A
+flow_reference,ISA-FREESTREAM-PLATE-A
+baseline_id,smooth_clean_proxy
+S_ref_m2,54.5
+transition,fully_turbulent
+embedded_effects,cowl_L.outer_shape; cowl_R.outer_shape
