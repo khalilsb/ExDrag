@@ -15,6 +15,12 @@
 - Printing `summary.html` now gives one summary page: the first eight open items, and no row tables. `ledger.csv` holds every row.
 - Unresolved rows moved from the excluded table of `summary.html` to its open items. Charts there sum the smallest bars past ten.
 
+### Documentation
+
+- Study equations moved from the guides to [their own theory page](docs/theory/studies.md).
+- Field tables for the flow-study file, with a complete minimal example, and for the baseline bridge file.
+- A [filled review record](docs/examples/review-record.md).
+
 ## 0.12.0 · Full-aircraft input, fitting shapes, check command
 
 **Workbook input, new geometry types, a check command and catalog 2026.12.4.** Existing inputs need no change, and no existing drag value changed. The case schema (0.3) and inventory plan (2) keep their versions: inputs are only relaxed.

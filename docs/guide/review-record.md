@@ -2,7 +2,7 @@
 
 [Docs](../README.md) · [Program workflow](program-workflow.md)
 
-A template. Copy it into the controlled study folder, outside this repository. Replace the prompts with evidence and use one record per decision. Record the applicable configuration and the remaining limitations even when the estimate is accepted.
+A template. Copy it into the controlled study folder, outside this repository. Replace the prompts with evidence and use one record per decision. Record the applicable configuration and the remaining limitations even when the estimate is accepted. See a [filled record](../examples/review-record.md).
 
 | Field | Entry |
 |---|---|
