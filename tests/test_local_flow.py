@@ -9,7 +9,7 @@ from exdrag.studies.plan import load_inventory
 from exdrag.studies.local_flow import ExtractedStation, FlowStudy, ProfileStation, load_flow_study, operating_point_digest
 from exdrag.roughness import rough_wall
 from exdrag.schema import Station
-from exdrag.studies.flow import _onset_cell, _onset_note, _results, run, verify
+from exdrag.studies.flow import _onset_cell, _onset_note, _results, render, run, verify
 from exdrag.studies.inventory import summarize
 
 INPUT = Path(__file__).resolve().parents[1] / "cases" / "atr42_inventory.yaml"
@@ -311,6 +311,11 @@ class MeshForceTests(ExtractedLine):
         self.assertNotEqual(total["change_counts"], 0)
         self.assertIsNone(total["limit_counts"])
         self.assertEqual(self.results()[0], result)
+        # The page charts the same per-effect changes its table is summed from.
+        page = render(result, self.inventory, self.study)
+        self.assertIn("Coarse minus fine mesh, by effect", page)
+        for row in result["meshes"]:
+            self.assertIn(f'{row["change_counts"]:+.6f}', page)
 
     def test_the_users_force_limit_stops_the_study(self):
         self.restricted()

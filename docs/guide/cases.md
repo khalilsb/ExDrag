@@ -192,7 +192,7 @@ Errors come in two passes. The first lists every field error: types, ranges and 
 |---|---|
 | `report.json` | Authoritative result: identity, flight state, boundary layers, rows, subtotals, zones and coverage |
 | `ledger.csv` | Spreadsheet review. Per-item pressure, area and coefficient precede count-weighted force and counts. Formula-like text gets a leading apostrophe. |
-| `summary.html` | Readable report: totals, coverage (priced, held elsewhere, unresolved, missing), charts of drag by zone and by method, then every row by absolute force. Prints on paper. |
+| `summary.html` | [Readable report](getting-started.md#read-the-report): totals, coverage, the supplied and screening split, drag by zone and by method, open items, then every row by absolute force. Prints as one summary page. |
 | `case.snapshot.json` | Validated input with defaults. `input_sha256` covers it. Keep the original YAML for its comments. |
 | `catalog.json` | Coefficients used. `catalog_sha256` covers it. |
 | `manifest.json` | SHA-256 of the other five files |

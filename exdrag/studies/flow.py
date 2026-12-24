@@ -1,5 +1,6 @@
 """Compare manufacturing sensitivities under a reference flow and two prescribed local-flow variants."""
 from html import escape
+from math import fsum
 
 from ..artifacts import check_manifest, write_csv, write_manifest
 from ..io import load_data
@@ -15,6 +16,7 @@ from .ranking import analyze, expand_plan
 TITLES = dict(reference="Freestream reference", surface="Surface speeds", powered="With slipstream",
               coarse="Coarse-mesh lines")
 BASE_TABLES = ("rankings", "nominal", "effects", "stations")
+MESH_BARS = 12
 
 
 def table_names(study):
@@ -155,6 +157,25 @@ def _onset_note(rows):
     return note + "</p>"
 
 
+def _mesh_chart(rows, phases):
+    """Coarse minus fine counts of each watched effect, the largest first and the smallest summed."""
+    changes = {}
+    for r in rows:
+        changes.setdefault(r["effect"], {})[r["phase"]] = r["change_counts"]
+    largest = lambda item: max((abs(v) for v in item[1].values() if v is not None), default=0)
+    ordered = sorted(changes.items(), key=lambda item: (-largest(item), item[0]))
+    if len(ordered) > MESH_BARS:
+        rest = [by_phase for _, by_phase in ordered[MESH_BARS - 1:]]
+        others = {p: fsum(v[p] for v in rest if v.get(p) is not None) for p in phases}
+        ordered = ordered[:MESH_BARS - 1] + [(f"{len(rest)} others", others)]
+    return bar_chart([(effect, tuple(by_phase.get(p) for p in phases)) for effect, by_phase in ordered],
+                     title="Coarse minus fine mesh, by effect", unit="Change in counts", ids=("mt", "md"),
+                     series=[(p.capitalize(), SERIES[k % len(SERIES)]) for k, p in enumerate(phases)],
+                     fmt=lambda v: f"{v:+.6f}",
+                     description="Change in the drag counts of each effect on a station with two extracted lines, "
+                                 "from the fine mesh to the coarse one.")
+
+
 def render(result, plan, study):
     titles = ["Operating point", "Flow assumption", "Nominal counts", "Δ counts from reference", "Open effects"]
     nominal = []
@@ -191,6 +212,7 @@ def render(result, plan, study):
                  f'{r["change_counts"]:+.6f}', "none" if r["limit_counts"] is None else f'{r["limit_counts"]:g}'] for r in result["mesh_totals"]]
         meshes = ("""<h2>Mesh dependence</h2>
 <p>Nominal counts with each extracted line taken from its fine and its coarse mesh. See <a href="meshes.csv">effects</a>.</p>"""
+                  + _mesh_chart(result["meshes"], list(plan.points))
                   + table(["Operating point", "Fine mesh", "Coarse mesh", "Change", "Limit"], rows))
 
     return """<!doctype html><html lang="en"><meta charset="utf-8">

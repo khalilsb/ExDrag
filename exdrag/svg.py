@@ -165,6 +165,55 @@ def bar_chart(rows, *, title, description, unit, ids, series=None, fmt=lambda v:
     return svg(width, top + step*len(rows) + 56, title, description, [p], extra, ids=ids)
 
 
+def stacked_chart(rows, *, title, description, unit, ids, series, fmt=lambda v: f"{v:.4f}", width=760):
+    """Horizontal bars whose parts stack from a zero line, rises to the right and falls to the left.
+
+    rows: (label, values) with one value per series; a None or zero value takes no room. The label at
+    the end of a bar is the net sum, marked as such where the parts have both signs.
+    series: (name, colour) per value, always shown as a legend.
+    """
+    parts = [(label, [v or 0.0 for v in vs], all(v is None for v in vs)) for label, vs in rows]
+    ups = [sum(v for v in vs if v > 0) for _, vs, _ in parts]
+    downs = [sum(v for v in vs if v < 0) for _, vs, _ in parts]
+    lo, hi = min(downs + [0]), max(ups + [0])
+    if lo < 0:  # room left of the longest falling bar for its value label
+        lo -= .2*(hi - lo)
+    xt, xr = ticks(lo, hi)
+    bar, step, top = 16, 26, 70
+    label_w = min(230, max(90, 16 + 7*max((len(label) for label, _, _ in parts), default=0)))
+    p = Panel(label_w, top, width - label_w - 90, step*len(parts), xr, (0, 1))
+    p.axes(xt, [], unit, "", xfmt=_tick_format(xt))
+    zero = p.sx(0)
+    p.items.append(f'<line x1="{num(zero)}" x2="{num(zero)}" y1="{top - 6}" y2="{num(top + step*len(parts))}" '
+                   f'stroke="{AXIS}" stroke-width="1"/>')
+    for i, (label, vs, blank) in enumerate(parts):
+        y = top + i*step + 5
+        p.text(label_w - 10, y + bar - 3, label, anchor="end", size=13)
+        right, left = 0.0, 0.0
+        for k, value in enumerate(vs):
+            if not value:
+                continue
+            start = right if value > 0 else left
+            x0, x1 = sorted((p.sx(start), p.sx(start + value)))
+            p.items.append(f'<rect x="{num(x0)}" y="{y}" width="{num(max(x1 - x0, .5))}" height="{bar}" '
+                           f'fill="{series[k][1]}"/>')
+            if value > 0:
+                right += value
+            else:
+                left += value
+        net = fmt(sum(vs))
+        if right and left:
+            net = f"net {net}"
+        if blank:
+            p.text(zero + 6, y + bar - 3, "—", color=MUTED, size=12)
+        elif right or not left:
+            p.text(p.sx(right) + 6, y + bar - 3, net, color=MUTED, size=12)
+        else:
+            p.text(p.sx(left) - 6, y + bar - 3, net, anchor="end", color=MUTED, size=12)
+    extra = [heading(title, 24, 26), legend(series, label_w, 40)]
+    return svg(width, top + step*len(parts) + 56, title, description, [p], extra, ids=ids)
+
+
 def line_chart(series, *, title, description, xlabel, ylabel, ids, width=760, fmt=lambda v: f"{v:.4f}"):
     """Lines through (x, y) points; a None y breaks the line. Each line is labelled at its end."""
     xs = [x for _, pts in series for x, y in pts if y is not None]

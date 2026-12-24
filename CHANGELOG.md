@@ -2,11 +2,18 @@
 
 ## Unreleased
 
-**A strut shape for blade antennas, masts and probe stems, catalog 2026.12.5.** Existing inputs need no change, and no existing drag value changed.
+**A one-page run report, two study charts, and a strut shape for blade antennas, masts and probe stems, catalog 2026.12.5.** Existing inputs need no change, and no existing drag value changed.
 
 ### Added
 
 - [`strut`](docs/theory/methods.md#generic-shapes-for-fittings): a streamline section on a wall, from `chord_m`, `thickness_m`, `height_m` and `build`. The section drag is multiplied by 1.3 for a `fabricated` blade (the default, from tests of sheet-metal antenna rods) or 1.0 for a `smooth` one, and the wall junction is added. It excludes interference with the parent body. It needs a station with speed and viscosity. Input tables take `chord_mm` and `thickness_mm`.
+- [Run report](docs/guide/getting-started.md#read-the-report): `summary.html` splits the subtotal into supplied and screening rows, stacks them in the zone and method charts, and lists open items with their owner and reason.
+- Study pages: a coarse-mesh flow study charts the change of each effect, and an uncertainty study charts each source's share of the variance.
+
+### Changed
+
+- Printing `summary.html` now gives one summary page: the first eight open items, and no row tables. `ledger.csv` holds every row.
+- Unresolved rows moved from the excluded table of `summary.html` to its open items. Charts there sum the smallest bars past ten.
 
 ## 0.12.0 · Full-aircraft input, fitting shapes, check command
 
