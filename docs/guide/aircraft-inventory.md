@@ -72,7 +72,7 @@ Start from the [feature checklist](../../cases/Feature_Survey.csv). Its `candida
 | `panel` | One step row per edge, as above | Gaps have no general method yet |
 | `control_gap` | `groove_curve` with matched supplied data | No method yet under lift |
 | `fastener` | `brazier_head` | Other head forms have no method yet |
-| `fitting` | `rod`, `dome`, `blister`, `wall_body`, `installed_area` | Blade antennas, probes, wicks and wipers have no method yet |
+| `fitting` | `strut`, `rod`, `dome`, `blister`, `wall_body`, `installed_area` | Wicks and wipers have no method yet |
 | `finish_patch` | `rough_wall`, `finish_patch` | — |
 | `cavity` | `cavity_curve` with supplied data | — |
 | `wave` | — | No method yet |

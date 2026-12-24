@@ -28,7 +28,7 @@ GEOMETRY = {get_args(model.model_fields["type"].annotation)[0]: model for model 
 UNITS = {"signed_height_m": ("signed_height_mm", -3), "height_m": ("height_mm", -3), "width_m": ("width_mm", -3),
          "depth_m": ("depth_mm", -3), "diameter_m": ("diameter_mm", -3), "ks_m": ("ks_um", -6),
          "rms_m": ("rms_um", -6), "baseline_ks_m": ("baseline_ks_um", -6),
-         "frontal_area_m2": ("frontal_area_mm2", -6)}
+         "frontal_area_m2": ("frontal_area_mm2", -6), "chord_m": ("chord_mm", -3), "thickness_m": ("thickness_mm", -3)}
 # Sheets that must be present, then the ones a plan may do without.
 REQUIRED = ("Aircraft", "Points", "Features", "Scope")
 SHEETS = (*REQUIRED, "Stations", "Tolerances", "Curves")

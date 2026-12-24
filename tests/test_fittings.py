@@ -1,6 +1,7 @@
-"""Rod, dome and blister against the published points they come from, and against an independent test."""
+"""Rod, dome, blister and strut against the published points they come from, and against independent tests."""
 import unittest
-from math import pi, radians, sin
+from math import log10, pi, radians, sin, sqrt
+from statistics import median
 
 from test_engine import evaluate, one, row
 from exdrag.empirical import hoerner_points, model
@@ -17,6 +18,14 @@ FIG10 = [(6.126, .0441, 1.3), (7.778, .0420, 1.3), (8.831, .0338, 1.3), (11.9, .
 ROD = {"type": "rod", "diameter_m": .006, "length_m": .4, "axis_to_flow_deg": 90}
 DOME = {"type": "dome", "diameter_m": .02, "height_m": .01}
 BLISTER = {"type": "blister", "length_m": .16, "width_m": .06, "height_m": .02}
+STRUT = {"type": "strut", "chord_m": .2, "thickness_m": .024, "height_m": .25}
+# Hoerner XV Fig. 9, sheet-metal antenna rods 6, 8 and 9 (t/c 0.2) up to M 0.5: (Mach, C_D on chord x height),
+# mean of two readings. Re_c on the 60 mm mean chord is 5e5 * 0.6 * M / 0.7.
+FIG9_RODS = [(.328, .0197), (.426, .0209), (.503, .0226), (.413, .029), (.478, .0302),
+             (.3, .0244), (.4, .0249), (.454, .0273), (.501, .0301)]
+# NACA TN 480, Fig. 3, the thin strut-type wire: (R, C_D), both on the square root of the section area,
+# which is 0.742 chord x thickness (Table I), with c/t 3.66. Two readings.
+TN480 = [(47200, .070), (50900, .074)]
 
 
 def fitting(geometry, speed=100.0, delta=.02):
@@ -119,6 +128,71 @@ class Fittings(unittest.TestCase):
         self.refused({**BLISTER, "width_m": .039}, "Width/height")
         self.refused(BLISTER, "h/delta", delta=.11)
         self.refused(BLISTER, "h/delta", delta=.0026)
+
+    def section(self, chord, thickness, chord_re):
+        """The method's smooth section coefficient on a long strut clear of the wall layer, junction taken off."""
+        g = {"type": "strut", "chord_m": chord, "thickness_m": thickness * chord, "height_m": 1.0, "build": "smooth"}
+        r = row(fitting(g, speed=chord_re * MU / (RHO * chord), delta=1e-5))
+        return r["coefficient"] - .75 * thickness * (thickness * chord) ** 2 / (chord * 1.0)
+
+    def test_strut_by_hand(self):
+        r = row(fitting(STRUT))
+        k = 1 - .25 * .02 / .25
+        friction = (3.46 * log10(RHO * 100 * sqrt(k) * .2 / MU) - 5.6) ** -2
+        section = 2 * friction * (1 + 2 * .12 + 60 * .12 ** 4)
+        self.assertAlmostEqual(r["force_N"], 5000 * (k * .2 * .25 * 1.3 * section + .75 * .12 * .024 ** 2))
+        self.assertEqual((r["method"], r["basis"]), ("hoerner_strut_v1", "effective/chord_height"))
+        self.assertAlmostEqual(r["area_basis_m2"], .05)
+        for text in ("(fabricated)", "1.0 to 1.7 times", "delta/c 0.1 against", "interference with the parent body"):
+            self.assertIn(text, r["note"])
+
+    def test_strut_build_changes_the_section_only(self):
+        rows = [row(fitting({**STRUT, "build": build})) for build in ("smooth", "fabricated")]
+        corner = 5000 * .75 * .12 * .024 ** 2
+        self.assertAlmostEqual((rows[1]["force_N"] - corner) / (rows[0]["force_N"] - corner), 1.3)
+        self.assertNotIn("antenna rods", rows[0]["note"])
+        with self.assertRaises(ValueError):
+            evaluate(fitting({**STRUT, "build": "rough"}))
+
+    def test_fabricated_factor_is_the_median_of_the_antenna_rods(self):
+        """The factor's own calibration data, not an independent check."""
+        ratios = [cd / self.section(.06, .2, 5e5 * .6 * mach / .7) for mach, cd in FIG9_RODS]
+        card = model("hoerner_streamline_strut")
+        self.assertAlmostEqual(median(ratios), card["build"]["fabricated"], delta=.02)
+        low, high = card["fabricated_range"]
+        self.assertTrue(low - .03 < min(ratios) and max(ratios) < high)
+
+    def test_strut_section_against_naca_tn_480(self):
+        """Held back: a smooth strut-type wire at Re_c near 1e5, converted to chord x height."""
+        thickness = 1 / 3.66
+        scale = sqrt(.742 * thickness)
+        for re, cd in TN480:
+            with self.subTest(re=re):
+                ratio = cd * scale / self.section(.02, thickness, re / scale)
+                self.assertTrue(1.0 < ratio < 1.3)
+
+    def test_wall_layer_takes_off_what_equation_12_subtracts(self):
+        """At Eq. 12's delta/c of 0.1 the pressure law removes about its 0.0003 c^2, so that term is not repeated."""
+        chord, height = .2, 1.0
+        for thickness in (.08, .12, .2, .3):
+            g = {**STRUT, "thickness_m": thickness * chord, "height_m": height, "build": "smooth"}
+            inside, clear = (row(fitting(g, delta=delta))["force_N"] for delta in (.1 * chord, 1e-5))
+            with self.subTest(thickness=thickness):
+                self.assertTrue(.00015 < (clear - inside) / 5000 / chord ** 2 < .0005)
+
+    def test_strut_domain(self):
+        for thickness in (.05, .4):
+            self.assertIsNotNone(row(fitting({**STRUT, "thickness_m": thickness * .2}))["counts"])
+        self.refused({**STRUT, "thickness_m": .0098}, "t/c")
+        self.refused({**STRUT, "thickness_m": .082}, "t/c")
+        self.refused(STRUT, "Chord Reynolds number", speed=8)            # Re_c 8.8e4
+        self.refused(STRUT, "Chord Reynolds number", speed=1000)         # Re_c 1.1e7
+        self.refused({**STRUT, "height_m": .0027}, "h/delta")
+        self.assertIn("inside the boundary layer", row(fitting({**STRUT, "height_m": .01}))["note"])
+        self.assertNotIn("inside the boundary layer", row(fitting(STRUT))["note"])
+        m = fitting(STRUT)
+        del m["case"]["local_flow"]["fuselage_side"]["smooth_wall"]
+        self.assertIn("viscosity", row(m)["note"])
 
     def test_needs_attached_turbulent_flow(self):
         m = fitting(BLISTER)

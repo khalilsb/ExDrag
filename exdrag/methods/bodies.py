@@ -1,9 +1,9 @@
 """Bodies on a plane wall, below and above the boundary-layer edge."""
-from math import acos, inf, isclose, pi, radians, sin, sqrt
+from math import acos, inf, isclose, log10, pi, radians, sin, sqrt
 
 from .base import coefficient, interpolate, require
 from ..empirical import model
-from ..schema import Blister, Dome, Rod, WallBody
+from ..schema import Blister, Dome, Rod, Strut, WallBody
 
 # Hoerner (1965), VIII, p. 8-3, Fig. 7: the square-plate markers span h/delta 0.14 to 4.40 (read from the
 # scan, +-0.02). The drawn Eq. 1 curve continues to the axis end at 8, but no test confirms it there.
@@ -112,3 +112,32 @@ def blister(g: Blister, s):
     return coefficient("hoerner_blister_v1", card["source"],
                        f"q_eff/q_e {k:.5g} at h/delta {ratio:.4g}, length/height {fineness:.3g}. {fuselage}. {PARENT}",
                        "effective/frontal", s.q_edge_Pa * k, pi / 4 * g.width_m * g.height_m, cd, s, ratio)
+
+
+def strut(g: Strut, s):
+    card = model("hoerner_streamline_strut")
+    thickness = g.thickness_m / g.chord_m
+    within(thickness, *card["thickness_over_chord"], "t/c")
+    ratio = on_wall(g.height_m, s)
+    within(ratio, PLATE_DATA[0], inf, "h/delta")
+    k = effective_pressure_ratio(ratio)
+    re = reynolds(g.chord_m, k, s)
+    within(re, *card["chord_reynolds"], "Chord Reynolds number")
+    friction = (card["cf_log"] * log10(re) - card["cf_offset"]) ** -2
+    section = 2 * friction * (1 + card["thickness_linear"] * thickness + card["thickness_quartic"] * thickness ** 4)
+    factor = card["build"][g.build]
+    # The corner keeps only Eq. 12's positive part, on the edge pressure. Its negative part is the drag lost in the
+    # slow air at the wall, which the pressure law above already takes off the section.
+    corner = card["junction"] * thickness * g.thickness_m ** 2
+    area = g.chord_m * g.height_m
+    cd = factor * section + corner / (k * area)
+    share = corner / (k * area * cd)
+    inside = " The strut is inside the boundary layer, where the junction term is high." if ratio < 1 else ""
+    spread = (f" Sheet-metal antenna rods measured {card['fabricated_range'][0]:.1f} to {card['fabricated_range'][1]:.1f} "
+              "times the section value; poor ones over 3 times." if g.build == "fabricated" else "")
+    return coefficient("hoerner_strut_v1", card["source"],
+                       f"q_eff/q_e {k:.5g} at h/delta {ratio:.4g}, t/c {thickness:.3g}, Re_c {re:.3g}. Section "
+                       f"{section:.4g} x {factor:g} ({g.build}); the wall junction is {share:.0%} of the force, at "
+                       f"delta/c {s.thickness_m / g.chord_m:.2g} against about 0.1 in its tests.{inside}{spread} "
+                       "Excludes the free tip and interference with the parent body. Incompressible; Mach 0.5 and below.",
+                       "effective/chord_height", s.q_edge_Pa * k, area, cd, s, ratio)

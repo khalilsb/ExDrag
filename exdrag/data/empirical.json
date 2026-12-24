@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.4",
+  "version": "2026.12.5",
   "models": {
     "hoerner_inclined_rod": {
       "family": "body",
@@ -34,6 +34,24 @@
       "basis": "effective q × frontal area, converted from outer q at each series' printed h/delta",
       "geometry": "Streamline fairing (blister) on a plane wall, width 2 to 4 heights, Göttingen and München tests; fuselage points from Junkers and NACA are comparison only",
       "domain": "3.99 <= l/h <= 11.9; 0.2 <= h/delta <= 7.4 (Figs. 10 and 11)"
+    },
+    "hoerner_streamline_strut": {
+      "family": "body",
+      "source": "Hoerner (1965), VI, p. 6-6, Eq. 6; II, p. 2-5, Eq. 26; VIII, p. 8-10, Eq. 12; build factor from XV, p. 15-8, Fig. 9",
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=99",
+      "thickness_linear": 2,
+      "thickness_quartic": 60,
+      "cf_log": 3.46,
+      "cf_offset": 5.6,
+      "junction": 0.75,
+      "build": {"fabricated": 1.3, "smooth": 1.0},
+      "build_basis": "Median of nine readings at M 0.3 to 0.5 on rods 6, 8 and 9 of Fig. 9, sheet-metal antenna rods with t/c 0.2 and Re_c 1.3e5 to 2.1e5, over Eq. 6 with Eq. 26. Rod 4 is left out: it is thickest near three quarters of the chord and measures 3.3 to 4.3 times",
+      "fabricated_range": [1.0, 1.7],
+      "thickness_over_chord": [0.05, 0.4],
+      "chord_reynolds": [1e5, 1e7],
+      "basis": "effective q x chord x height for the section, edge q x thickness^2 for the junction, reported as one coefficient on the first",
+      "geometry": "Streamline strut standing on a wall, thickest near 30% of the chord",
+      "domain": "0.05 <= t/c <= 0.40; 1e5 <= Re_c <= 1e7 on chord and effective speed; h/delta >= 0.14; Mach 0.5 and below"
     },
     "hoerner_fig8_7_square_plate": {
       "family": "body",

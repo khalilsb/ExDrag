@@ -145,9 +145,10 @@ Each `geometry.type` and its method are listed in [methods](../theory/methods.md
 | `length_m` | Span of the feature normal to the flow |
 | `width_m`, `depth_m` | Groove opening in the flow direction, and depth into the skin |
 | `frontal_area_m2` | Projected area of one head (TN 695), or of one supplied wall body normal to the flow |
-| `height_m` | Height of a head, wall body, dome or blister above the surface |
+| `height_m` | Height of a head, wall body, dome, blister or strut above the surface |
 | `axis_to_flow_deg` | `rod`: angle between its axis and the local flow, 90 when upright. `length_m` is along the axis. |
 | `diameter_m`, blister `length_m` and `width_m` | Rod or dome diameter at the surface; blister length along the flow and width across it |
+| `chord_m`, `thickness_m`, `build` | `strut`: mean streamwise chord, mean maximum thickness, and `fabricated` (default) or `smooth` |
 | `shape`, `cd_independent` | Wall body: `square_plate` uses Hoerner's 1.16 on $h^2$. `supplied` needs `frontal_area_m2`, a free-flow `cd_independent` on that area and a `source`. |
 | `area_m2` | Affected wetted patch, or full strip area for transition |
 | `clean_xc`, `trips` | Clean transition as a chord fraction. Each trip has `xc` and `span`, the band `[start, end]` it disturbs as fractions of the strip width. |
