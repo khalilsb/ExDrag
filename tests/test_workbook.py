@@ -311,6 +311,16 @@ class Workbook(unittest.TestCase):
                 write_template(path)
         self.assertFalse([line for line in found if "column" in line or "sheet" in line], found)
 
+    def test_the_blank_workbook_keeps_identifiers_as_text(self):
+        import openpyxl
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "blank.xlsx"
+            write_template(path)
+            book = openpyxl.load_workbook(path)
+        aircraft = {row[0].value: row[1].number_format for row in book["Aircraft"].iter_rows(min_row=2) if row[0].value}
+        self.assertEqual(aircraft.pop("S_ref_m2"), "General")
+        self.assertEqual(set(aircraft.values()), {"@"}, aircraft)
+
 
 class Commands(unittest.TestCase):
     def run_command(self, *args):

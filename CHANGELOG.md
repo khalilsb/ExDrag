@@ -4,6 +4,10 @@
 
 **Sharp strips across the flow, and open vent and drain pipes, catalog 2026.12.7.** Existing inputs need no change, and no existing drag value changed.
 
+### Fixed
+
+- The blank `.xlsx` tables format the text values on the `Aircraft` sheet as text, as other text columns already were. Excel had turned an identifier such as `001` or `1-2` into a number or a date, which import then refused.
+
 ### Added
 
 - [`sharp_strip`](docs/theory/methods.md#sharp-strips-across-the-flow): a sharp-edged strip standing on the surface, from `height_m`, `length_m`, `edge_to_flow_deg` and `section`, for $0.075 \le h/\delta \le 1$. Checked against NACA TR 446 for the thin plate only, with an estimated boundary-layer thickness. Lengthwise, oblique and rounded ridges have no method. Input tables take `height_mm`.
