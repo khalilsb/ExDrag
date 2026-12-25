@@ -286,6 +286,17 @@ D_1 = q_\infty\,\Delta f .
 
 Use `covers` to list the keys a combined increment represents.
 
+**Leaks.** ExDrag has no leak method; [the guide](../guide/aircraft-inventory.md#leaks) says how to enter one. Where outside pressure drives air in and out through flush openings, Hoerner (XIII p. 13-5, Eqs. 4 and 5) gives the largest possible drag, losing both the inlet and the outlet momentum:
+
+```math
+\frac{D_{max}}{q_\infty S} = 2 \sqrt{\frac{p_{in} - p_{out}}{q_\infty}}
+```
+
+$S$ is the area of the inlet or the outlet openings, whichever is smaller, and $p_{in}$ and $p_{out}$ are the static pressures outside them. For 10 cm² and a pressure coefficient difference of 0.1, $D_{max}/q_\infty$ is 6.3 cm².
+
+- It is a bound, not an estimate. Hoerner says the factor 2 is too large where boundary-layer air is drawn in, and suggests less than 1 for scattered openings in a skin.
+- It has no check against data held back from it.
+
 ## Adding a method
 
 The steps are in [contributing](../../CONTRIBUTING.md#add-a-geometry-or-correlation). Add the new method to the [summary](#summary) table.

@@ -9,6 +9,7 @@
 - [`sharp_strip`](docs/theory/methods.md#sharp-strips-across-the-flow): a sharp-edged strip standing on the surface, from `height_m`, `length_m`, `edge_to_flow_deg` and `section`, for $0.075 \le h/\delta \le 1$. Checked against NACA TR 446 for the thin plate only, with an estimated boundary-layer thickness. Lengthwise, oblique and rounded ridges have no method. Input tables take `height_mm`.
 - [`vent_pipe`](docs/theory/methods.md#open-pipe-ends-vents-and-drains): an open pipe end with no flow through it, from `diameter_m`, `height_m`, `section`, `end` and `axis_to_flow_deg`. Five tested shapes from Hoerner IX Fig. 31; other shapes and angles are refused. Input tables take `diameter_mm` and `height_mm`.
 - A test holds `docs/case.schema.json` to the case model.
+- How to enter [door and hatch leaks](docs/guide/aircraft-inventory.md#leaks), with an upper bound for unpressurized bays. Documentation only; there is no leak method.
 
 ## 0.13.0 · Run report, study charts, strut shape
 
