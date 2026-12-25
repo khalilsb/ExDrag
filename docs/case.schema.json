@@ -379,6 +379,7 @@
               "plain_lap": "#/$defs/Lap",
               "rod": "#/$defs/Rod",
               "rough_wall": "#/$defs/RoughFinish",
+              "sharp_strip": "#/$defs/SharpStrip",
               "sheet_joint": "#/$defs/SheetJoint",
               "step_curve": "#/$defs/TabulatedStep",
               "strut": "#/$defs/Strut",
@@ -436,6 +437,9 @@
             },
             {
               "$ref": "#/$defs/Strut"
+            },
+            {
+              "$ref": "#/$defs/SharpStrip"
             },
             {
               "$ref": "#/$defs/Cooling"
@@ -1179,6 +1183,53 @@
         "source"
       ],
       "title": "RoughFinish",
+      "type": "object"
+    },
+    "SharpStrip": {
+      "additionalProperties": false,
+      "description": "A sharp-edged strip across the flow, standing on the surface: a rain gutter or strip.",
+      "properties": {
+        "type": {
+          "const": "sharp_strip",
+          "title": "Type",
+          "type": "string"
+        },
+        "height_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Height M",
+          "type": "number"
+        },
+        "length_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Length M",
+          "type": "number"
+        },
+        "edge_to_flow_deg": {
+          "maximum": 180.0,
+          "minimum": 0.0,
+          "title": "Edge To Flow Deg",
+          "type": "number"
+        },
+        "section": {
+          "enum": [
+            "plate",
+            "square",
+            "triangle",
+            "vertical_front",
+            "vertical_back"
+          ],
+          "title": "Section",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "height_m",
+        "length_m",
+        "edge_to_flow_deg",
+        "section"
+      ],
+      "title": "SharpStrip",
       "type": "object"
     },
     "SheetJoint": {

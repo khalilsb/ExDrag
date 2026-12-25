@@ -294,6 +294,15 @@ class Strut(Record):
     build: Literal["fabricated", "smooth"] = "fabricated"
 
 
+class SharpStrip(Record):
+    """A sharp-edged strip across the flow, standing on the surface: a rain gutter or strip."""
+    type: Literal["sharp_strip"]
+    height_m: Positive
+    length_m: Positive
+    edge_to_flow_deg: Annotated[float, Field(ge=0, le=180)]
+    section: Literal["plate", "square", "triangle", "vertical_front", "vertical_back"]
+
+
 class Cooling(Record):
     type: Literal["cooling_stream"]
     circuit_id: Key
@@ -318,7 +327,7 @@ class Unmodeled(Record):
 
 
 Geometry = Annotated[Union[Lap, Joint, SheetJoint, Groove, GrooveCurve, CircularCavity, Rivet, TabulatedStep, Finish, RoughFinish, Strip,
-                           WallBody, Rod, Dome, Blister, Strut, Cooling, Installed, Unmodeled], Field(discriminator="type")]
+                           WallBody, Rod, Dome, Blister, Strut, SharpStrip, Cooling, Installed, Unmodeled], Field(discriminator="type")]
 
 
 class Feature(Record):

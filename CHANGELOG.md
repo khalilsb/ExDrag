@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+**Sharp strips across the flow, such as rain gutters, catalog 2026.12.6.** Existing inputs need no change, and no existing drag value changed.
+
+### Added
+
+- [`sharp_strip`](docs/theory/methods.md#sharp-strips-across-the-flow): a sharp-edged strip standing on the surface, from `height_m`, `length_m`, `edge_to_flow_deg` and `section`, for $0.075 \le h/\delta \le 1$. Checked against NACA TR 446 for the thin plate only, with an estimated boundary-layer thickness. Lengthwise, oblique and rounded ridges have no method. Input tables take `height_mm`.
 - A test holds `docs/case.schema.json` to the case model.
 
 ## 0.13.0 · Run report, study charts, strut shape

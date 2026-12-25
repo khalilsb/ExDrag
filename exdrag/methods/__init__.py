@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from .base import Estimate, Unsupported, require
 from .bodies import blister, dome, rod, strut, wall_body
 from .gaps import groove, cavity
-from .joints import sheet_joint, tn695, forward_joint, curve
+from .joints import sheet_joint, tn695, forward_joint, curve, sharp_strip
 from .systems import finish, transition, cooling, rough_finish
 from ..schema import Case, Feature, Unmodeled, Installed, Cooling, Strip
 
@@ -36,6 +36,7 @@ LOCAL = {
     "dome": Local(dome),
     "blister": Local(blister),
     "strut": Local(strut),
+    "sharp_strip": Local(sharp_strip),
 }
 
 

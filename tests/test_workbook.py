@@ -105,6 +105,7 @@ EVERY_TYPE = {
     "dome": dict(diameter_mm="100", height_mm="30"),
     "blister": dict(length_m="0.2", width_mm="50", height_mm="30"),
     "strut": dict(chord_mm="200", thickness_mm="24", height_mm="250", build="smooth"),
+    "sharp_strip": dict(height_mm="4", length_m="0.5", edge_to_flow_deg="90", section="square"),
     "cooling_stream": dict(circuit_id="c1", mdot_kg_s="0.1", V_exit_x_m_s="50", exit_area_m2="0.01",
                            exit_normal_x="1", p_exit_minus_ambient_Pa="0", uniform_capture="TRUE",
                            source="synthetic"),

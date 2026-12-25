@@ -18,6 +18,7 @@ with $q$ and $A$ on the source's own basis, and $p$ the station's `drag_projecti
 | `brazier_head` | `tn695_brazier_v1` | $q(h)$ at the top | head frontal area | 0.32 | NACA TN 695 |
 | `sheet_joint` | `hoerner_fig10_{c,d,e,g}_v1` | $q_{eff}(h)$ | $hL$ | 0.40, 0.11, 0.04, 0.41 | Hoerner V Fig. 10 |
 | `forward_joint` | `hoerner_forward_joint_v1` | $q_{eff}(h)$ | $hL$ | 0.4 | Hoerner V Fig. 10 c/g |
+| `sharp_strip` | `hoerner_sharp_strip_v1` | $q_{eff}(h)$ | $hL$ | 1.00 to 1.28 by section | Hoerner V Fig. 9 |
 | `groove`, deep | `hoerner_groove_20_v1` | $q_{eff}(e)$ | $eL$ | 0.014 | Hoerner V Fig. 20 |
 | `groove`, shallow | `hoerner_groove_21_v1` | $q_{eff}(d)$ | $dL$ | 0.29 | Hoerner V Fig. 21 |
 | `step_curve` | `step_curve_v1` | $q_e$ | $\lvert h\rvert L$ | supplied $C(h/\delta)$ | user data |
@@ -36,7 +37,7 @@ with $q$ and $A$ on the source's own basis, and $p$ the station's `drag_projecti
 | `installed_area` | `installed_area_v1` | $q_\infty$ | — | supplied $\Delta f$ | user data |
 | `unmodeled` | — | — | — | — | pending or external |
 
-$h$ is step or sheet height, $L$ span normal to the flow, $e$ groove width in the flow direction, $d$ depth and $D$ diameter. The coefficients are stored in `exdrag/data/empirical.json` with their basis and source. `python -m exdrag --catalog` prints them.
+$h$ is step, sheet or strip height, $L$ span normal to the flow, $e$ groove width in the flow direction, $d$ depth and $D$ diameter. The coefficients are stored in `exdrag/data/empirical.json` with their basis and source. `python -m exdrag --catalog` prints them.
 
 ![Cross-sections of the immersed shapes with the flow from left to right: forward-facing step with h > 0, aft-facing step with h < 0, rivet head, groove of width e and depth d, cavity of diameter D and depth d, and a body of height h, under the boundary-layer edge δ.](../figures/shapes.svg)
 
@@ -67,6 +68,37 @@ D_1 = q_e\,\lvert h\rvert L\;C\!\left(\frac{\lvert h\rvert}{\delta}\right) p .
 ```
 
 The step direction must match the curve's `facing`, and `matched_conditions: true` confirms flow and shape.
+
+## Sharp strips across the flow
+
+Rain gutters and strips standing on the surface. The pressure is that of the sheet joints, with Hoerner's Fig. 9 coefficient for the section:
+
+```math
+D_1 = q_{eff}(h)\,hL\;c_{D\bullet}\,p .
+```
+
+| `section` | Shape, seen with the flow from the left | $c_{D\bullet}$ |
+|---|---|---|
+| `plate` | Thin plate normal to the wall | 1.25 |
+| `square` | Square bar | 1.20 |
+| `triangle` | Symmetric triangle | 1.00 |
+| `vertical_front` | Vertical face upstream, sloped back | 1.28 |
+| `vertical_back` | Sloped face upstream, vertical back | 1.03 |
+
+Requires attached turbulent flow, edges at 90° to the flow and $0.075 \le h/\delta \le 1$. The lower limit is the ratio Fig. 9 was tested at.
+
+**Check.** NACA TR 446 measured thin strips across a NACA 0012 airfoil at $Re_c = 3.1 \times 10^6$ and $C_L = 0.2$. TR 446 gives no boundary-layer thickness, so it is estimated from a flat plate. Measured over estimated drag, for the points with $h \le \delta$:
+
+| $\delta$ used | Points | Median | Range |
+|---|---:|---:|---|
+| Flat-plate estimate | 19 | 1.13 | 0.68 to 1.88 |
+| Half of it | 12 | 0.89 | 0.66 to 1.42 |
+| Twice it | 26 | 1.41 | 0.79 to 2.37 |
+
+- **Read the estimate as approximate.** At 65% chord, where the layer is surest to be turbulent, five points measure 1.06 to 1.79 times it.
+- **Only the thin plate is checked.** The other sections rest on Fig. 9 alone, and the row says so.
+- **Not priced:** lengthwise and oblique strips, which have no independent check, and rounded or faired ridges, whose coefficient falls with Reynolds number (Fig. 9; NACA TM 1299 Fig. 8a).
+- **Excluded:** shelter between strips in line, pressure-gradient effects and compressibility.
 
 ## Grooves and cavities
 
