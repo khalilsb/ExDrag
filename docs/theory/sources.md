@@ -86,6 +86,9 @@ Read from the page images of the same scan. The catalog holds the sources named 
 | 2-5, Eq. 26 | Turbulent friction of a plate, $1/\sqrt{C_f} = 3.46\log R - 5.6$, within 2% of Schoenherr. | `hoerner_streamline_strut` |
 | 8-10, Eqs. 11–12 and Fig. 23 | Drag of the junction of a strut with a plane wall, at $\delta/c$ about 0.1. | `hoerner_streamline_strut`, positive term only |
 | NACA TN 480, Fig. 3 | Streamline wires. The thin strut-type wire, converted from the square root of its section area: one point at Mach about 0.5, read twice: 1.16 to 1.2 times Eq. 6 at $Re_c \approx 10^5$. Points at higher Mach are not used. | Held-back check of Eq. 6 |
+| 9-17, Fig. 31 (IX) | Five drain pipe ends with no flow, on frontal area, Mach 0.5. They are NACA TN 3359's readings; a second reading of its Figs. 10 and 11 agrees within 0.02. | `hoerner_vent_pipe` |
+| 9-17, Fig. 30 (IX) | Upright pipe ends: square 0.8 below $Re_d$ $3 \cdot 10^5$ and 0.4 above $5 \cdot 10^5$; 45° cut 0.9 facing forward, 0.8 facing aft. No source cited. | Held-back check below $3 \cdot 10^5$ |
+| NACA TN 3359, Figs. 10–11 ([NTRS](https://ntrs.nasa.gov/citations/19930084499)) | Drag against Mach of round and elliptical drains, $\delta$ about 3 mm, $h/\delta$ 4 to 8 | Held-back points, other heights and end cuts |
 
 ## Before adopting a further correlation
 

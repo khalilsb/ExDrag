@@ -1387,6 +1387,31 @@
       "thickness_quartic": 60,
       "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=99"
     },
+    "hoerner_vent_pipe": {
+      "basis": "effective q x width across the flow x height of the end normal to the wall",
+      "cd": {
+        "elliptical_square_30": 0.26,
+        "elliptical_square_90": 0.56,
+        "round_chamfer_90": 0.76,
+        "round_square_30": 0.47,
+        "round_square_90": 0.83
+      },
+      "check": "Upright round pipes against Hoerner Fig. 30, which gives 0.8 below Re_d 3e5 for the square end and for the 45 degree cut facing aft: 0.96 and 1.05 times the Fig. 31 value. Fig. 30 cites no source; it is taken as a separate test because its 45 degree cut has another suction pressure (-0.6 against -0.25) and it reaches a Reynolds number the TN 3359 pipes did not. TN 3359 points that Hoerner did not print, read by eye: 0.96 to 1.23 times the Fig. 31 value for the same section and angle. The elliptical pipe upright has neither",
+      "domain": "2 <= height/width <= 4; 1e4 <= Re_d <= 3e5 on width and effective speed; h/delta >= 0.14; Mach 0.5; only the listed section, end and angle together",
+      "family": "body",
+      "geometry": "Open drain pipes with no flow: round 0.25 in and elliptical 0.54 x 0.25 in with the long axis along the flow, upright or swept aft to 30 degrees to the flow, on a wall with a boundary layer of 0.125 in. The chamfer is 45 degrees on the downstream side",
+      "height_over_width": [
+        2,
+        4
+      ],
+      "reynolds": [
+        10000.0,
+        300000.0
+      ],
+      "source": "Hoerner (1965), IX, p. 9-17, Fig. 31; the data of NACA TN 3359",
+      "tested_h_over_delta": 4,
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=172"
+    },
     "tn695_aft_lap": {
       "basis": "q at feature top \u00d7 frontal area",
       "cd": 0.2,
@@ -1404,5 +1429,5 @@
       "url": "https://ntrs.nasa.gov/citations/19930081552"
     }
   },
-  "version": "2026.12.6"
+  "version": "2026.12.7"
 }

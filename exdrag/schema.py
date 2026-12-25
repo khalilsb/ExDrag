@@ -303,6 +303,16 @@ class SharpStrip(Record):
     section: Literal["plate", "square", "triangle", "vertical_front", "vertical_back"]
 
 
+class VentPipe(Record):
+    """An open pipe end standing off the surface with no flow through it: a vent or drain."""
+    type: Literal["vent_pipe"]
+    diameter_m: Positive   # width across the flow
+    height_m: Positive   # of the end, normal to the wall
+    section: Literal["round", "elliptical"]
+    end: Literal["square", "chamfer"]
+    axis_to_flow_deg: Annotated[float, Field(gt=0, le=90)]
+
+
 class Cooling(Record):
     type: Literal["cooling_stream"]
     circuit_id: Key
@@ -327,7 +337,7 @@ class Unmodeled(Record):
 
 
 Geometry = Annotated[Union[Lap, Joint, SheetJoint, Groove, GrooveCurve, CircularCavity, Rivet, TabulatedStep, Finish, RoughFinish, Strip,
-                           WallBody, Rod, Dome, Blister, Strut, SharpStrip, Cooling, Installed, Unmodeled], Field(discriminator="type")]
+                           WallBody, Rod, Dome, Blister, Strut, SharpStrip, VentPipe, Cooling, Installed, Unmodeled], Field(discriminator="type")]
 
 
 class Feature(Record):

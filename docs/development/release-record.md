@@ -43,6 +43,7 @@ Every structural change is proven numerically unchanged against the previous com
 | Workbook input (0.12.0.dev0) | 1,394 files | Against merged main before the change, all byte-identical. Input only: the example tables import to a plan equal to `atr42_inventory.yaml`, whose 59 inventory study files are also byte-identical. |
 | Strut shape (0.13.0.dev0, catalog 2026.12.5) | 1,394 files | Against 0.12.0, 510 byte-identical, among them all 218 ledgers and all 253 CSV tables. The other 884 differ only in the package version, the catalog version and file hashes, and the 218 `catalog.json` gain one card. No example uses the new type. |
 | Sharp strip (0.14.0.dev0, catalog 2026.12.6) | 1,394 files | Against merged main before the change, 510 byte-identical, among them all 218 ledgers and all 253 CSV tables. The other 884 differ only in the catalog version and file hashes, and the 218 `catalog.json` gain one card. No example uses the new type. |
+| Vent pipe (0.14.0.dev0, catalog 2026.12.7) | 1,394 files | Against merged main before the change, 510 byte-identical, among them all 218 ledgers and all 253 CSV tables. The other 884 differ only in the catalog version and file hashes, and the 218 `catalog.json` gain one card. No example uses the new type. |
 
 ## Releases
 
