@@ -307,7 +307,7 @@ class VentPipe(Record):
     """An open pipe end standing off the surface with no flow through it: a vent or drain."""
     type: Literal["vent_pipe"]
     diameter_m: Positive   # width across the flow
-    height_m: Positive   # of the end, normal to the wall
+    height_m: Positive   # from the wall to the pipe axis at the end
     section: Literal["round", "elliptical"]
     end: Literal["square", "chamfer"]
     axis_to_flow_deg: Annotated[float, Field(gt=0, le=90)]

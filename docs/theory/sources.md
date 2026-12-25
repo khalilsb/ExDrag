@@ -87,8 +87,9 @@ Read from the page images of the same scan. The catalog holds the sources named 
 | 8-10, Eqs. 11–12 and Fig. 23 | Drag of the junction of a strut with a plane wall, at $\delta/c$ about 0.1. | `hoerner_streamline_strut`, positive term only |
 | NACA TN 480, Fig. 3 | Streamline wires. The thin strut-type wire, converted from the square root of its section area: one point at Mach about 0.5, read twice: 1.16 to 1.2 times Eq. 6 at $Re_c \approx 10^5$. Points at higher Mach are not used. | Held-back check of Eq. 6 |
 | 9-17, Fig. 31 (IX) | Five drain pipe ends with no flow, on frontal area, Mach 0.5. They are NACA TN 3359's readings; a second reading of its Figs. 10 and 11 agrees within 0.02. | `hoerner_vent_pipe` |
-| 9-17, Fig. 30 (IX) | Upright pipe ends: square 0.8 below $Re_d$ $3 \cdot 10^5$ and 0.4 above $5 \cdot 10^5$; 45° cut 0.9 facing forward, 0.8 facing aft. No source cited. | Held-back check below $3 \cdot 10^5$ |
+| 9-17, Fig. 30 (IX) | Open upright pipe ends on the cross-section $\pi d^2/4$, length not given: square 0.8 below $Re_d$ $3 \cdot 10^5$ and 0.4 above $5 \cdot 10^5$; 45° cut 0.9 facing forward, 0.8 facing aft. No source cited. | Upper Reynolds limit of `vent_pipe`, from the square end. Not comparable with Fig. 31. |
 | NACA TN 3359, Figs. 10–11 ([NTRS](https://ntrs.nasa.gov/citations/19930084499)) | Drag against Mach of round and elliptical drains, $\delta$ about 3 mm, $h/\delta$ 4 to 8 | Held-back points, other heights and end cuts |
+| Okamoto and Yagita, Bulletin of JSME 16 (95), 1973, Fig. 13 ([J-STAGE](https://www.jstage.jst.go.jp/article/jsme1958/16/95/16_95_805/_article/-char/en)) | Mean drag of closed-end cylinders on a flat plate, $l/d$ 1 to 12.5, $Re_d$ $1.3 \cdot 10^4$: 0.73, 0.74 and 0.75 at $l/d$ 2, 3 and 4, read twice | Held-back check of the upright round square end |
 
 ## Leaks and flush outlets
 

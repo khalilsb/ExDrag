@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.7",
+  "version": "2026.12.8",
   "models": {
     "hoerner_inclined_rod": {
       "family": "body",
@@ -74,10 +74,10 @@
       "height_over_width": [2, 4],
       "tested_h_over_delta": 4,
       "reynolds": [1e4, 3e5],
-      "basis": "effective q x width across the flow x height of the end normal to the wall",
+      "basis": "effective q x width across the flow x height from the wall to the pipe axis at the end",
       "geometry": "Open drain pipes with no flow: round 0.25 in and elliptical 0.54 x 0.25 in with the long axis along the flow, upright or swept aft to 30 degrees to the flow, on a wall with a boundary layer of 0.125 in. The chamfer is 45 degrees on the downstream side",
       "domain": "2 <= height/width <= 4; 1e4 <= Re_d <= 3e5 on width and effective speed; h/delta >= 0.14; Mach 0.5; only the listed section, end and angle together",
-      "check": "Upright round pipes against Hoerner Fig. 30, which gives 0.8 below Re_d 3e5 for the square end and for the 45 degree cut facing aft: 0.96 and 1.05 times the Fig. 31 value. Fig. 30 cites no source; it is taken as a separate test because its 45 degree cut has another suction pressure (-0.6 against -0.25) and it reaches a Reynolds number the TN 3359 pipes did not. TN 3359 points that Hoerner did not print, read by eye: 0.96 to 1.23 times the Fig. 31 value for the same section and angle. The elliptical pipe upright has neither"
+      "check": "Upright round square end only, from a separate laboratory: closed-end cylinders on a flat plate (Okamoto and Yagita 1973, Fig. 13), height/width 2 to 4 at Re_d 1.3e4 and low speed, 0.88 to 0.90 times the Fig. 31 value. TN 3359 points that Hoerner did not print, read by eye: 0.96 to 1.23 times the Fig. 31 coefficient for the same section and angle. That compares coefficient with coefficient; the method applies effective q, so measured over predicted is 3 to 7% higher at h/delta 4 to 8. The other shapes have no check from a separate laboratory, and the upright chamfer and upright ellipse none at all. Hoerner Fig. 30 states its coefficient on the cross-section pi d^2/4 for an unstated length, so it cannot be compared; it gives only how the upright square end varies with Reynolds number"
     },
     "hoerner_fig8_7_square_plate": {
       "family": "body",

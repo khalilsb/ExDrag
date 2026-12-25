@@ -11,8 +11,9 @@ FLOW = {"Ue_m_s": 100.0, "rho_kg_m3": 1.0, "mu_Pa_s": 1.8e-5, "tau_wall_Pa": 15.
 PRINTED = {("round", "square", 90): .83, ("round", "chamfer", 90): .76, ("round", "square", 30): .47,
            ("elliptical", "square", 90): .56, ("elliptical", "square", 30): .26}
 # Held back: (section, end, angle, coefficient) that did not set the value they are compared with.
-# Hoerner IX Fig. 30, below Re_d 3e5: the square end, and the 45 degree cut with the opening facing aft.
-FIG_30 = (("round", "square", 90, .8), ("round", "chamfer", 90, .8))
+# Okamoto and Yagita (1973) Fig. 13: closed-end cylinders on a flat plate at h/d 2, 3 and 4. A separate laboratory.
+OKAMOTO = (("round", "square", 90, .73), ("round", "square", 90, .74), ("round", "square", 90, .75))
+# The rest is the source's own laboratory. Hoerner IX Fig. 30 is on the cross-section, not width x height.
 # NACA TN 3359, no flow, first point of each curve (M 0.53), read by eye: Figs. 10a, 10j, 10k, 11e and 11f.
 # The two elliptical ones have the end cut across the stream and along the wall, not square to the axis.
 TN_3359 = (("round", "square", 90, .80), ("round", "square", 30, .49), ("round", "square", 30, .52),
@@ -80,8 +81,9 @@ class VentPipe(unittest.TestCase):
         def ratios(points):
             return [measured / PRINTED[section, end, angle] for section, end, angle, measured in points]
 
-        for found, quoted in zip(ratios(FIG_30), (.96, 1.05)):
-            self.assertAlmostEqual(found, quoted, delta=.005)
+        separate = ratios(OKAMOTO)
+        self.assertAlmostEqual(min(separate), .88, delta=.005)
+        self.assertAlmostEqual(max(separate), .90, delta=.005)
         held = ratios(TN_3359)
         self.assertAlmostEqual(min(held), .96, delta=.005)
         self.assertAlmostEqual(max(held), 1.23, delta=.005)
