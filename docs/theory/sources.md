@@ -90,6 +90,15 @@ Read from the page images of the same scan. The catalog holds the sources named 
 | 9-17, Fig. 30 (IX) | Upright pipe ends: square 0.8 below $Re_d$ $3 \cdot 10^5$ and 0.4 above $5 \cdot 10^5$; 45° cut 0.9 facing forward, 0.8 facing aft. No source cited. | Held-back check below $3 \cdot 10^5$ |
 | NACA TN 3359, Figs. 10–11 ([NTRS](https://ntrs.nasa.gov/citations/19930084499)) | Drag against Mach of round and elliptical drains, $\delta$ about 3 mm, $h/\delta$ 4 to 8 | Held-back points, other heights and end cuts |
 
+## Leaks and flush outlets
+
+No coefficient from these is in the catalog.
+
+| Source | Content | Use |
+|---|---|---|
+| Hoerner 13-5, Eqs. 4–5 (XIII) | Leak flow and the largest drag it can cause, from the outside pressures at the openings | The bound in [methods](methods.md#systems) |
+| NACA TN 3466 | Flush and recessed outlets, Mach 0.7 to 1.3. With no flow, a flush outlet adds no measurable drag; recessed outlets have low vent pressures, which the report says mean high drag. With flow at right angles to the stream, a thrust of about 0.2 on $q$ × outlet area. | The recovery note in [leaks](../guide/aircraft-inventory.md#leaks) |
+
 ## Before adopting a further correlation
 
 1. Repeat the picks independently against the original.

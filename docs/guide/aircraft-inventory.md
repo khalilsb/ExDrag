@@ -78,7 +78,7 @@ Start from the [feature checklist](../../cases/Feature_Survey.csv). Its `candida
 | `wave` | — | No method yet |
 | `ridge` | `sharp_strip`, for a sharp-edged strip across the flow | Lengthwise, oblique and rounded ridges have no method yet |
 | `vent` | `vent_pipe`, for an open pipe end; `strut` for a streamlined mast | A vent with flow through it is `cooling_stream` |
-| `leak` | — | No method yet |
+| `leak` | `cooling_stream`, when the leak flow is known | See [leaks](#leaks) |
 | `air_path` | `cooling_stream` | An external owner |
 | `inlet_external` | `installed_area` from a matched test | An external owner |
 | `outlet_external` | `installed_area` from a matched test | An external owner |
@@ -87,6 +87,40 @@ Start from the [feature checklist](../../cases/Feature_Survey.csv). Its `candida
 `transition_strip` belongs to no checklist family: it prices the laminar flow lost behind disturbances, as [surfaces and transition](../theory/methods.md#surfaces-and-transition) describes.
 
 `installed_area` takes a matched test result for any family. A method's domain still applies: read [methods](../theory/methods.md) before choosing. A feature with no price is entered as `unresolved` with its reason, or `included` with its external owner and evidence, so that it stays in the ledger.
+
+## Leaks
+
+ExDrag has no leak method and does not estimate a leak flow. Take the flow from the program's pressurization data.
+
+| Leak | Enter as |
+|---|---|
+| Pressurized cabin, leak flow known | A priced `cooling_stream` row |
+| Unpressurized bay, air driven through by outside pressure | `unresolved`, with the [upper bound](../theory/methods.md#systems) in its `reason` |
+| Leak flow or openings unknown | `unresolved`, with a named `owner` |
+
+For a known leak out of a wall that runs along the flow, set the exit's streamwise speed and normal to zero. The row then charges the whole momentum of the air, $\dot m\,V_\infty$. This synthetic 0.05 kg/s leak at 110 m/s gives 5.5 N:
+
+```yaml
+- id: door_leak
+  effect: door_L.seal_leakage
+  owner: exdrag
+  action: add
+  geometry: {type: cooling_stream, circuit_id: door_leak, mdot_kg_s: 0.05, V_exit_x_m_s: 0,
+             exit_normal_x: 0, exit_area_m2: 0.001, p_exit_minus_ambient_Pa: 0,
+             uniform_capture: true, source: Synthetic leak flow}
+```
+
+In the [tables](#feature-rows), the geometry fields are columns of the same names. Two limits apply:
+
+- A circuit has exactly one row, so it cannot sit in an assembly installed more than once. Give the leak its own assembly, installed once, and list its effect in `Scope` in place of the per-door ones.
+- The row holds one leak flow for every operating point. Set it for the point you quote.
+
+Charge the air once:
+
+- If an environmental-control row already carries the leaked mass, take that mass out of it.
+- If the engine deck already charges the ram drag of that air, such as bleed air, enter the leak as `included` with the propulsion owner.
+
+The row takes no thrust from the leaking air. NACA TN 3466 measured a thrust of about 0.2 on $q$ × outlet area from flush outlets discharging at right angles to the stream, at mass flow ratios above 0.5. At a ratio of 0.5 that is 20% of $\dot m\,V_\infty$, so the row can be high by about that much.
 
 ## When a cell is refused
 

@@ -55,7 +55,7 @@ The 39 checklist rows, by family, against what prices them today:
 | Fitting | 6 | `strut`, `rod`, `dome`, `blister` and `wall_body` on a plane wall, `installed_area` from a matched test | Probe heads and booms, wicks, wipers; interference with the parent body ([#65](https://github.com/khalilsb/ExDrag/issues/65)) |
 | Finish | 3 | `rough_wall`, `finish_patch` | Onset review ([#6](https://github.com/khalilsb/ExDrag/issues/6)) |
 | Cavity | 1 | `cavity_curve` with supplied data | A published default |
-| Wave, ridge, vent, leak | 4 | `sharp_strip`, for sharp strips across the flow; `vent_pipe`, for open pipe ends | Waves, leakage and other ridges ([#66](https://github.com/khalilsb/ExDrag/issues/66)) |
+| Wave, ridge, vent, leak | 4 | `sharp_strip`, for sharp strips across the flow; `vent_pipe`, for open pipe ends | Waves and other ridges; a method for leaks, which are [entered by hand](../guide/aircraft-inventory.md#leaks) ([#66](https://github.com/khalilsb/ExDrag/issues/66)) |
 | Air path, inlet, outlet, propulsion | 6 | `cooling_stream`, or an external owner | Coupled exchanger maps (P1 · Seals and cooling) |
 
 Counted from `cases/Feature_Survey.csv`. A row's family says what kind of feature it is, not whether it applies to a given aircraft.
