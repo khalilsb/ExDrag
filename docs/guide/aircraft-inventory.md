@@ -76,7 +76,7 @@ Start from the [feature checklist](../../cases/Feature_Survey.csv). Its `candida
 | `finish_patch` | `rough_wall`, `finish_patch` | — |
 | `cavity` | `cavity_curve` with supplied data | — |
 | `wave` | — | No method yet |
-| `ridge` | — | No method yet |
+| `ridge` | `sharp_strip`, for a sharp-edged strip across the flow | Lengthwise, oblique and rounded ridges have no method yet |
 | `vent` | — | No method yet |
 | `leak` | — | No method yet |
 | `air_path` | `cooling_stream` | An external owner |

@@ -1332,6 +1332,31 @@
       "source": "Hoerner (1965), V, p. 5-9, Fig. 17",
       "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=88"
     },
+    "hoerner_sharp_strip": {
+      "basis": "effective q x height x span",
+      "cd": {
+        "plate": 1.25,
+        "square": 1.2,
+        "triangle": 1.0,
+        "vertical_back": 1.03,
+        "vertical_front": 1.28
+      },
+      "check": "NACA TR 446, thin strips on a NACA 0012 at Re_c 3.1e6 and C_L 0.2: 19 table points with h <= delta measure 0.68 to 1.88 times the plate value, median 1.13. delta is a flat-plate estimate, not a measurement; halving or doubling it moves the median to 0.89 or 1.41",
+      "check_median": 1.13,
+      "check_range": [
+        0.68,
+        1.88
+      ],
+      "domain": "0.075 <= h/delta <= 1; edges at 90 degrees to the flow; incompressible",
+      "family": "ridge",
+      "geometry": "Sharp-edged two-dimensional strip across the flow on a plane wall, tested by Wieghardt at h/delta 0.075 and height Reynolds number 1e4",
+      "h_over_delta": [
+        0.075,
+        1.0
+      ],
+      "source": "Hoerner (1965), V, p. 5-7, Fig. 9 and Eqs. 9-10",
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=86"
+    },
     "hoerner_streamline_strut": {
       "basis": "effective q x chord x height for the section, edge q x thickness^2 for the junction, reported as one coefficient on the first",
       "build": {
@@ -1379,5 +1404,5 @@
       "url": "https://ntrs.nasa.gov/citations/19930081552"
     }
   },
-  "version": "2026.12.5"
+  "version": "2026.12.6"
 }

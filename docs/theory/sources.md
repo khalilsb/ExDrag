@@ -23,7 +23,7 @@ All values were read visually from the Internet Archive scan. The PDF with text 
 | Figures | Data | Use |
 |---|---|---|
 | 5 | Spheres, four concentration points | Compare morphology at equal spacing. Do not infer sand-grain height from paint Ra. |
-| 9–11 | Transverse strips and sheet joints | Match the exact sketch, flow direction, length and pressure. 10c/d/e/g are in the catalog. |
+| 9–11 | Transverse strips and sheet joints | Match the exact sketch, flow direction, length and pressure. The sharp sections of 9, and 10c/d/e/g, are in the catalog. |
 | 14, 15, 17 | Head types, recess or protrusion, round head height and Reynolds regime | Keep Fig. 14's effective pressure separate from the outer pressure of 15 and 17. Planform area is $\pi d^2/4$. |
 | 19–22 | Recessed holes, two rectangular groove series and lip configurations | A cavity without net flow is not an operating cooling duct. |
 | 23, 26–29 | Corrugation, chordwise cuts, control gaps, stabilizer offset, loaded tail | Absolute section coefficients need a matched baseline subtraction. A spanwise gap uses width × span; a chordwise cut uses width × thickness. |
@@ -73,6 +73,9 @@ Read from the page images of the same scan. The catalog holds the sources named 
 | Page | Content | Use |
 |---|---|---|
 | 8-3, Fig. 7 and Eqs. 1–3 | Square plates on a plane wall (Munich and Göttingen). $C_{D\bullet} = 1.16 \cdot 0.75\sqrt[3]{h/\delta}$ below the edge, $`1.16\,(1 - 0.25\,\delta/h)`$ above. The axis runs to $h/\delta = 8$, but the markers span 0.14 to 4.40, read at ±0.02 from the scan (104.6 px per unit). Fig. 7 prints 1.16; the text and Figs. 20–21 use 1.17 for circular and square plates in free flow. Eq. 2 gives a rough $`\delta \approx 0.02\,x`$; ExDrag uses the station thickness instead. Strips on a wall: $c_{D\bullet} \approx 1.25$ against 1.97 in free flow. | `hoerner_fig8_7_square_plate` |
+| 5-7, Fig. 9 | Two-dimensional protuberances on a wall at $h/\delta = 0.075$ and height Reynolds number $10^4$: sharp sections 1.00 to 1.28, half-round 0.80, falling at higher Reynolds number | `hoerner_sharp_strip`; the half-round is not taken |
+| NACA TR 446, p. 117 | Thin strips across a NACA 0012: five heights, four stations, both surfaces | Held-back check of the thin plate |
+| NACA TM 1299, Figs. 8 and 8a | Faired flat ridges, single and two in line | Background. Reynolds-dependent; no coefficient taken. |
 | 5-8, Fig. 13 | Printed independent coefficients of small bodies, by Hoerner's letter: a) 1.20, block with $l < h$; b) 0.74, block with $l > 2h$; c) 0.48, thin body with $h$ = 3 in; d) 0.40, bracket; e) 0.80, turbulator pin; f) 0.76, bolt; g) 0.07, streamlined. Match the sketch before using one. The text gives 1.0 to 1.3 for square plates. | Comparison only. The tested $h/\delta$ and Reynolds number are not printed. |
 | 8-9 to 8-10, Figs. 20–22 | A small plate's coefficient varies with its position on a fuselage between 0.3 and 3.9 times 1.17, and on a nacelle up to 3 to 4. A rod on a streamline body gives about 1.7 times its free-flow value. | Shows that plane-wall drag is not installed drag. No coefficient taken. |
 | 3-11, Fig. 18 and Eq. 23 | Wires, cables and cylinders inclined to the flow. Read twice, the second time blind: 22 markers agree within 0.007 in $C_D$. Below 20° the symbols merge and are not used. | `hoerner_inclined_rod` |

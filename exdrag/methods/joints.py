@@ -1,7 +1,8 @@
-"""Direct drag for specific transverse joints and isolated brazier heads."""
+"""Direct drag for specific transverse joints, sharp strips and isolated brazier heads."""
 from .base import interpolate, coefficient, immersed, require, transverse
+from .bodies import on_wall, within
 from ..empirical import model
-from ..schema import SheetJoint, Joint, Lap, Rivet, TabulatedStep
+from ..schema import SheetJoint, Joint, Lap, Rivet, SharpStrip, TabulatedStep
 
 TN = "NACA TN 695, pp. 15–16"
 HOERNER = "Hoerner (1965), V, eqs. 9–10"
@@ -50,6 +51,21 @@ def sheet_joint(g: SheetJoint, s):
                        "Printed coefficient. Use sheet thickness h and the illustrated orientation.",
                        "effective/sheet_frontal", effective_pressure(s.q_edge_Pa, ratio),
                        g.length_m*g.signed_height_m, card["cd"], s, ratio)
+
+
+def sharp_strip(g: SharpStrip, s):
+    transverse(g.edge_to_flow_deg)
+    card = model("hoerner_sharp_strip")
+    ratio = on_wall(g.height_m, s)
+    within(ratio, *card["h_over_delta"], "h/delta")
+    low, high = card["check_range"]
+    untested = "" if g.section == "plate" else " That check covers the thin plate only, not this section."
+    return coefficient("hoerner_sharp_strip_v1", card["source"],
+                       f"h/delta {ratio:.4g}. Thin strips on a NACA 0012 (NACA TR 446) measured {low:.2g} to {high:.2g} "
+                       f"times this estimate, median {card['check_median']:.2g}, with delta estimated.{untested} "
+                       "Excludes shelter between strips in line and pressure-gradient effects. Incompressible.",
+                       "effective/frontal", effective_pressure(s.q_edge_Pa, ratio), g.height_m * g.length_m,
+                       card["cd"][g.section], s, ratio)
 
 
 def curve(g: TabulatedStep, s):
