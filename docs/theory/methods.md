@@ -30,6 +30,7 @@ with $q$ and $A$ on the source's own basis, and $p$ the station's `drag_projecti
 | `dome` | `hoerner_dome_v1` | $q_{eff}(h)$ | frontal, a circular segment | table in $h/d$ and Reynolds number | Hoerner V Fig. 17 |
 | `blister` | `hoerner_blister_v1` | $q_{eff}(h)$ | frontal, $\pi b h/4$ | table in $l/h$ | Hoerner VIII Fig. 10 |
 | `strut` | `hoerner_strut_v1` | $q_{eff}(h)$; $q_e$ at the junction | $c\,h$; $t^2$ at the junction | section and junction, [below](#generic-shapes-for-fittings) | Hoerner VI Eq. 6, VIII Eq. 12 |
+| `vent_pipe` | `hoerner_vent_pipe_v1` | $q_{eff}(h)$ | $w\,h$ | 0.26 to 0.83 by shape | Hoerner IX Fig. 31 |
 | `finish_patch` | `finish_delta_v1` | $q_e$ | wetted area | $C_{f} - C_{f,0}$ | user data |
 | `rough_wall` | `rough_wall_v1` | $q_e$ | wetted area | $C_f(k_s) - C_f(k_{s,0})$ | [flow](flow.md#rough-wall) |
 | `transition_strip` | `transition_strip_v2` | $q_e$ | lost laminar area | $\Delta C_f$ | user data |
@@ -208,6 +209,41 @@ D_1 = \left[ q_{eff}\,c\,h\;k_b\,2C_f\left(1 + 2\frac{t}{c} + 60\left(\frac{t}{c
 | `strut`, fabricated | chord 200, thickness 24, height 250 mm | 7.46 | 0.124 |
 | `strut`, smooth | chord 200, thickness 24, height 250 mm | 5.86 | 0.098 |
 | `strut`, smooth | chord 60, thickness 12, height 100 mm | 1.17 | 0.020 |
+
+## Open pipe ends: vents and drains
+
+A fuel vent or drain pipe standing off the surface with nothing flowing through it. The pressure law is that of [bodies on walls](#bodies-on-walls):
+
+```math
+D_1 = q_{eff}(h)\,w\,h\;C_D\,p
+```
+
+$w$ is the width across the flow and $h$ the height of the end, normal to the wall. `axis_to_flow_deg` is 90 for an upright pipe and 30 for one swept aft to 30° from the surface.
+
+| `section` | `end` | `axis_to_flow_deg` | $C_D$ | Hoerner Fig. 30 | TN 3359, points not printed by Hoerner |
+|---|---|---|---|---|---|
+| `round` | `square` | 90 | 0.83 | 0.8 | 0.80 |
+| `round` | `chamfer`, 45° facing aft | 90 | 0.76 | 0.8 | — |
+| `round` | `square` | 30 | 0.47 | — | 0.49, 0.52 |
+| `elliptical`, about 2:1, long axis along the flow | `square` | 90 | 0.56 | — | — |
+| `elliptical` | `square` | 30 | 0.26 | — | 0.29, 0.32 |
+
+$C_D$ is Hoerner's Fig. 31, which is the NACA TN 3359 wind-tunnel data at Mach 0.5. The last two columns did not set it:
+
+- **Fig. 30** cites no source. It is taken as a separate test: its 45° cut has another suction pressure (−0.6 against −0.25) and it reaches a Reynolds number the TN 3359 pipes did not.
+- **The TN 3359 points** are other heights of the round pipe and, for the ellipse, other end cuts, read by eye. They are the same laboratory, and run 0.96 to 1.23 times $C_D$.
+- **The upright ellipse** has no check.
+
+**Domain.** Only the five shapes above, with $2 \le h/w \le 4$, $10^4 \le Re_w \le 3 \cdot 10^5$ and $h/\delta \ge 0.14$, on attached turbulent flow. Give the station a `flat_plate` or `smooth_wall` for the Reynolds number.
+
+Read the estimate with these limits:
+
+- **Height over the layer.** The tests ran at $h/\delta$ 4 to 8, on freestream pressure. The method applies $q_{eff}$, which is 3 to 6% lower there. Below $h/\delta = 4$ it relies on the plate pressure law, and the row says so.
+- **Mach.** Above 0.5 upright pipes measured more: at Mach 0.7 about 0.90 for the round square end and 0.64 for the ellipse. That is not priced.
+- **No interpolation between angles.** A round pipe leaning 60° from the surface still measures 0.75 to 0.80 (TN 3359 Figs. 10f and 10g). A straight line between 90° and 30° would give 0.65.
+- **Not priced:** a cut facing forward, any flow through the pipe ([`cooling_stream`](#systems)), and interference with the parent body. A streamlined mast is a [`strut`](#generic-shapes-for-fittings).
+
+**Example.** A round square-ended pipe 25 mm across and 75 mm high on the `fuselage` station of [`aircraft_inventory.yaml`](../../cases/aircraft_inventory.yaml), with $S_{ref} = 60\ \mathrm{m^2}$, gives 14.40 cm², 0.240 counts, upright, and 8.15 cm², 0.136 counts, swept to 30°.
 
 ## Surfaces and transition
 

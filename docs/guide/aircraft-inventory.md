@@ -77,7 +77,7 @@ Start from the [feature checklist](../../cases/Feature_Survey.csv). Its `candida
 | `cavity` | `cavity_curve` with supplied data | — |
 | `wave` | — | No method yet |
 | `ridge` | `sharp_strip`, for a sharp-edged strip across the flow | Lengthwise, oblique and rounded ridges have no method yet |
-| `vent` | — | No method yet |
+| `vent` | `vent_pipe`, for an open pipe end; `strut` for a streamlined mast | A vent with flow through it is `cooling_stream` |
 | `leak` | — | No method yet |
 | `air_path` | `cooling_stream` | An external owner |
 | `inlet_external` | `installed_area` from a matched test | An external owner |

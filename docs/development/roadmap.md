@@ -23,6 +23,7 @@ This page states what is released, what makes a buildup complete, and what is le
 | [Generic shapes for fittings](../theory/methods.md#generic-shapes-for-fittings): rod, dome, blister | 0.12 | Plane-wall drag; no interference with the parent body |
 | [Strut shape](../theory/methods.md#generic-shapes-for-fittings) for blade antennas, masts and probe stems | 0.13 | Junction term tested near $\delta/c = 0.1$; no interference with the parent body |
 | [Sharp strips](../theory/methods.md#sharp-strips-across-the-flow) across the flow | 0.14 | Only the thin plate has an independent check |
+| [Open pipe ends](../theory/methods.md#open-pipe-ends-vents-and-drains) for vents and drains | 0.14 | Five tested shapes; no interpolation between them |
 | [Transition footprint union](../theory/methods.md#surfaces-and-transition) (schema 0.3) | 0.6 | Uniform strip; the band includes any wedge spread |
 | [As-built rebuild](../guide/as-built.md) from readings, linked to drawing revision and station | 0.6 | Link checked only where the plan has a tolerance |
 | [Seeded uncertainty](../guide/uncertainty.md) by kind and source, with convergence | 0.6 | Example distributions are synthetic |
@@ -54,7 +55,7 @@ The 39 checklist rows, by family, against what prices them today:
 | Fitting | 6 | `strut`, `rod`, `dome`, `blister` and `wall_body` on a plane wall, `installed_area` from a matched test | Probe heads and booms, wicks, wipers; interference with the parent body ([#65](https://github.com/khalilsb/ExDrag/issues/65)) |
 | Finish | 3 | `rough_wall`, `finish_patch` | Onset review ([#6](https://github.com/khalilsb/ExDrag/issues/6)) |
 | Cavity | 1 | `cavity_curve` with supplied data | A published default |
-| Wave, ridge, vent, leak | 4 | `sharp_strip`, for sharp strips across the flow | Waves, vents, leakage and other ridges ([#66](https://github.com/khalilsb/ExDrag/issues/66)) |
+| Wave, ridge, vent, leak | 4 | `sharp_strip`, for sharp strips across the flow; `vent_pipe`, for open pipe ends | Waves, leakage and other ridges ([#66](https://github.com/khalilsb/ExDrag/issues/66)) |
 | Air path, inlet, outlet, propulsion | 6 | `cooling_stream`, or an external owner | Coupled exchanger maps (P1 · Seals and cooling) |
 
 Counted from `cases/Feature_Survey.csv`. A row's family says what kind of feature it is, not whether it applies to a given aircraft.

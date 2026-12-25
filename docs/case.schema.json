@@ -385,6 +385,7 @@
               "strut": "#/$defs/Strut",
               "transition_strip": "#/$defs/Strip",
               "unmodeled": "#/$defs/Unmodeled",
+              "vent_pipe": "#/$defs/VentPipe",
               "wall_body": "#/$defs/WallBody"
             },
             "propertyName": "type"
@@ -440,6 +441,9 @@
             },
             {
               "$ref": "#/$defs/SharpStrip"
+            },
+            {
+              "$ref": "#/$defs/VentPipe"
             },
             {
               "$ref": "#/$defs/Cooling"
@@ -1661,6 +1665,59 @@
         "reason"
       ],
       "title": "Unmodeled",
+      "type": "object"
+    },
+    "VentPipe": {
+      "additionalProperties": false,
+      "description": "An open pipe end standing off the surface with no flow through it: a vent or drain.",
+      "properties": {
+        "type": {
+          "const": "vent_pipe",
+          "title": "Type",
+          "type": "string"
+        },
+        "diameter_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Diameter M",
+          "type": "number"
+        },
+        "height_m": {
+          "exclusiveMinimum": 0.0,
+          "title": "Height M",
+          "type": "number"
+        },
+        "section": {
+          "enum": [
+            "round",
+            "elliptical"
+          ],
+          "title": "Section",
+          "type": "string"
+        },
+        "end": {
+          "enum": [
+            "square",
+            "chamfer"
+          ],
+          "title": "End",
+          "type": "string"
+        },
+        "axis_to_flow_deg": {
+          "exclusiveMinimum": 0.0,
+          "maximum": 90.0,
+          "title": "Axis To Flow Deg",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "diameter_m",
+        "height_m",
+        "section",
+        "end",
+        "axis_to_flow_deg"
+      ],
+      "title": "VentPipe",
       "type": "object"
     },
     "WallBody": {
