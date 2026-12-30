@@ -531,6 +531,10 @@ def write_template(out):
             if _kind_is_text(name, heading):
                 for number in range(2, 501):
                     sheet.cell(number, column).number_format = "@"
+        if name == "Aircraft":   # its value column holds text and numbers, so it is formatted cell by cell
+            for number, (field, _) in enumerate(rows[1:], 2):
+                if AIRCRAFT[field] != "number":
+                    sheet.cell(number, 2).number_format = "@"
     out.parent.mkdir(parents=True, exist_ok=True)
     book.save(out)
 
