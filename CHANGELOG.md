@@ -2,12 +2,12 @@
 
 ## Unreleased
 
-**Sharp strips across the flow, and open vent and drain pipes, catalog 2026.12.7.** Existing inputs need no change, and no existing drag value changed.
+**Sharp strips across the flow, and open vent and drain pipes, catalog 2026.12.8.** Existing inputs need no change, and no existing drag value changed.
 
 ### Added
 
 - [`sharp_strip`](docs/theory/methods.md#sharp-strips-across-the-flow): a sharp-edged strip standing on the surface, from `height_m`, `length_m`, `edge_to_flow_deg` and `section`, for $0.075 \le h/\delta \le 1$. Checked against NACA TR 446 for the thin plate only, with an estimated boundary-layer thickness. Lengthwise, oblique and rounded ridges have no method. Input tables take `height_mm`.
-- [`vent_pipe`](docs/theory/methods.md#open-pipe-ends-vents-and-drains): an open pipe end with no flow through it, from `diameter_m`, `height_m`, `section`, `end` and `axis_to_flow_deg`. Five tested shapes from Hoerner IX Fig. 31; other shapes and angles are refused. Input tables take `diameter_mm` and `height_mm`.
+- [`vent_pipe`](docs/theory/methods.md#open-pipe-ends-vents-and-drains): an open pipe end with no flow through it, from `diameter_m`, `height_m`, `section`, `end` and `axis_to_flow_deg`. `height_m` runs from the wall to the pipe's axis at the end. Five tested shapes from Hoerner IX Fig. 31, with a check from a separate laboratory for the upright round square end only; other shapes and angles are refused. Input tables take `diameter_mm` and `height_mm`.
 - A test holds `docs/case.schema.json` to the case model.
 - How to enter [door and hatch leaks](docs/guide/aircraft-inventory.md#leaks), with an upper bound for unpressurized bays. Documentation only; there is no leak method.
 
