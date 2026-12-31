@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.8",
+  "version": "2026.12.9",
   "models": {
     "hoerner_inclined_rod": {
       "family": "body",
@@ -134,13 +134,14 @@
       "family": "body",
       "source": "Hoerner (1965), IX, p. 9-17, Fig. 31; the data of NACA TN 3359",
       "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=172",
-      "cd": {
+      "cd_outer_q": {
         "round_square_90": 0.83,
         "round_chamfer_90": 0.76,
         "round_square_30": 0.47,
         "elliptical_square_90": 0.56,
         "elliptical_square_30": 0.26
       },
+      "cd_h_over_delta": 8,
       "height_over_width": [
         2,
         4
@@ -150,10 +151,10 @@
         10000.0,
         300000.0
       ],
-      "basis": "effective q x width across the flow x height from the wall to the pipe axis at the end",
+      "basis": "effective q x width across the flow x height from the wall to the pipe axis at the end. The Fig. 31 values are on outer q, from pipes 1.00 in high in a layer of about 0.125 in; each is divided by q_eff/q_e at that h/delta of 8",
       "geometry": "Open drain pipes with no flow: round 0.25 in and elliptical 0.54 x 0.25 in with the long axis along the flow, upright or swept aft to 30 degrees to the flow, on a wall with a boundary layer of 0.125 in. The chamfer is 45 degrees on the downstream side",
       "domain": "2 <= height/width <= 4; 1e4 <= Re_d <= 3e5 on width and effective speed; h/delta >= 0.14; Mach 0.5; only the listed section, end and angle together",
-      "check": "Upright round square end only, from a separate laboratory: closed-end cylinders on a flat plate (Okamoto and Yagita 1973, Fig. 13), height/width 2 to 4 at Re_d 1.3e4 and low speed, 0.88 to 0.90 times the Fig. 31 value. TN 3359 points that Hoerner did not print, read by eye: 0.96 to 1.23 times the Fig. 31 coefficient for the same section and angle. That compares coefficient with coefficient; the method applies effective q, so measured over predicted is 3 to 7% higher at h/delta 4 to 8. The other shapes have no check from a separate laboratory, and the upright chamfer and upright ellipse none at all. Hoerner Fig. 30 states its coefficient on the cross-section pi d^2/4 for an unstated length, so it cannot be compared; it gives only how the upright square end varies with Reynolds number"
+      "check": "Upright round square end only, from a separate laboratory: closed-end cylinders on a flat plate (Okamoto and Yagita 1973, Fig. 13), height/width 2 to 4 at Re_d 1.3e4, low speed and h/delta 13 to 26 in a laminar layer, measured 0.87 to 0.88 times the method. TN 3359 points that Hoerner did not print, read by eye at h/delta 4 to 7.4: 1.00 to 1.23 times the method for the same section and angle. The other shapes have no check from a separate laboratory, and the upright chamfer and upright ellipse none at all. Hoerner Fig. 30 states its coefficient on the cross-section pi d^2/4 for an unstated length, so it cannot be compared; it gives only how the upright square end varies with Reynolds number"
     },
     "hoerner_fig8_7_square_plate": {
       "family": "body",

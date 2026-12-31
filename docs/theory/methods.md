@@ -30,7 +30,7 @@ with $q$ and $A$ on the source's own basis, and $p$ the station's `drag_projecti
 | `dome` | `hoerner_dome_v1` | $q_{eff}(h)$ | frontal, a circular segment | table in $h/d$ and Reynolds number | Hoerner V Fig. 17 |
 | `blister` | `hoerner_blister_v1` | $q_{eff}(h)$ | frontal, $\pi b h/4$ | table in $l/h$ | Hoerner VIII Fig. 10 |
 | `strut` | `hoerner_strut_v1` | $q_{eff}(h)$; $q_e$ at the junction | $c\,h$; $t^2$ at the junction | section and junction, [below](#generic-shapes-for-fittings) | Hoerner VI Eq. 6, VIII Eq. 12 |
-| `vent_pipe` | `hoerner_vent_pipe_v1` | $q_{eff}(h)$ | $w\,h$ | 0.26 to 0.83 by shape | Hoerner IX Fig. 31 |
+| `vent_pipe` | `hoerner_vent_pipe_v1` | $q_{eff}(h)$ | $w\,h$ | 0.27 to 0.86 by shape | Hoerner IX Fig. 31 |
 | `finish_patch` | `finish_delta_v1` | $q_e$ | wetted area | $C_{f} - C_{f,0}$ | user data |
 | `rough_wall` | `rough_wall_v1` | $q_e$ | wetted area | $C_f(k_s) - C_f(k_{s,0})$ | [flow](flow.md#rough-wall) |
 | `transition_strip` | `transition_strip_v2` | $q_e$ | lost laminar area | $\Delta C_f$ | user data |
@@ -220,18 +220,24 @@ D_1 = q_{eff}(h)\,w\,h\;C_D\,p
 
 $w$ is the width across the flow. $h$ is the height from the wall to the pipe's axis at the end, as NACA TN 3359 measures it: for a swept or cut end, to the centre of the opening, not to its farthest point. `axis_to_flow_deg` is 90 for an upright pipe and 30 for one swept aft to 30° from the surface.
 
-| `section` | `end` | `axis_to_flow_deg` | $C_D$ | TN 3359, points not printed by Hoerner |
+| `section` | `end` | `axis_to_flow_deg` | Fig. 31, on freestream $q$ | $C_D$ used, on $q_{eff}$ |
 |---|---|---|---|---|
-| `round` | `square` | 90 | 0.83 | 0.80 |
-| `round` | `chamfer`, 45° facing aft | 90 | 0.76 | — |
-| `round` | `square` | 30 | 0.47 | 0.49, 0.52 |
-| `elliptical`, about 2:1, long axis along the flow | `square` | 90 | 0.56 | — |
-| `elliptical` | `square` | 30 | 0.26 | 0.29, 0.32 |
+| `round` | `square` | 90 | 0.83 | 0.857 |
+| `round` | `chamfer`, 45° facing aft | 90 | 0.76 | 0.785 |
+| `round` | `square` | 30 | 0.47 | 0.485 |
+| `elliptical`, about 2:1, long axis along the flow | `square` | 90 | 0.56 | 0.578 |
+| `elliptical` | `square` | 30 | 0.26 | 0.268 |
 
-$C_D$ is Hoerner's Fig. 31, which is the NACA TN 3359 wind-tunnel data at Mach 0.5.
+Hoerner's Fig. 31 is the NACA TN 3359 wind-tunnel data at Mach 0.5, on freestream pressure. All five values are pipes 1.00 in high in a layer of about 0.125 in, $h/\delta = 8$, so the slow air at the wall is already in them. The method applies $q_{eff}$, so it divides each by $q_{eff}/q_e$ at that height:
 
-- **Separate laboratory, upright round square end only.** Closed-end cylinders on a flat plate ([Okamoto and Yagita](sources.md#protuberances-and-bodies-on-walls)), $h/w$ 2 to 4 at $Re_w$ $1.3 \cdot 10^4$ and low speed, measured 0.88 to 0.90 times $C_D$. Their end is closed, not open.
-- **The TN 3359 points** did not set $C_D$: they are other heights of the round pipe and, for the ellipse, other end cuts, read by eye. They run 0.96 to 1.23 times $C_D$, coefficient to coefficient.
+```math
+C_D = \frac{C_{D,31}}{1 - 0.25/8} = 1.032\,C_{D,31} .
+```
+
+At $h/\delta = 8$ the method therefore returns the measured drag.
+
+- **Separate laboratory, upright round square end only.** Closed-end cylinders on a flat plate ([Okamoto and Yagita](sources.md#protuberances-and-bodies-on-walls)), $h/w$ 2 to 4 at $Re_w$ $1.3 \cdot 10^4$, low speed and $h/\delta$ 13 to 26 in a laminar layer, measured 0.87 to 0.88 times the method. Their end is closed, not open.
+- **The TN 3359 points** did not set $C_D$: they are other heights of the round pipe and, for the ellipse, other end cuts, read by eye at $h/\delta$ 4 to 7.4. They measure 1.00 to 1.23 times the method.
 - **The other four shapes** have no check from a separate laboratory. The upright chamfer and the upright ellipse have none at all.
 - **Hoerner's Fig. 30** also gives open pipe ends, but on the cross-section $\pi d^2/4$ and for an unstated length, so it cannot be compared. It shows only that the upright square end is level below $Re_d$ $3 \cdot 10^5$ and lower above $5 \cdot 10^5$.
 
@@ -239,13 +245,13 @@ $C_D$ is Hoerner's Fig. 31, which is the NACA TN 3359 wind-tunnel data at Mach 0
 
 Read the estimate with these limits:
 
-- **Height over the layer.** The tests ran at $h/\delta$ 4 to 8, on freestream pressure. The method applies $q_{eff}$, which is 3 to 6% lower there, so measured over predicted is that much above the coefficient ratios. Below $h/\delta = 4$ it relies on the plate pressure law, and the row says so.
+- **Height over the layer.** The tests ran at $h/\delta$ 4 to 8. Below $h/\delta = 4$ the method relies on the plate pressure law, and the row says so. TN 3359 gives the layer as about 0.125 in; a layer half as thick again would raise $C_D$ by 1.6%.
 - **Reynolds number.** These shapes were tested near $10^5$ only, and the upright square end also has the check at $1.3 \cdot 10^4$. The range above is wider than the tests.
-- **Mach.** Above 0.5 upright pipes measured more: at Mach 0.7 about 0.90 for the round square end and 0.64 for the ellipse. That is not priced.
-- **No interpolation between angles.** A round pipe leaning 60° from the surface still measures 0.75 to 0.80 (TN 3359 Figs. 10f and 10g). A straight line between 90° and 30° would give 0.65.
+- **Mach.** Above 0.5 upright pipes measured more: on freestream pressure, about 0.90 at Mach 0.7 for the round square end (0.83 at Mach 0.5) and 0.64 for the ellipse (0.56). That is not priced.
+- **No interpolation between angles.** A round pipe leaning 60° from the surface still measures 0.75 to 0.80 on freestream pressure (TN 3359 Figs. 10f and 10g). A straight line between the 90° and 30° values would give 0.65.
 - **Not priced:** a cut facing forward, any flow through the pipe ([`cooling_stream`](#systems)), and interference with the parent body. A streamlined mast is a [`strut`](#generic-shapes-for-fittings).
 
-**Example.** A round square-ended pipe 25 mm across and 75 mm high on the `fuselage` station of [`aircraft_inventory.yaml`](../../cases/aircraft_inventory.yaml), with $S_{ref} = 60\ \mathrm{m^2}$, gives 14.40 cm², 0.240 counts, upright, and 8.15 cm², 0.136 counts, swept to 30°.
+**Example.** A round square-ended pipe 25 mm across and 75 mm high on the `fuselage` station of [`aircraft_inventory.yaml`](../../cases/aircraft_inventory.yaml), with $S_{ref} = 60\ \mathrm{m^2}$, gives 14.86 cm², 0.248 counts, upright, and 8.42 cm², 0.140 counts, swept to 30°.
 
 ## Surfaces and transition
 
