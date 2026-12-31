@@ -146,9 +146,9 @@ def strut(g: Strut, s):
 def vent_pipe(g: VentPipe, s):
     card = model("hoerner_vent_pipe")
     angle = next((a for a in (30, 90) if isclose(g.axis_to_flow_deg, a)), None)
-    cd = card["cd"].get(f"{g.section}_{g.end}_{angle}")
-    require(cd is not None, f"No test of a {g.section} pipe with a {g.end} end at {g.axis_to_flow_deg:g} "
-                            "degrees to the flow")
+    printed = card["cd_outer_q"].get(f"{g.section}_{g.end}_{angle}")
+    require(printed is not None, f"No test of a {g.section} pipe with a {g.end} end at {g.axis_to_flow_deg:g} "
+                                 "degrees to the flow")
     shape = g.height_m / g.diameter_m
     within(shape, *card["height_over_width"], "Height/width")
     ratio = on_wall(g.height_m, s)
@@ -156,10 +156,13 @@ def vent_pipe(g: VentPipe, s):
     k = effective_pressure_ratio(ratio)
     re = reynolds(g.diameter_m, k, s)
     within(re, *card["reynolds"], "Diameter Reynolds number")
+    source_ratio = card["cd_h_over_delta"]
+    cd = printed / effective_pressure_ratio(source_ratio)   # printed on outer q, at that h/delta
     low = card["tested_h_over_delta"]
     reach = f" Below the tests, which began at h/delta {low:g}: relies on the plate pressure law." if ratio < low else ""
     mach = " Upright pipes measured more above Mach 0.5, which is not priced." if angle == 90 else ""
     return coefficient("hoerner_vent_pipe_v1", card["source"],
-                       f"q_eff/q_e {k:.5g} at h/delta {ratio:.4g}, height/width {shape:.3g}, Re_d {re:.3g}. Measured at "
+                       f"q_eff/q_e {k:.5g} at h/delta {ratio:.4g}, height/width {shape:.3g}, Re_d {re:.3g}. C_D is "
+                       f"Fig. 31's {printed:g} on outer q, converted at its h/delta {source_ratio:g}. Measured at "
                        f"Mach 0.5.{mach}{reach} No flow through the pipe. {PARENT}",
                        "effective/frontal", s.q_edge_Pa * k, g.diameter_m * g.height_m, cd, s, ratio)

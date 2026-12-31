@@ -45,6 +45,7 @@ Every structural change is proven numerically unchanged against the previous com
 | Sharp strip (0.14.0.dev0, catalog 2026.12.6) | 1,394 files | Against merged main before the change, 510 byte-identical, among them all 218 ledgers and all 253 CSV tables. The other 884 differ only in the catalog version and file hashes, and the 218 `catalog.json` gain one card. No example uses the new type. |
 | Vent pipe (0.14.0.dev0, catalog 2026.12.7) | 1,394 files | Against merged main before the change, 510 byte-identical, among them all 218 ledgers and all 253 CSV tables. The other 884 differ only in the catalog version and file hashes, and the 218 `catalog.json` gain one card. No example uses the new type. |
 | Vent checks and height definition (0.14.0.dev0, catalog 2026.12.8) | 1,394 files | Against merged main before the change, 510 byte-identical, among them all 218 ledgers and all 253 CSV tables. The other 884 differ only in the catalog version and file hashes, and in the text of the `vent_pipe` card in the 218 `catalog.json`. No coefficient changed. |
+| Vent pressure basis (0.14.0.dev0, catalog 2026.12.9) | 1,394 files | Against merged main before the change, 510 byte-identical, among them all 218 ledgers and all 253 CSV tables. The other 884 differ only in the catalog version and file hashes, and in the `vent_pipe` card in the 218 `catalog.json`. The five `vent_pipe` coefficients rise by 3.2%, from freestream to effective pressure; no example uses the type, and a test holds the new values. |
 
 ## Releases
 
