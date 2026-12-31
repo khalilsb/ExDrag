@@ -1,8 +1,13 @@
 # Release history
 
-## Unreleased
+## 0.14.0 · Sharp strips and vent pipes
 
-**Sharp strips across the flow, and open vent and drain pipes, catalog 2026.12.9.** Existing inputs need no change, and no drag value of a released method changed.
+**Sharp strips across the flow, and open vent and drain pipes, catalog 2026.12.9.** Existing inputs need no change, and no drag value of a released method changed. The case schema (0.3) and inventory plan (2) keep their versions.
+
+### Migration from 0.13
+
+- Inputs need no change. Every ledger and CSV table from the example runs is byte-identical to 0.13.0. `catalog.json` gains the `sharp_strip` and `vent_pipe` cards and the catalog version, and the other files change only by the version strings and file hashes.
+- 0.13 case folders, comparison folders and uncertainty study folders, with or without measurements, verify under 0.14. Inventory, sensitivity, flow, as-built and increment study folders replay their cases, which carry the package and catalog versions, so verify them with 0.13.0.
 
 ### Fixed
 
