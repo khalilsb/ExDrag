@@ -68,15 +68,15 @@ Start from the [feature checklist](../../cases/Feature_Survey.csv). Its `candida
 | Survey `family` | Geometry types that can price it | Otherwise |
 |---|---|---|
 | `step` | `sheet_joint`, `plain_lap`, `forward_joint`, `step_curve` | Edges not at 90° have no method yet |
-| `combined_joint` | The step part, as above. The gap part only with `groove` or `groove_curve` inside their limits. | No method yet for the pair together |
-| `panel` | One step row per edge, as above | Gaps have no general method yet |
+| `combined_joint` | The step part, as above. The gap part only with `groove`, `groove_range` or `groove_curve` inside their limits. | No method yet for the pair together |
+| `panel` | One step row per edge, as above. Gaps across the flow: `groove_range`, inside its limits | Swept gaps have no method yet |
 | `control_gap` | `groove_curve` with matched supplied data | No method yet under lift |
-| `fastener` | `brazier_head` | Other head forms have no method yet |
-| `fitting` | `strut`, `rod`, `dome`, `blister`, `wall_body`, `installed_area` | Wicks and wipers have no method yet |
+| `fastener` | `brazier_head`; `cavity` for an open round hole within its limits | Flush, countersunk and slotted heads have no method yet |
+| `fitting` | `strut`, `rod`, `dome`, `blister`, `axial_body`, `wall_body`, `installed_area` | See [fittings](#fittings) |
 | `finish_patch` | `rough_wall`, `finish_patch` | — |
-| `cavity` | `cavity_curve` with supplied data | — |
+| `cavity` | `cavity`, for a sharp circular blind hole; `cavity_curve` with supplied data | Other shapes have no method yet |
 | `wave` | — | No method yet |
-| `ridge` | `sharp_strip`, for a sharp-edged strip across the flow | Lengthwise, oblique and rounded ridges have no method yet |
+| `ridge` | `sharp_strip`, for a sharp-edged strip at 45° to 90° to the flow | Lengthwise and rounded ridges have no method yet |
 | `vent` | `vent_pipe`, for an open pipe end; `strut` for a streamlined mast | A vent with flow through it is `cooling_stream` |
 | `leak` | `cooling_stream`, when the leak flow is known | See [leaks](#leaks) |
 | `air_path` | `cooling_stream` | An external owner |
@@ -87,6 +87,22 @@ Start from the [feature checklist](../../cases/Feature_Survey.csv). Its `candida
 `transition_strip` belongs to no checklist family: it prices the laminar flow lost behind disturbances, as [surfaces and transition](../theory/methods.md#surfaces-and-transition) describes.
 
 `installed_area` takes a matched test result for any family. A method's domain still applies: read [methods](../theory/methods.md) before choosing. A feature with no price is entered as `unresolved` with its reason, or `included` with its external owner and evidence, so that it stays in the ledger.
+
+## Fittings
+
+| Fitting | Enter as |
+|---|---|
+| Pitot or pitot-static probe | Two rows: the head as [`axial_body`](../theory/methods.md#probe-heads-along-the-flow), the stem as `strut` |
+| Nose boom | `axial_body` up to 15.6 diameters long; `unresolved` if longer; `included` if the clean airframe's wetted area already holds it |
+| Beacon, dome light | `dome` |
+| Faired light | `blister` |
+| Flush light | Its steps and gaps, with the joint types. A lens in the wing-tip or tail contour belongs to the baseline. |
+| Wiper blade parked at 45° to 90° to the local flow | `sharp_strip`, `section: square` or `plate`, if it is sharp-edged and no taller than the boundary layer. The arm, its mount and any windshield separation stay `unresolved`. |
+| Wiper parked along the flow, or less than 45° to it | `unresolved` |
+| Static wick | `unresolved`: no measurement of a wick was found, and `rod` stops at 20° to the flow |
+| Interference with the body a fitting stands on | `unresolved` |
+
+A matched test of the installed fitting, entered as `installed_area`, replaces all its rows.
 
 ## Leaks
 

@@ -161,6 +161,18 @@ class GrooveCurve(Groove):
         return self
 
 
+class GrooveRange(Groove):
+    """Opt-in width law: Hoerner Fig. 20 over a range of e/delta. A plain groove keeps its two fixed limits."""
+    type: Literal["groove_range"]
+
+
+class Cavity(Record):
+    """A sharp circular blind hole with vertical walls and a flat bottom, from published curves."""
+    type: Literal["cavity"]
+    depth_m: Positive
+    diameter_m: Positive
+
+
 class CircularCavity(Record):
     type: Literal["cavity_curve"]
     depth_m: Positive
@@ -295,10 +307,10 @@ class Strut(Record):
 
 
 class SharpStrip(Record):
-    """A sharp-edged strip across the flow, standing on the surface: a rain gutter or strip."""
+    """A sharp-edged strip standing on the surface, across the flow or oblique to it: a rain gutter or strip."""
     type: Literal["sharp_strip"]
     height_m: Positive
-    length_m: Positive
+    length_m: Positive   # along the strip
     edge_to_flow_deg: Annotated[float, Field(ge=0, le=180)]
     section: Literal["plate", "square", "triangle", "vertical_front", "vertical_back"]
 
@@ -311,6 +323,22 @@ class VentPipe(Record):
     section: Literal["round", "elliptical"]
     end: Literal["square", "chamfer"]
     axis_to_flow_deg: Annotated[float, Field(gt=0, le=90)]
+
+
+class AxialBody(Record):
+    """A slender round body along the local flow, clear of the wall: a probe head or short boom. Its stem is a strut."""
+    type: Literal["axial_body"]
+    diameter_m: Positive
+    length_m: Positive   # overall, nose included
+    nose_length_m: Positive
+    base_diameter_m: Nonnegative   # blunt end; 0 when faired to a point
+    clearance_m: Positive | None = None   # gap to the surface; leave out for a body ahead of the aircraft
+
+    @model_validator(mode="after")
+    def body_fits(self):
+        if self.base_diameter_m > self.diameter_m or self.nose_length_m > self.length_m:
+            raise ValueError("The base cannot be wider than the body, nor the nose longer than it")
+        return self
 
 
 class Cooling(Record):
@@ -336,8 +364,9 @@ class Unmodeled(Record):
     reason: str
 
 
-Geometry = Annotated[Union[Lap, Joint, SheetJoint, Groove, GrooveCurve, CircularCavity, Rivet, TabulatedStep, Finish, RoughFinish, Strip,
-                           WallBody, Rod, Dome, Blister, Strut, SharpStrip, VentPipe, Cooling, Installed, Unmodeled], Field(discriminator="type")]
+Geometry = Annotated[Union[Lap, Joint, SheetJoint, Groove, GrooveCurve, GrooveRange, Cavity, CircularCavity, Rivet,
+                           TabulatedStep, Finish, RoughFinish, Strip, WallBody, Rod, Dome, Blister, Strut, SharpStrip,
+                           VentPipe, AxialBody, Cooling, Installed, Unmodeled], Field(discriminator="type")]
 
 
 class Feature(Record):

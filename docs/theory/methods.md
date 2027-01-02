@@ -18,11 +18,13 @@ with $q$ and $A$ on the source's own basis, and $p$ the station's `drag_projecti
 | `brazier_head` | `tn695_brazier_v1` | $q(h)$ at the top | head frontal area | 0.32 | NACA TN 695 |
 | `sheet_joint` | `hoerner_fig10_{c,d,e,g}_v1` | $q_{eff}(h)$ | $hL$ | 0.40, 0.11, 0.04, 0.41 | Hoerner V Fig. 10 |
 | `forward_joint` | `hoerner_forward_joint_v1` | $q_{eff}(h)$ | $hL$ | 0.4 | Hoerner V Fig. 10 c/g |
-| `sharp_strip` | `hoerner_sharp_strip_v1` | $q_{eff}(h)$ | $hL$ | 1.00 to 1.28 by section | Hoerner V Fig. 9 |
+| `sharp_strip` | `hoerner_sharp_strip_v1` | $q_{eff}(h)$ | $hL\sin\psi$ | 1.00 to 1.28 by section, $\times \sin^2\psi$ | Hoerner V Fig. 9, p. 5-9 |
 | `groove`, deep | `hoerner_groove_20_v1` | $q_{eff}(e)$ | $eL$ | 0.014 | Hoerner V Fig. 20 |
 | `groove`, shallow | `hoerner_groove_21_v1` | $q_{eff}(d)$ | $dL$ | 0.29 | Hoerner V Fig. 21 |
+| `groove_range` | `hoerner_groove_range_v1` | $q_{eff}(e)$, below or above $\delta$ | $eL$ | 0.014 to 0.0216, table in $d/e$ | Hoerner V Fig. 20 |
 | `step_curve` | `step_curve_v1` | $q_e$ | $\lvert h\rvert L$ | supplied $C(h/\delta)$ | user data |
 | `groove_curve` | `groove_curve_v1` | $q_e$ | $eL$ | supplied $C(d/e)$ | user data |
+| `cavity` | `tm1299_cavity_v1` | $q_e$ | $\pi D^2/4$ | table in $d/D$ and $D/\delta$ | NACA TM 1299 Fig. 14 |
 | `cavity_curve` | `cavity_curve_v1` | $q_e$ | $\pi D^2/4$ | supplied $C(d/D)$ | user data |
 | `wall_body`, square plate | `hoerner_wall_body_v1` | $q_{eff}(h)$, below or above $\delta$ | $h^2$ | 1.16 | Hoerner VIII Fig. 7 |
 | `wall_body`, supplied | `hoerner_wall_body_v1` | $q_{eff}(h)$, below or above $\delta$ | frontal area | supplied $c_{D\bullet}$ | user data |
@@ -31,6 +33,7 @@ with $q$ and $A$ on the source's own basis, and $p$ the station's `drag_projecti
 | `blister` | `hoerner_blister_v1` | $q_{eff}(h)$ | frontal, $\pi b h/4$ | table in $l/h$ | Hoerner VIII Fig. 10 |
 | `strut` | `hoerner_strut_v1` | $q_{eff}(h)$; $q_e$ at the junction | $c\,h$; $t^2$ at the junction | section and junction, [below](#generic-shapes-for-fittings) | Hoerner VI Eq. 6, VIII Eq. 12 |
 | `vent_pipe` | `hoerner_vent_pipe_v1` | $q_{eff}(h)$ | $w\,h$ | 0.27 to 0.86 by shape | Hoerner IX Fig. 31 |
+| `axial_body` | `stoney_axial_body_v1` | $q_e$ | $\pi d^2/4$ | friction and base, [below](#probe-heads-along-the-flow) | NACA TN 4201 Fig. 3, Hoerner II Eq. 26 |
 | `finish_patch` | `finish_delta_v1` | $q_e$ | wetted area | $C_{f} - C_{f,0}$ | user data |
 | `rough_wall` | `rough_wall_v1` | $q_e$ | wetted area | $C_f(k_s) - C_f(k_{s,0})$ | [flow](flow.md#rough-wall) |
 | `transition_strip` | `transition_strip_v2` | $q_e$ | lost laminar area | $\Delta C_f$ | user data |
@@ -52,7 +55,7 @@ These methods require attached turbulent flow, a documented upstream thickness a
 q(h) = q_e\left(\frac{h}{\delta_e}\right)^{2/7}, \qquad D_1 = q(h)\,A\,C\,p .
 ```
 
-A lap must face aft ($h<0$) and lie inside the intended contour; the method uses $\lvert h\rvert$. The station must declare `velocity_profile: one_seventh_power`. A `delta99` thickness is converted to the power-law edge first. Heads are taken as independent, with no interference.
+A lap must face aft ($h<0$) and lie inside the intended contour; the method uses $\lvert h\rvert$. The station must declare `velocity_profile: one_seventh_power`. A `delta99` thickness is converted to the power-law edge first. Heads are taken as independent, with no interference; the [pitch rule](#heads-in-rows) says when that holds.
 
 **Hoerner sheet and forward joints.** Effective pressure on the feature (Hoerner Ch. V, Eqs. 9–10):
 
@@ -70,13 +73,32 @@ D_1 = q_e\,\lvert h\rvert L\;C\!\left(\frac{\lvert h\rvert}{\delta}\right) p .
 
 The step direction must match the curve's `facing`, and `matched_conditions: true` confirms flow and shape.
 
+### Heads in rows
+
+Count low heads singly when they are at least 2.5 diameters apart across the flow and 3 along it. Tall heads, such as hex bolts, need about 5 along it. This is guidance: ExDrag does not check the pitch and has no interference factor.
+
+| Test | Drag against single heads |
+|---|---|
+| NACA TM 1299 Fig. 9: flat discs, height 0.1 of the diameter, 2.5 diameters apart across the flow, second row in line | 0.47 at 1.5 diameters behind, 0.87 at 2, 0.95 at 3, 1.02 at 4 |
+| TM 1299 p. 5: six such rows, 2 diameters apart | The same, within scatter |
+| NACA TN 695 Fig. 13: brazier heads 3.3, 6.5 and 13 diameters apart across the flow, rows about 21 apart | In proportion to the number of heads, within 1% |
+| Hoerner V Fig. 30: hex heads in line | No effect beyond 5 diameters |
+
+- TN 695 supports the spacing across the flow for brazier heads, not the spacing along it: its rows were far apart.
+- TM 1299 warns that other head shapes may differ: round heads near their critical Reynolds number can gain drag behind another.
+- There are no tests here of holes in rows.
+
+**Not priced: flush and countersunk heads, slotted and cross-recess screws, and dimples.** [Sources](sources.md#fasteners) says why.
+
 ## Sharp strips across the flow
 
 Rain gutters and strips standing on the surface. The pressure is that of the sheet joints, with Hoerner's Fig. 9 coefficient for the section:
 
 ```math
-D_1 = q_{eff}(h)\,hL\;c_{D\bullet}\,p .
+D_1 = q_{eff}(h)\,(hL\sin\psi)\;c_{D\bullet}\sin^2\psi\;p .
 ```
+
+$L$ is the strip's own length and $\psi$ its angle to the flow, 90° for a strip across it.
 
 | `section` | Shape, seen with the flow from the left | $c_{D\bullet}$ |
 |---|---|---|
@@ -86,9 +108,15 @@ D_1 = q_{eff}(h)\,hL\;c_{D\bullet}\,p .
 | `vertical_front` | Vertical face upstream, sloped back | 1.28 |
 | `vertical_back` | Sloped face upstream, vertical back | 1.03 |
 
-Requires attached turbulent flow, edges at 90° to the flow and $0.075 \le h/\delta \le 1$. The lower limit is the ratio Fig. 9 was tested at.
+Requires attached turbulent flow, $45° \le \psi \le 90°$ and $0.075 \le h/\delta \le 1$. The lower height limit is the ratio Fig. 9 was tested at.
 
-**Check.** NACA TR 446 measured thin strips across a NACA 0012 airfoil at $Re_c = 3.1 \times 10^6$ and $C_L = 0.2$. TR 446 gives no boundary-layer thickness, so it is estimated from a flat plate. Measured over estimated drag, for the points with $h \le \delta$:
+**Oblique strips.** The force normal to the strip follows the flow component normal to it, as $\sin^2\psi$ (Hoerner p. 5-9). Its streamwise part acts on the projected frontal area, as for a `rod`.
+
+- **Check:** a yawed circular cylinder within 0.6 diameters of a wall (Arie et al. 1978, a separate laboratory). Eight points at $\psi$ = 60° and 45° measure 0.89 to 1.05 times the law, median 0.97.
+- **Limit of the check:** it is a round section in a thin layer. No oblique sharp strip was measured. For sharp edges there is only a simulated forward step, which follows the law approximately down to $\psi$ = 45°. The method stops there, although four cylinder points at 30° measure 0.89 to 0.97.
+- **Left out:** friction along the strip, at most 5% of the priced drag at 45° by Hoerner's 60:1 ratio of crosswise to lengthwise drag.
+
+**Check across the flow.** NACA TR 446 measured thin strips across a NACA 0012 airfoil at $Re_c = 3.1 \times 10^6$ and $C_L = 0.2$. TR 446 gives no boundary-layer thickness, so it is estimated from a flat plate. Measured over estimated drag, for the points with $h \le \delta$:
 
 | $\delta$ used | Points | Median | Range |
 |---|---:|---:|---|
@@ -98,12 +126,12 @@ Requires attached turbulent flow, edges at 90° to the flow and $0.075 \le h/\de
 
 - **Read the estimate as approximate.** At 65% chord, where the layer is surest to be turbulent, five points measure 1.06 to 1.79 times it.
 - **Only the thin plate is checked.** The other sections rest on Fig. 9 alone, and the row says so.
-- **Not priced:** lengthwise and oblique strips, which have no independent check, and rounded or faired ridges, whose coefficient falls with Reynolds number (Fig. 9; NACA TM 1299 Fig. 8a).
+- **Not priced:** lengthwise strips, where Hoerner's rule of twice the friction gave 1.9 to 2.9 times the added drag of channel ridges (von Deyn et al. 2022), and rounded or faired ridges, whose coefficient falls with Reynolds number (Fig. 9; NACA TM 1299 Fig. 8a).
 - **Excluded:** shelter between strips in line, pressure-gradient effects and compressibility.
 
 ## Grooves and cavities
 
-All groove methods require a blind, flush, rectangular transverse groove and a long slot, $L/e > 8$. This is a conservative software guard, not a Hoerner threshold.
+All groove methods, including `groove_range`, require a blind, flush, rectangular transverse groove and a long slot, $L/e > 8$. This is a conservative software guard, not a Hoerner threshold.
 
 **Hoerner asymptotes.** Two published limits, with no interpolation between them:
 
@@ -116,7 +144,48 @@ All groove methods require a blind, flush, rectangular transverse groove and a l
 D_1 = q_{eff}(s)\,A\,C\,p, \qquad \frac{s}{\delta} = 0.06 .
 ```
 
-The charts are drawn at $s/\delta \approx 0.06$, and the method refuses any other ratio. A groove between the limits, or at another ratio, needs a matched `groove_curve`.
+The charts are drawn at $s/\delta \approx 0.06$, and the method refuses any other ratio. A groove between the limits, or at another ratio, needs `groove_range` or a matched `groove_curve`.
+
+**Groove over a range of widths.** `groove_range` takes the same fields as `groove` and applies the whole Fig. 20 curve at the groove's own width ratio:
+
+```math
+D_1 = q_{eff}(e)\,eL\;C\!\left(\frac{d}{e}\right) p .
+```
+
+$q_{eff}$ is the [wall-body law](#bodies-on-walls), below or above the layer. Fig. 20 is on outer pressure at $e/\delta = 0.06$, so each value is divided by $q_{eff}/q_e = 0.2936$ there. At $e/\delta = 0.06$ and $d/e$ 0.7 to 1.0 it equals the deep `groove`.
+
+| $d/e$ | 0.125 | 0.15 | 0.2 | 0.25 | 0.3 | 0.35 | 0.4 | 0.45 | 0.5 | 0.55 | 0.6 | 0.7 to 1.0 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| $C$ | 0.0187 | 0.0199 | 0.0214 | 0.0216 | 0.0214 | 0.0208 | 0.0196 | 0.0181 | 0.0168 | 0.0159 | 0.0152 | 0.014 |
+
+**Domain:** $0.06 \le e/\delta \le 2.3$ and $0.125 \le d/e \le 1.0$.
+
+- **Check, same laboratory.** Twelve slots of NACA TM 1299 Fig. 17, at $e/\delta$ 0.41, 0.48 and 2.29, measure 0.77 to 1.04 times the method, median 0.91. None of them set a coefficient.
+- **Depth limit.** Two more slots at $d/e = 1.5$ measure 1.33 and 1.40 times it, so the method stops at 1.0. That limit was set after seeing them.
+- **Width limit.** NACA TN 3488, from a separate laboratory, has a square cavity at $e/\delta \approx 4.5$ that measures 2.4 times the method. Do not extend it to wider gaps.
+- **Not priced:** edges not at 90°. Short cavities measured more drag when yawed, so do not reduce a swept gap by hand.
+
+**Circular blind hole.** `cavity` needs only `diameter_m` and `depth_m`. The coefficient is NACA TM 1299 Fig. 14, for a sharp edge, vertical wall and flat bottom, linear in $d/D$ on each curve and in $\log(D/\delta)$ between curves:
+
+```math
+D_1 = q_e\,\frac{\pi D^2}{4}\;C\!\left(\frac{d}{D}, \frac{D}{\delta}\right) p .
+```
+
+| $d/D$ | $D/\delta$ 0.60 | 1.49 | 2.86 | 7.15 |
+|---|---|---|---|---|
+| 0.1 | 0.0124 | 0.0155 | 0.0192 | 0.0205 |
+| 0.3 | 0.0118 | 0.0177 | 0.0199 | 0.0233 |
+| 0.48 | 0.0180 | 0.0359 | 0.0446 | 0.0589 |
+| 0.6 | 0.0112 | 0.0155 | 0.0200 | 0.0228 |
+| 1.0 | 0.0085 | — | 0.0166 | — |
+| 1.4 | 0.0038 | — | 0.0081 | — |
+
+**Domain:** $0.1 \le d/D \le 1.4$, with $D/\delta$ 0.60 to 7.15 up to $d/D = 0.6$ and 0.60 to 2.86 deeper. The catalog holds the full curves.
+
+- **Check, separate laboratories.** Ten points from [Hiwada et al. and Dybenko and Savory](sources.md#protuberances-and-bodies-on-walls) measure 0.50 to 1.40 times the method, median 0.92. They are not fully held back: three laws were compared with them before this one, which has no fitted constant, was kept.
+- **Near half a diameter deep** the drag peaks and changes quickly with depth. Enter the measured depth, not a nominal one.
+- **Reynolds number.** The tests ended at $Re_D = 1.6 \cdot 10^5$, and $D/\delta$ and $Re_D$ changed together. Above that the estimate may be high.
+- **Small holes,** $D/\delta < 0.6$, and holes with rounded edges or flow through them are not priced.
 
 **Supplied groove and cavity curves.** Data at a fixed width or diameter ratio, interpolated linearly in the depth ratio:
 
@@ -144,7 +213,7 @@ Above the edge only the body's base sits in slow air, so Hoerner treats the mome
 
 ![Effective pressure over edge pressure against h/δ: 0.75 (h/δ)^(1/3) inside the layer, 1 − 0.25 δ/h above it, with the square-plate data from 0.14 and refusal above 4.4.](../figures/wall_body.svg)
 
-This is plane-wall drag. It excludes interference with the parent body: on a fuselage a small plate gives between 0.3 and 3.9 times its free-flow coefficient of 1.17 depending on position, up to $c_{D\bullet} = 4.5$ on top of the cabin; a nacelle reaches 3 to 4; and a rod gives about 1.7 times its free-flow value (Hoerner VIII, pp. 8-9 to 8-10, Figs. 20–22). Book that interference separately, or use an `installed_area` from a matched test. Two-dimensional strips are not wall bodies: Hoerner gives $c_{D\bullet} \approx 1.25$ for them on a wall against 1.97 in free flow. Attached turbulent flow and an edge thickness are required. Compressibility is not modeled.
+This is plane-wall drag. It excludes interference with the parent body: on a fuselage a small plate gives between 0.3 and 3.9 times its free-flow coefficient of 1.17 depending on position, up to $c_{D\bullet} = 4.5$ on top of the cabin; a nacelle reaches 3 to 4; and a rod gives about 1.7 times its free-flow value (Hoerner VIII, pp. 8-9 to 8-10, Figs. 20–22). Those factors are on freestream pressure, so they include the local speed that the station's `q_edge_Pa` already carries: do not multiply a row by them. ExDrag has no interference method, because [the tests disagree](sources.md#protuberances-and-bodies-on-walls) by a factor of two or more on slender hulls alone. Keep the interference as an `unresolved` row, or use an `installed_area` from a matched test. Two-dimensional strips are not wall bodies: Hoerner gives $c_{D\bullet} \approx 1.25$ for them on a wall against 1.97 in free flow. Attached turbulent flow and an edge thickness are required. Compressibility is not modeled.
 
 ### Generic shapes for fittings
 
@@ -209,6 +278,43 @@ D_1 = \left[ q_{eff}\,c\,h\;k_b\,2C_f\left(1 + 2\frac{t}{c} + 60\left(\frac{t}{c
 | `strut`, fabricated | chord 200, thickness 24, height 250 mm | 7.46 | 0.124 |
 | `strut`, smooth | chord 200, thickness 24, height 250 mm | 5.86 | 0.098 |
 | `strut`, smooth | chord 60, thickness 12, height 100 mm | 1.17 | 0.020 |
+
+## Probe heads along the flow
+
+`axial_body` prices a slender round body pointing into the local flow and standing clear of the boundary layer: a pitot head or a short boom. Its stem is a separate [`strut`](#generic-shapes-for-fittings). The force is turbulent friction plus base pressure, both on the edge pressure:
+
+```math
+D_1 = q_e\,\frac{\pi d^2}{4}\left[\frac{C_f\,S_{wet}}{\pi d^2/4} + 0.135\left(\frac{d_b}{d}\right)^{3}\right] p ,
+\qquad S_{wet} = \pi d\left(l - \frac{l_n}{3}\right), \qquad \frac{1}{\sqrt{C_f}} = 3.46\log_{10} Re_l - 5.6 .
+```
+
+$d$ is the largest diameter, $l$ the overall length, $l_n$ the nose length and $d_b$ the diameter of the blunt end. The 0.135 is the middle of the 0.12 to 0.15 band of NACA TN 4201 Fig. 3.
+
+| Limit | Value |
+|---|---|
+| $l/d$ | 5.7 to 15.6 |
+| Nose | At least $0.5\,d$ (a hemisphere) and at most $0.81\,l$ |
+| $Re_l$ | $10^6$ to $5 \cdot 10^7$ |
+| Gap to the surface, `clearance_m` | At least $\delta$. Left out, the body is taken as clear, and the row says so. |
+| Station | Attached turbulent, with a `flat_plate` or `smooth_wall` for the Reynolds number |
+
+**Check.** Total drag of twelve free-flight bodies at Mach 0.8 (NACA TN 4201), $l/d$ 8.9 to 15.6, with their fins' friction taken off:
+
+| $d_b^2/d^2$ | Bodies | Measured / predicted |
+|---|---:|---|
+| 1.00 | 4 | 0.86 to 0.98 |
+| 0.49 | 4 | 0.80 to 0.98 |
+| 0.19 | 2 | 0.78 to 0.88 |
+| 0 | 2 | 0.79 to 0.92 |
+| All | 12 | 0.78 to 0.98, median 0.92 |
+
+- **The method reads high**, by about 9% at the median.
+- **The check is not fully independent.** The same NACA division measured the base pressures, on other models. From separate laboratories there are three points in range (Hoerner III Fig. 21), at 0.70 to 0.86.
+- **Reynolds number.** The flights ran at $Re_l$ 5.6 to 8.1 million. Most probe heads are below that, where only the friction law supports the estimate.
+- **Mach.** A hemispherical or other nose shorter than one diameter holds to about Mach 0.6, longer ones to 0.8. The method does not check Mach number.
+- **Not priced:** incidence, ports and heater steps, flow through the probe, and interference with the stem or the parent body.
+
+**Example.** On the `fuselage` station of [`aircraft_inventory.yaml`](../../cases/aircraft_inventory.yaml), a head 25 mm in diameter and 250 mm long with a 50 mm nose and a full blunt base gives 1.43 cm², 0.024 counts. Faired to a point it gives 0.76 cm², 0.013 counts.
 
 ## Open pipe ends: vents and drains
 

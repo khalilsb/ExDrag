@@ -1,5 +1,6 @@
-"""Sharp-edged strips across the flow, by hand and against an independent airfoil test."""
+"""Sharp-edged strips, by hand and against independent tests: an airfoil with strips, and a yawed cylinder."""
 import unittest
+from math import cos, radians, sin
 from statistics import median
 
 from test_engine import evaluate, one, row
@@ -21,6 +22,10 @@ TR446 = {
 V2_CL0 = {.05: 1.38, .15: 1.41, .30: 1.36, .65: 1.14}
 V2_CL05 = {"upper": {.05: 2.29, .15: 1.89, .30: 1.61, .65: 1.24},
            "lower": {.05: .68, .15: .98, .30: 1.06, .65: 1.03}}
+# Arie et al. (1978), Fig. 11: pressure drag / cos^2(yaw) of a cylinder, by clearance from the wall in diameters and
+# yaw in degrees. Force normal to the axis, on freestream q and diameter.
+ARIE = {.015: {0: .770, 60: .745}, .05: {30: .810, 45: .825}, .22: {0: .930, 30: .930, 45: .915, 60: .885},
+        .33: {0: 1.050, 30: 1.005, 45: .975, 60: .940}, .53: {0: 1.185, 30: 1.120, 45: 1.050, 60: 1.060}}
 
 
 def strip(geometry=STRIP, delta=DELTA, q=Q, **flow):
@@ -82,8 +87,41 @@ class SharpStrip(unittest.TestCase):
             self.assertIsNotNone(row(strip({**STRIP, "height_m": ratio * DELTA}))["counts"])
         self.refused({**STRIP, "height_m": .074 * DELTA}, "h/delta")
         self.refused({**STRIP, "height_m": 1.01 * DELTA}, "h/delta")
-        self.refused({**STRIP, "edge_to_flow_deg": 60}, "transverse")
+        for angle in (0, 30, 44.9, 135.1, 180):
+            self.refused({**STRIP, "edge_to_flow_deg": angle}, "Edge angle to the flow")
         self.refused(STRIP, "attached turbulent", state="laminar")
+
+    def test_oblique_by_hand(self):
+        across = row(strip())
+        for angle in (45, 60, 89, 120, 135):
+            r, s = row(strip({**STRIP, "edge_to_flow_deg": angle})), sin(radians(angle))
+            with self.subTest(angle=angle):
+                self.assertAlmostEqual(r["force_N"], Q * .75 * .2 ** (1 / 3) * .004 * .5 * 1.25 * s ** 3)
+                self.assertAlmostEqual(r["area_basis_m2"], .002 * s)
+                self.assertAlmostEqual(r["coefficient"], 1.25 * s ** 2)
+                self.assertLess(r["force_N"], across["force_N"])
+                self.assertIn("0.89 to 1.05 times sin^2", r["note"])
+        self.assertNotIn("Oblique", across["note"])
+
+    def test_oblique_law_against_a_yawed_cylinder(self):
+        """Held back: another laboratory, a round section near a wall. The catalog card quotes these statistics."""
+        card, ratios, beyond = model("hoerner_sharp_strip"), [], []
+        across = row(strip())["coefficient"]
+        for clearance, readings in ARIE.items():
+            normal = readings.get(0, .75 * (1 + clearance))    # no 0 degree point at 0.05: the authors' fitted line
+            for yaw, cd_over_cos2 in readings.items():
+                if yaw == 60:       # 30 degrees to the flow, outside the domain: against the law itself
+                    beyond.append(cd_over_cos2 / normal)
+                elif yaw:
+                    r = row(strip({**STRIP, "edge_to_flow_deg": 90 - yaw}))
+                    measured = cd_over_cos2 * cos(radians(yaw)) ** 2 / normal
+                    ratios.append(measured / (r["coefficient"] / across))
+        self.assertEqual((len(ratios), len(beyond)), (8, 4))
+        self.assertAlmostEqual(min(beyond), .89, delta=.005)
+        self.assertAlmostEqual(max(beyond), .97, delta=.005)
+        self.assertAlmostEqual(median(ratios), card["oblique_median"], delta=.005)
+        for found, quoted in zip((min(ratios), max(ratios)), card["oblique_range"]):
+            self.assertAlmostEqual(found, quoted, delta=.005)
 
     def test_against_naca_tr_446(self):
         """Held back: another laboratory, on an airfoil. The catalog card quotes these statistics."""

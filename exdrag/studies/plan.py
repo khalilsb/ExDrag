@@ -55,8 +55,8 @@ class Assembly(Record):
                 yield feature.qualified(instance, self.zone)
 
 
-# Dimensions checked on an as-built article and never priced. No gap method survives a measured width: Hoerner's
-# groove charts hold only at their reference size and a groove curve at one width over delta.
+# Dimensions checked on an as-built article and never priced. A groove holds only at its reference size and a groove
+# curve at one width over delta; a groove_range would take a measured width, but none is applied to it yet.
 CHECKED = ("width_mm",)
 
 

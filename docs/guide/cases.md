@@ -141,16 +141,17 @@ Each `geometry.type` and its method are listed in [methods](../theory/methods.md
 | Quantity | Convention |
 |---|---|
 | `signed_height_m` | Positive rises looking downstream (forward-facing). Negative is an aft-facing step. |
-| `edge_to_flow_deg` | 90 for a transverse edge, the only supported angle |
-| `length_m` | Span of the feature normal to the flow |
-| `width_m`, `depth_m` | Groove opening in the flow direction, and depth into the skin |
+| `edge_to_flow_deg` | 90 for a transverse edge, the only supported angle except for `sharp_strip`, which takes 45 to 135 |
+| `length_m` | Span of the feature normal to the flow; for a `sharp_strip`, its own length along the strip |
+| `width_m`, `depth_m` | Groove opening in the flow direction, and depth into the skin. `cavity` takes `diameter_m` and `depth_m`. |
 | `frontal_area_m2` | Projected area of one head (TN 695), or of one supplied wall body normal to the flow |
 | `height_m` | Height of a head, wall body, dome, blister, strut or sharp strip above the surface; for a vent pipe, from the wall to the pipe's axis at the end |
 | `axis_to_flow_deg` | `rod`: angle between its axis and the local flow, 90 when upright. `length_m` is along the axis. `vent_pipe`: 90 when upright, 30 when swept aft. |
-| `diameter_m`, blister `length_m` and `width_m` | Rod or dome diameter at the surface; blister length along the flow and width across it; vent pipe width across the flow |
+| `diameter_m`, blister `length_m` and `width_m` | Rod or dome diameter at the surface; blister length along the flow and width across it; vent pipe width across the flow; `axial_body` largest diameter |
 | `chord_m`, `thickness_m`, `build` | `strut`: mean streamwise chord, mean maximum thickness, and `fabricated` (default) or `smooth` |
 | `section` | `sharp_strip`: `plate`, `square`, `triangle`, `vertical_front` or `vertical_back` ([shapes](../theory/methods.md#sharp-strips-across-the-flow)) |
 | `section`, `end` | `vent_pipe`: `round` or `elliptical`, and `square` or `chamfer` ([shapes](../theory/methods.md#open-pipe-ends-vents-and-drains)) |
+| `nose_length_m`, `base_diameter_m`, `clearance_m` | `axial_body`: nose length, part of the overall `length_m`; diameter of the blunt end, 0 when faired to a point; gap to the surface, left out for a body ahead of the aircraft |
 | `shape`, `cd_independent` | Wall body: `square_plate` uses Hoerner's 1.16 on $h^2$. `supplied` needs `frontal_area_m2`, a free-flow `cd_independent` on that area and a `source`. |
 | `area_m2` | Affected wetted patch, or full strip area for transition |
 | `clean_xc`, `trips` | Clean transition as a chord fraction. Each trip has `xc` and `span`, the band `[start, end]` it disturbs as fractions of the strip width. |

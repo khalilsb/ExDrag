@@ -7,9 +7,9 @@
 | Source | Used for | Status |
 |---|---|---|
 | NACA TN 695, pp. 15–16 ([NTRS](https://ntrs.nasa.gov/citations/19930081552)) | Plain aft lap $C = 0.20$, brazier head $C = 0.32$ | Production lookup |
-| S. F. Hoerner, *Fluid-Dynamic Drag*, 1965, Ch. V ([scan](https://archive.org/details/FluidDynamicDragHoerner1965)) | Eqs. 9–10 effective pressure, Fig. 10 joints, Figs. 20–21 grooves | Production lookup for the listed values. Other readings are comparison only. |
+| S. F. Hoerner, *Fluid-Dynamic Drag*, 1965, Ch. V ([scan](https://archive.org/details/FluidDynamicDragHoerner1965)) | Eqs. 9–10 effective pressure, Fig. 10 joints, Figs. 20–21 grooves (20 also for `groove_range`) | Production lookup for the listed values. Other readings are comparison only. |
 | Hoerner, 1965, Ch. VIII, p. 8-3 | Eq. 1 effective pressure above the layer, Fig. 7 square plates on a wall, $c_{D\bullet} = 1.16$ for $h/\delta$ 0.14 to 4.4 | Production lookup for `wall_body` |
-| NACA TM 1299 ([NTRS](https://ntrs.nasa.gov/citations/19930093931)) | Pressure bases and groove behavior | Background |
+| NACA TM 1299 ([NTRS](https://ntrs.nasa.gov/citations/19930093931)) | Fig. 14, circular blind holes; Fig. 17, held-back check of `groove_range` | Production lookup for `cavity` |
 | Flack and Schultz (2010), Chung et al. (2021) | Equivalent sand-grain height, rough-wall shift and onset range | Closure, see [flow](flow.md#rough-wall) |
 | Brelje et al., [OpenConcept thermal management](https://openmdao.org/pubs/NATO_AVT-323-22_Brelje.pdf), §2.6 Eq. 22 | Cooling stream momentum balance | Closure |
 | Young, A. D. and Paterson, J. H., *Aircraft Excrescence Drag*, AGARDograph 264, 1981 ([NASA N82-10020](https://ntrs.nasa.gov/api/citations/19820013264/downloads/19820013264.pdf#page=34)) | Excrescence drag review | Background only. No coefficient taken. |
@@ -75,9 +75,17 @@ Read from the page images of the same scan. The catalog holds the sources named 
 | 8-3, Fig. 7 and Eqs. 1–3 | Square plates on a plane wall (Munich and Göttingen). $C_{D\bullet} = 1.16 \cdot 0.75\sqrt[3]{h/\delta}$ below the edge, $`1.16\,(1 - 0.25\,\delta/h)`$ above. The axis runs to $h/\delta = 8$, but the markers span 0.14 to 4.40, read at ±0.02 from the scan (104.6 px per unit). Fig. 7 prints 1.16; the text and Figs. 20–21 use 1.17 for circular and square plates in free flow. Eq. 2 gives a rough $`\delta \approx 0.02\,x`$; ExDrag uses the station thickness instead. Strips on a wall: $c_{D\bullet} \approx 1.25$ against 1.97 in free flow. | `hoerner_fig8_7_square_plate` |
 | 5-7, Fig. 9 | Two-dimensional protuberances on a wall at $h/\delta = 0.075$ and height Reynolds number $10^4$: sharp sections 1.00 to 1.28, half-round 0.80, falling at higher Reynolds number | `hoerner_sharp_strip`; the half-round is not taken |
 | NACA TR 446, p. 117 | Thin strips across a NACA 0012: five heights, four stations, both surfaces | Held-back check of the thin plate |
+| 5-9, text at Fig. 18 | Strips lengthwise and across the flow; pressure drag between the two roughly as $\sin^2$ of the angle | Oblique law of `hoerner_sharp_strip`; the lengthwise value is not taken |
+| Arie, Kiya, Suzuki and Yoshimura, Bull. Fac. Eng. Hokkaido Univ. 87, 1978, Fig. 11 ([HUSCAP](https://hdl.handle.net/2115/41456)) | Pressure drag of a cylinder near a wall at yaw 0° to 60°, $Re_d$ $7.2 \cdot 10^3$ to $1.45 \cdot 10^4$, freestream pressure and diameter. Read twice, within 0.004; one symbol read once. | Held-back check of the oblique law |
+| von Deyn, Gatti and Frohnapfel, J. Fluid Mech. 951, 2022, A16, Table 2 ([KIT](https://publikationen.bibliothek.kit.edu/1000153258)) | Friction of lengthwise ridges in a channel, $h/\delta$ about 0.16 | Comparison with Hoerner's lengthwise rule. No coefficient taken. |
 | NACA TM 1299, Figs. 8 and 8a | Faired flat ridges, single and two in line | Background. Reynolds-dependent; no coefficient taken. |
 | 5-8, Fig. 13 | Printed independent coefficients of small bodies, by Hoerner's letter: a) 1.20, block with $l < h$; b) 0.74, block with $l > 2h$; c) 0.48, thin body with $h$ = 3 in; d) 0.40, bracket; e) 0.80, turbulator pin; f) 0.76, bolt; g) 0.07, streamlined. Match the sketch before using one. The text gives 1.0 to 1.3 for square plates. | Comparison only. The tested $h/\delta$ and Reynolds number are not printed. |
 | 8-9 to 8-10, Figs. 20–22 | A small plate's coefficient varies with its position on a fuselage between 0.3 and 3.9 times 1.17, and on a nacelle up to 3 to 4. A rod on a streamline body gives about 1.7 times its free-flow value. | Shows that plane-wall drag is not installed drag. No coefficient taken. |
+| 8-6 to 8-7, Eq. 9 and Figs. 13–16 | Drag a small plate adds to its parent body, $1.6\,(\Delta p/q)^2/(\Delta x/l)$ of its own. Hoerner calls it tentative and fits it to Figs. 14 and 15, so they do not check it. At $d/l$ 0.1 to 0.2 it gives 2 to 14%. | No method. On slender hulls Fig. 16 measures 1.33 to 1.67 times 1.16 on effective pressure, TR 451 0.60 to 0.76 times, and the cause is not known. |
+| NACA TR 451, Table III ([NTRS](https://ntrs.nasa.gov/citations/19930091526)) | Flat plates at six stations of an airship hull, 0.70 to 0.88 on plate area and the average local pressure over the plate | Comparison with Fig. 16 only |
+| NACA TN 4201, Fig. 3 and p. 10 ([archive.org](https://archive.org/details/NASA_NTRS_Archive_19930085053)) | Base pressure of round bodies with cylindrical afterbodies, Mach 0.5 to 0.9: coefficient −0.12 to −0.15, read twice; base drag falls with the cube of the base diameter ratio. Superseded by NASA TR R-100, not compared. | `stoney_axial_body` |
+| NACA TN 4201, Figs. 16, 86, 89, 91, 100, 103 and 106–111 | Total drag of twelve free-flight bodies at Mach 0.8, on frontal area. Two readings agree within 0.003; two totals have one reading. | Held-back check of `stoney_axial_body` |
+| 3-12, Fig. 21 | Rounded heads with a blunt base, several laboratories, supports and Reynolds number not given | Separate-laboratory check of `stoney_axial_body`, and its lower $l/d$ limit |
 | 3-11, Fig. 18 and Eq. 23 | Wires, cables and cylinders inclined to the flow. Read twice, the second time blind: 22 markers agree within 0.007 in $C_D$. Below 20° the symbols merge and are not used. | `hoerner_inclined_rod` |
 | 5-9, Fig. 17 | Round heads below $10^4$ and above $10^5$, converted to frontal area and effective pressure at the figure's $d/x = 0.005$ with $\delta/x = 0.015$. That $\delta/x$ is inferred: it reproduces the drawn subcritical line of Fig. 16. No hemisphere point reaches the 0.09 line of Fig. 16, so 0.09 is not used. | `hoerner_round_dome` |
 | 8-4, Fig. 10 | Streamline fairings on a plane wall and on fuselages. Read twice: 16 markers agree within 0.001. Converted to effective pressure at each series' printed $h/\delta$; the two points near $l/h = 8$ are averaged. | `hoerner_blister`; the fuselage points are comparison only |
@@ -90,6 +98,24 @@ Read from the page images of the same scan. The catalog holds the sources named 
 | 9-17, Fig. 30 (IX) | Open upright pipe ends on the cross-section $\pi d^2/4$, length not given: square 0.8 below $Re_d$ $3 \cdot 10^5$ and 0.4 above $5 \cdot 10^5$; 45° cut 0.9 facing forward, 0.8 facing aft. No source cited. | Upper Reynolds limit of `vent_pipe`, from the square end. Not comparable with Fig. 31. |
 | NACA TN 3359, Figs. 10–11 ([NTRS](https://ntrs.nasa.gov/citations/19930084499)) | Drag against Mach of round and elliptical drains, $\delta$ about 3 mm, $h/\delta$ 4 to 8 | Held-back points, other heights and end cuts |
 | Okamoto and Yagita, Bulletin of JSME 16 (95), 1973, Fig. 13 ([J-STAGE](https://www.jstage.jst.go.jp/article/jsme1958/16/95/16_95_805/_article/-char/en)) | Mean drag of closed-end cylinders on a flat plate, $l/d$ 1 to 12.5, $Re_d$ $1.3 \cdot 10^4$: 0.73, 0.74 and 0.75 at $l/d$ 2, 3 and 4, read twice | Held-back check of the upright round square end |
+| NACA TM 1299, Fig. 14 (PDF p. 25) | Circular blind holes at $D/\delta$ 0.60, 1.49, 2.86 and 7.15, plate drag with the hole minus without it, on outer $q$ × $\pi D^2/4$. Read twice, by eye and by pixel trace: 73 values, ratio 0.91 to 1.07, within 0.002; the catalog holds the mean. Fig. 16, the source's own interpolation in $D/\delta$, agrees within 2% at $d/D = 0.48$. Hoerner V Fig. 19 cites the same tests and is not a check. | `tm1299_cavity` |
+| NACA TM 1299, Fig. 17 (PDF p. 27) | Long slots at $e/\delta$ 0.41, 0.48 and 2.29, read twice within 0.0004 | Held-back check of `hoerner_groove_range`; same laboratory |
+| Hiwada et al., Bulletin of JSME 26 (220), 1983, Fig. 13 ([J-STAGE](https://www.jstage.jst.go.jp/article/jsme1958/26/220/26_220_1744/_pdf)) | Pressure drag of circular cavities, $D$ 65 mm at 25 m/s. Smooth-wall friction is subtracted. The layer is read as printed, $H/\delta$. | Check of `tm1299_cavity`, 7 points, seen when its law was chosen |
+| Dybenko and Savory, CSME 2006 ([paper](https://www.eng.uwo.ca/research/afm/people/jessedybenko/csme.pdf)) | Pressure drag of circular cavities at $D/\delta = 1.38$, values from Fig. 5-19 of Hering's thesis | Check of `tm1299_cavity`, 3 points, seen when its law was chosen |
+| NACA TN 3488 ([Caltech](https://authors.library.caltech.edu/records/d4pqs-j5d92/files/ROSnacatn3488.pdf)) | Square cavity, $L/e = 8$, $e/\delta$ about 4.5: pressure drag coefficient 0.033 | Shows that `hoerner_groove_range` must not go wider; outside its domain |
+
+## Fasteners
+
+No coefficient from these is in the catalog.
+
+| Source | Content | Use |
+|---|---|---|
+| NACA TM 1299, Figs. 9 and 10; NACA TN 695, Fig. 13; Hoerner V Fig. 30 | Heads in rows. The charts were read once. | The [pitch rule](methods.md#heads-in-rows) |
+| Hoerner V Fig. 15 | Flat rivet heads set below or above the skin, tested at $d/\delta = 3$. The data are Wieghardt's, from the same laboratory as TM 1299. | Comparison only |
+| TN 695, Fig. 14 | Countersunk rivets: $\Delta C_D \approx 0.00012$ with a random error of 0.0001. Per head that is 0.3 to 4.7 times Fig. 15 for the cut tested, so it does not check Fig. 15. | Comparison only |
+| Hoerner V Fig. 14d | One screw head, 0.02. No slot dimensions. | Comparison only |
+
+Shallow formed dimples have no published drag per item in the sources found, and tests disagree on whether a dimpled surface gains or loses drag.
 
 ## Leaks and flush outlets
 
