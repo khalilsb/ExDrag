@@ -1,4 +1,6 @@
 """Direct drag for specific transverse joints, sharp strips and isolated brazier heads."""
+from math import isclose, radians, sin
+
 from .base import interpolate, coefficient, immersed, require, transverse
 from .bodies import on_wall, within
 from ..empirical import model
@@ -54,18 +56,28 @@ def sheet_joint(g: SheetJoint, s):
 
 
 def sharp_strip(g: SharpStrip, s):
-    transverse(g.edge_to_flow_deg)
     card = model("hoerner_sharp_strip")
+    angle = min(g.edge_to_flow_deg, 180 - g.edge_to_flow_deg)
+    within(angle, *card["edge_to_flow_deg"], "Edge angle to the flow")
     ratio = on_wall(g.height_m, s)
     within(ratio, *card["h_over_delta"], "h/delta")
     low, high = card["check_range"]
     untested = "" if g.section == "plate" else " That check covers the thin plate only, not this section."
+    # The force normal to the strip follows the normal flow component, sin^2. Its streamwise part is on the
+    # projected frontal area, height x length x sin.
+    slope = 1.0 if isclose(angle, 90) else sin(radians(angle))
+    oblique = ""
+    if slope < 1:
+        least, most = card["oblique_range"]
+        oblique = (f" Oblique at {angle:.4g} degrees: {card['cd'][g.section]:g} x sin^2, on the frontal area. Yawed cylinders near "
+                   f"a wall measured {least:.3g} to {most:.3g} times sin^2; no oblique sharp strip was measured. "
+                   "Leaves out friction along the strip.")
     return coefficient("hoerner_sharp_strip_v1", card["source"],
                        f"h/delta {ratio:.4g}. Thin strips on a NACA 0012 (NACA TR 446) measured {low:.2g} to {high:.2g} "
-                       f"times this estimate, median {card['check_median']:.2g}, with delta estimated.{untested} "
+                       f"times this estimate, median {card['check_median']:.2g}, with delta estimated.{untested}{oblique} "
                        "Excludes shelter between strips in line and pressure-gradient effects. Incompressible.",
-                       "effective/frontal", effective_pressure(s.q_edge_Pa, ratio), g.height_m * g.length_m,
-                       card["cd"][g.section], s, ratio)
+                       "effective/frontal", effective_pressure(s.q_edge_Pa, ratio), g.height_m * g.length_m * slope,
+                       card["cd"][g.section] * slope ** 2, s, ratio)
 
 
 def curve(g: TabulatedStep, s):

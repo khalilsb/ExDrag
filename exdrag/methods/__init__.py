@@ -3,8 +3,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .base import Estimate, Unsupported, require
-from .bodies import blister, dome, rod, strut, vent_pipe, wall_body
-from .gaps import groove, cavity
+from .bodies import axial_body, blister, dome, rod, strut, vent_pipe, wall_body
+from .gaps import cavity, groove, groove_range, published_cavity
 from .joints import sheet_joint, tn695, forward_joint, curve, sharp_strip
 from .systems import finish, transition, cooling, rough_finish
 from ..schema import Case, Feature, Unmodeled, Installed, Cooling, Strip
@@ -28,7 +28,9 @@ LOCAL = {
     "step_curve": Local(curve),
     "groove": Local(groove),
     "groove_curve": Local(groove),
+    "groove_range": Local(groove_range),
     "cavity_curve": Local(cavity),
+    "cavity": Local(published_cavity),
     "finish_patch": Local(finish, edge_thickness=False),
     "rough_wall": Local(rough_finish, edge_thickness=False),
     "wall_body": Local(wall_body),
@@ -37,6 +39,7 @@ LOCAL = {
     "blister": Local(blister),
     "strut": Local(strut),
     "vent_pipe": Local(vent_pipe),
+    "axial_body": Local(axial_body),
     "sharp_strip": Local(sharp_strip),
 }
 

@@ -3,7 +3,7 @@ from math import acos, inf, isclose, log10, pi, radians, sin, sqrt
 
 from .base import coefficient, interpolate, require
 from ..empirical import model
-from ..schema import Blister, Dome, Rod, Strut, VentPipe, WallBody
+from ..schema import AxialBody, Blister, Dome, Rod, Strut, VentPipe, WallBody
 
 # Hoerner (1965), VIII, p. 8-3, Fig. 7: the square-plate markers span h/delta 0.14 to 4.40 (read from the
 # scan, +-0.02). The drawn Eq. 1 curve continues to the axis end at 8, but no test confirms it there.
@@ -166,3 +166,31 @@ def vent_pipe(g: VentPipe, s):
                        f"Fig. 31's {printed:g} on outer q, converted at its h/delta {source_ratio:g}. Measured at "
                        f"Mach 0.5.{mach}{reach} No flow through the pipe. {PARENT}",
                        "effective/frontal", s.q_edge_Pa * k, g.diameter_m * g.height_m, cd, s, ratio)
+
+
+def axial_body(g: AxialBody, s):
+    """Friction on the wetted surface plus base pressure, on the edge pressure: the body stands clear of the layer."""
+    card = model("stoney_axial_body")
+    on_wall(g.diameter_m, s)                                    # attached turbulent flow and a stated thickness
+    within(g.length_m / g.diameter_m, *card["length_over_diameter"], "Length/diameter")
+    nose = g.nose_length_m / g.diameter_m
+    within(nose, card["nose_over_diameter_min"], inf, "Nose length/diameter")
+    within(g.nose_length_m / g.length_m, 0, card["nose_over_length_max"], "Nose length/length")
+    require(g.clearance_m is None or g.clearance_m >= s.thickness_m,
+            "The body must stand clear of the boundary layer: clearance_m is below the station thickness")
+    re = reynolds(g.length_m, 1, s)
+    within(re, *card["reynolds"], "Length Reynolds number")
+    friction = (card["cf_log"] * log10(re) - card["cf_offset"]) ** -2
+    area = pi / 4 * g.diameter_m ** 2
+    skin = friction * pi * g.diameter_m * (g.length_m - g.nose_length_m / 3) / area   # parabolic nose, no tail taper
+    base = card["cd_base"] * (g.base_diameter_m / g.diameter_m) ** 3
+    low, high = card["tested_reynolds"]
+    reach = f" Outside the checks, which ran at Re_l {low:.2g} to {high:.2g}." if not low <= re <= high else ""
+    mach = " A nose this short holds to about Mach 0.6 only." if nose < 1 else " Mach 0.8 and below."
+    placed = " No clearance given: taken as clear of the boundary layer." if g.clearance_m is None else ""
+    return coefficient("stoney_axial_body_v1", card["source"],
+                       f"Re_l {re:.3g}, length/diameter {g.length_m / g.diameter_m:.3g}. Base pressure is "
+                       f"{base / (skin + base):.0%} of the force. Free-flight bodies measured {card['check_range'][0]:g} to "
+                       f"{card['check_range'][1]:g} times this method.{reach}{mach}{placed} Excludes the stem, incidence, "
+                       "flow through the probe and interference with the parent body.",
+                       "edge/frontal", s.q_edge_Pa, area, skin + base, s)

@@ -1290,6 +1290,53 @@
       "source": "Hoerner Chapter V, Fig. 21",
       "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=89"
     },
+    "hoerner_groove_range": {
+      "basis": "effective q at the opening width (V Eq. 9 below delta, VIII Eq. 1 above) x width x length. Fig. 20 is on outer q at width/delta 0.06; each value is divided by q_eff/q_e there, 0.2936. From depth/width 0.7 the printed 0.014 is used",
+      "cd": [
+        0.0187,
+        0.0199,
+        0.0214,
+        0.0216,
+        0.0214,
+        0.0208,
+        0.0196,
+        0.0181,
+        0.0168,
+        0.0159,
+        0.0152,
+        0.014,
+        0.014
+      ],
+      "check": "NACA TM 1299 Fig. 17, same laboratory as Fig. 20: 12 slots at width/delta 0.41, 0.48 and 2.29 and depth/width up to 1.0 measure 0.77 to 1.04 times the method, median 0.91. Two at depth/width 1.5 measure 1.33 and 1.40, so deeper grooves are refused; that limit was set after seeing them. A separate laboratory (NACA TN 3488, width/delta about 4.5, outside the domain) measures 2.4 times the method",
+      "check_range": [
+        0.77,
+        1.04
+      ],
+      "depth_over_width": [
+        0.125,
+        0.15,
+        0.2,
+        0.25,
+        0.3,
+        0.35,
+        0.4,
+        0.45,
+        0.5,
+        0.55,
+        0.6,
+        0.7,
+        1.0
+      ],
+      "domain": "0.06 <= width/delta <= 2.3; 0.125 <= depth/width <= 1.0; length/width above 8; incompressible",
+      "family": "gap",
+      "geometry": "Flush blind rectangular groove across the flow, sharp lips",
+      "source": "Hoerner (1965), V, p. 5-10, Fig. 20 and Eqs. 9-10; VIII, p. 8-3, Eq. 1",
+      "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=89",
+      "width_over_delta": [
+        0.06,
+        2.3
+      ]
+    },
     "hoerner_inclined_rod": {
       "basis": "effective q (V Eq. 9 below delta, VIII Eq. 1 above) \u00d7 diameter \u00d7 length along the axis",
       "cd_friction": 0.02,
@@ -1333,7 +1380,7 @@
       "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=88"
     },
     "hoerner_sharp_strip": {
-      "basis": "effective q x height x span",
+      "basis": "effective q x height x length x sin(edge angle), the projected frontal area; an oblique strip's coefficient is cd x sin^2(edge angle)",
       "cd": {
         "plate": 1.25,
         "square": 1.2,
@@ -1347,12 +1394,22 @@
         0.68,
         1.88
       ],
-      "domain": "0.075 <= h/delta <= 1; edges at 90 degrees to the flow; incompressible",
+      "domain": "0.075 <= h/delta <= 1; edges at 45 to 90 degrees to the flow; incompressible",
+      "edge_to_flow_deg": [
+        45,
+        90
+      ],
       "family": "ridge",
-      "geometry": "Sharp-edged two-dimensional strip across the flow on a plane wall, tested by Wieghardt at h/delta 0.075 and height Reynolds number 1e4",
+      "geometry": "Sharp-edged two-dimensional strip on a plane wall, tested across the flow by Wieghardt at h/delta 0.075 and height Reynolds number 1e4. Oblique: Hoerner, V, p. 5-9, pressure drag as sin^2 of the angle",
       "h_over_delta": [
         0.075,
         1.0
+      ],
+      "oblique_check": "Arie, Kiya, Suzuki and Yoshimura (1978), Bull. Fac. Eng. Hokkaido Univ. 87, Fig. 11, https://hdl.handle.net/2115/41456: a yawed circular cylinder within 0.6 diameters of a wall, normal force from pressures, Re_d 7.2e3 to 1.45e4. 8 points at 45 and 60 degrees to the flow measure 0.89 to 1.05 times the sin^2 law, median 0.97. Four at 30 degrees, outside the domain, measure 0.89 to 0.97. A round section in a thin layer, not a sharp strip. For sharp edges, only the abstract of a simulated forward step (Hao and Wang, APS DFD 2013): pressure coefficients approximately follow the normal component down to 45 degrees to the flow at h/delta 0.13, which sets the limit",
+      "oblique_median": 0.97,
+      "oblique_range": [
+        0.89,
+        1.05
       ],
       "source": "Hoerner (1965), V, p. 5-7, Fig. 9 and Eqs. 9-10",
       "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=86"
@@ -1413,6 +1470,233 @@
       "tested_h_over_delta": 4,
       "url": "https://archive.org/download/FluidDynamicDragHoerner1965/Fluid-dynamic_drag__Hoerner__1965_text.pdf#page=172"
     },
+    "stoney_axial_body": {
+      "basis": "edge q x pi d^2/4. Base pressure is on free-stream q and base area in the source, scaled by (base diameter/diameter)^3; friction is on wetted area pi d (l - nose/3)",
+      "cd_base": 0.135,
+      "cd_base_range": [
+        0.12,
+        0.15
+      ],
+      "cf_log": 3.46,
+      "cf_offset": 5.6,
+      "check": "NACA TN 4201 total drag of 12 free-flight bodies at Mach 0.8, l/d 8.9 to 15.6, fin friction taken off: 0.78 to 0.98 times the method, median 0.92. Same NACA division as the base pressures, other models and measurement. Separate laboratories (Hoerner III Fig. 21, l/d 5.7 to 7.4): three points at 0.70 to 0.86",
+      "check_median": 0.92,
+      "check_range": [
+        0.78,
+        0.98
+      ],
+      "domain": "5.7 <= l/d <= 15.6; nose at least 0.5 d and at most 0.81 l; 1e6 <= Re_l <= 5e7; clear of the boundary layer; no incidence; Mach 0.8 and below, about 0.6 with a nose shorter than one diameter",
+      "family": "body",
+      "geometry": "Slender round bodies along the flow with a pointed or hemispherical nose and a blunt, tapered or closed end",
+      "length_over_diameter": [
+        5.7,
+        15.6
+      ],
+      "nose_over_diameter_min": 0.5,
+      "nose_over_length_max": 0.81,
+      "reynolds": [
+        1000000.0,
+        50000000.0
+      ],
+      "source": "NACA TN 4201 (Stoney, 1958), Fig. 3 and p. 10; friction from Hoerner (1965), II, p. 2-5, Eq. 26",
+      "tested_reynolds": [
+        5600000.0,
+        8100000.0
+      ],
+      "url": "https://archive.org/details/NASA_NTRS_Archive_19930085053"
+    },
+    "tm1299_cavity": {
+      "basis": "edge q x pi D^2/4, plate drag with the hole minus without it",
+      "check": "Separate laboratories, pressure integration less smooth-wall friction: Hiwada et al. 1983 Fig. 13, 7 points at D/delta 2.0 to 6.8, 0.74 to 1.04 times the method; Dybenko and Savory 2006, 3 points at D/delta 1.38, 0.50 to 1.40 times. Median of the 10 is 0.92. Not fully held back: three laws were compared with these points before this one, which has no fitted constant, was kept. D/delta and Reynolds number vary together in the source",
+      "check_median": 0.92,
+      "check_range": [
+        0.5,
+        1.4
+      ],
+      "curves": [
+        {
+          "cd": [
+            0.01235,
+            0.01105,
+            0.0092,
+            0.00993,
+            0.0118,
+            0.01435,
+            0.01688,
+            0.01805,
+            0.0182,
+            0.0169,
+            0.01415,
+            0.01122,
+            0.00885,
+            0.00675,
+            0.00517,
+            0.00395,
+            0.0042,
+            0.00555,
+            0.007,
+            0.00852,
+            0.00975,
+            0.00658,
+            0.00385,
+            0.0038
+          ],
+          "d_over_delta": 0.6,
+          "h_over_d": [
+            0.1,
+            0.15,
+            0.2,
+            0.25,
+            0.3,
+            0.35,
+            0.4,
+            0.45,
+            0.475,
+            0.5,
+            0.55,
+            0.6,
+            0.65,
+            0.7,
+            0.75,
+            0.8,
+            0.85,
+            0.9,
+            0.95,
+            1.0,
+            1.1,
+            1.2,
+            1.3,
+            1.4
+          ]
+        },
+        {
+          "cd": [
+            0.01545,
+            0.0149,
+            0.0135,
+            0.0146,
+            0.0177,
+            0.0211,
+            0.0257,
+            0.0318,
+            0.03585,
+            0.0344,
+            0.02205,
+            0.0173,
+            0.0155
+          ],
+          "d_over_delta": 1.49,
+          "h_over_d": [
+            0.1,
+            0.15,
+            0.2,
+            0.25,
+            0.3,
+            0.35,
+            0.4,
+            0.45,
+            0.48,
+            0.5,
+            0.55,
+            0.58,
+            0.6
+          ]
+        },
+        {
+          "cd": [
+            0.01915,
+            0.0194,
+            0.01875,
+            0.016,
+            0.0168,
+            0.01985,
+            0.0235,
+            0.02805,
+            0.0366,
+            0.0446,
+            0.04175,
+            0.02695,
+            0.02,
+            0.0156,
+            0.01345,
+            0.0122,
+            0.01165,
+            0.0122,
+            0.01345,
+            0.01525,
+            0.01655,
+            0.01655,
+            0.0138,
+            0.01025,
+            0.00805
+          ],
+          "d_over_delta": 2.86,
+          "h_over_d": [
+            0.1,
+            0.125,
+            0.15,
+            0.2,
+            0.25,
+            0.3,
+            0.35,
+            0.4,
+            0.45,
+            0.48,
+            0.5,
+            0.55,
+            0.6,
+            0.65,
+            0.7,
+            0.75,
+            0.8,
+            0.85,
+            0.9,
+            0.95,
+            1.0,
+            1.1,
+            1.2,
+            1.3,
+            1.4
+          ]
+        },
+        {
+          "cd": [
+            0.02045,
+            0.02055,
+            0.01928,
+            0.02005,
+            0.0233,
+            0.02775,
+            0.03585,
+            0.0482,
+            0.0589,
+            0.05455,
+            0.0344,
+            0.02275
+          ],
+          "d_over_delta": 7.15,
+          "h_over_d": [
+            0.1,
+            0.15,
+            0.2,
+            0.25,
+            0.3,
+            0.35,
+            0.4,
+            0.45,
+            0.48,
+            0.5,
+            0.55,
+            0.6
+          ]
+        }
+      ],
+      "domain": "0.1 <= h/D <= 1.4; D/delta 0.60 to 7.15 up to h/D 0.6, and 0.60 to 2.86 deeper, where only those curves run; tested at 17.8 and 25 m/s, Re_D 4.6e4 to 1.6e5",
+      "family": "cavity",
+      "geometry": "Sharp circular blind hole with vertical walls and a flat bottom, D 40 and 100 mm",
+      "source": "NACA TM 1299 (Tillmann), Fig. 14 and pp. 6-7",
+      "url": "https://ntrs.nasa.gov/api/citations/19930093931/downloads/19930093931.pdf#page=25"
+    },
     "tn695_aft_lap": {
       "basis": "q at feature top \u00d7 frontal area",
       "cd": 0.2,
@@ -1430,5 +1714,5 @@
       "url": "https://ntrs.nasa.gov/citations/19930081552"
     }
   },
-  "version": "2026.12.9"
+  "version": "2027.1.1"
 }

@@ -1,5 +1,17 @@
 # Release history
 
+## Unreleased
+
+**Gaps over a range of widths, circular blind holes, probe heads and oblique strips, catalog 2027.1.1.** Existing inputs need no change. No existing drag value changed; a `sharp_strip` at 45° up to 90°, refused before, is now priced.
+
+### Added
+
+- [`groove_range`](docs/theory/methods.md#grooves-and-cavities): a blind, flush, rectangular groove across the flow at $e/\delta$ 0.06 to 2.3 and $d/e$ 0.125 to 1.0, with the fields of `groove`. Checked against 12 slots of NACA TM 1299, from the same laboratory; a wider cavity from a separate laboratory disagrees, so the width limit matters. `groove` is unchanged. Input tables take `width_mm` and `depth_mm`.
+- [`cavity`](docs/theory/methods.md#grooves-and-cavities): a sharp circular blind hole from `diameter_m` and `depth_m`, with the curves of NACA TM 1299 Fig. 14. Ten points from two separate laboratories measure 0.50 to 1.40 times it. Input tables take `diameter_mm` and `depth_mm`.
+- [`axial_body`](docs/theory/methods.md#probe-heads-along-the-flow): a probe head or short boom along the flow, from `diameter_m`, `length_m`, `nose_length_m`, `base_diameter_m` and an optional `clearance_m`. Friction plus base pressure, for bodies 5.7 to 15.6 diameters long. Twelve free-flight bodies measure 0.78 to 0.98 times it. Input tables take all but `length_m` in millimetres.
+- [`sharp_strip`](docs/theory/methods.md#sharp-strips-across-the-flow) takes strips oblique to the flow, from 45° to 90° (`edge_to_flow_deg` 45 to 135). `length_m` is the strip's own length. The $\sin^2$ law is checked against a yawed cylinder near a wall, not a sharp strip.
+- Documentation: how to enter [fittings](docs/guide/aircraft-inventory.md#fittings), a [pitch rule](docs/theory/methods.md#heads-in-rows) for counting heads in rows singly, and [why flush, countersunk and slotted heads and dimples are not priced](docs/theory/sources.md#fasteners).
+
 ## 0.14.0 · Sharp strips and vent pipes
 
 **Sharp strips across the flow, and open vent and drain pipes, catalog 2026.12.9.** Existing inputs need no change, and no drag value of a released method changed. The case schema (0.3) and inventory plan (2) keep their versions.
